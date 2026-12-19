@@ -9,9 +9,15 @@ from opendbc.car.common.conversions import Conversions as CV
 from opendbc.car.lateral import apply_driver_steer_torque_limits
 from opendbc.car.interfaces import CarControllerBase
 from opendbc.car.mazda import eps_model, mazdacan
-from opendbc.car.mazda.values import CarControllerParams, Buttons
+from opendbc.car.mazda.values import CAR, CarControllerParams, Buttons
 
 VisualAlert = structs.CarControl.HUDControl.VisualAlert
+
+# My 2014 Mazda3 never gets injected cruise button presses. With openpilot disengaged and stock cruise on, it sent
+# CANCEL at 10 Hz, and after about 2 minutes of that the VCM latched a cruise fault for the rest of the drive. RES does
+# nothing on a car without stop and go, and every injected frame also takes the counter of the wheel's next real press.
+# Off until we know what causes the fault.
+NO_BUTTON_INJECTION = frozenset({CAR.MAZDA_3_2014})
 
 class CarController(CarControllerBase):
   def __init__(self, dbc_names, CP):
@@ -19,6 +25,7 @@ class CarController(CarControllerBase):
     self.apply_torque_last = 0
     self.packer = CANPacker(dbc_names[Bus.pt])
     self.brake_counter = 0
+    self.button_injection = CP.carFingerprint not in NO_BUTTON_INJECTION
     self.params = CarControllerParams(CP)
     if self.params.eps_envelope:
       self.driver_torque_samples: deque[float] = deque(maxlen=self.params.STEER_DRIVER_SAMPLES)
@@ -99,7 +106,9 @@ class CarController(CarControllerBase):
       apply_torque = apply_driver_steer_torque_limits(new_torque, self.apply_torque_last,
                                                       CS.out.steeringTorque, self.params)
 
-    if CC.cruiseControl.cancel:
+    if not self.button_injection:
+      pass
+    elif CC.cruiseControl.cancel:
       # If brake is pressed, let us wait >70ms before trying to disable crz to avoid
       # a race condition with the stock system, where the second cancel from openpilot
       # will disable the crz 'main on'. crz ctrl msg runs at 50hz. 70ms allows us to
