@@ -1001,7 +1001,11 @@ class RuntimeSnapshotAdapter:
       0 < drive_id == display_force_stop.driveStartMonoTime < display_force_stop.modelMonoTime ==
       getattr(display_plan, 'modelMonoTime', None) <= display_force_stop.sourcePlanMonoTime ==
       sm.logMonoTime['longitudinalPlan'] == sm.logMonoTime['starpilotLongitudinalPlan'])
+    gear_shifter = str(getattr(display_car, "gearShifter", "")) if display_car_valid else ""
+    gear_source = drive_mode_source if display_car_valid else None
     onroad = OnroadState(weather_location=weather_location, developer_metrics=developer_metrics, stop_sign_observed_ns=stop_observed_ns,
+                         gear_shifter=gear_shifter, gear_number=int(getattr(gear_source, 'gearNumber', 0)),
+                         gear_manual=bool(getattr(gear_source, 'manualMode', False)),
                          engaged=display_lat_active or display_long_active or longitudinal_overridden, camera_available=started,
                          speed_mps=raw_speed, cruise_kph=cruise, resume_kph=resume_kph, speed_limit=observation,
                          speed_display_offset_percent=self._customization_value.get("speedDisplayOffset", 0.),

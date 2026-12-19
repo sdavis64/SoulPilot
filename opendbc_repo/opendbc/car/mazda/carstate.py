@@ -33,6 +33,10 @@ class CarState(CarStateBase):
 
     can_define = CANDefine(DBC[CP.carFingerprint][Bus.pt])
     self.shifter_values = can_define.dv["GEAR"]["GEAR"]
+    # mazda_2014 uses the KCD name for the gear field, mazda_2017 calls the same bits MORE_GEAR.
+    # I've only confirmed manual mode (bit 15) on my 2014 Mazda3, so only mazda_2014 has it.
+    self.dbc_2014 = DBC[CP.carFingerprint][Bus.pt] == "mazda_2014"
+    self.gear_signal = "GEAR_CURRENT" if self.dbc_2014 else "MORE_GEAR"
 
     self.crz_btns_counter = 0
     self.acc_active_last = False
@@ -43,6 +47,8 @@ class CarState(CarStateBase):
     self.decel_button = 0
     self.cancel_button = 0
     self.dashboard_stop_sign = None
+    self.gear_number = 0
+    self.manual_mode = False
 
   def update(self, can_parsers) -> structs.CarState:
     cp = can_parsers[Bus.pt]
@@ -63,6 +69,9 @@ class CarState(CarStateBase):
 
     can_gear = int(cp.vl["GEAR"]["GEAR"])
     ret.gearShifter = self.parse_gear_shifter(self.shifter_values.get(can_gear, None))
+    # Just for the display: the gear you're in (0 in P/N, 1 in R) and manual mode, where GEAR still reads D
+    self.gear_number = int(cp.vl["GEAR"][self.gear_signal])
+    self.manual_mode = self.dbc_2014 and cp.vl["GEAR"]["MANUAL_MODE"] == 1
 
     ret.genericToggle = bool(cp.vl["BLINK_INFO"]["HIGH_BEAMS"])
     ret.leftBlindspot = cp.vl["BSM"]["LEFT_BS_STATUS"] != 0
