@@ -8,6 +8,7 @@ import json
 
 from openpilot.starpilot.lateral.controller_selection import (
   DOCUMENT_KEY, LEARNING_OFF_KEY, MAX_DOCUMENT_BYTES, ControllerMode, policy_for, replace_mode, selection_from_bytes, torque_choice_cp,
+  speed_bin_controller, speed_bins_selected,
 )
 from openpilot.starpilot.lateral.learning_preferences import (
   KEY as LEARNING_PREFERENCES_KEY, MAX_BYTES as LEARNING_PREFERENCES_LIMIT, automatic_learning_supported, read_preference, replace_preference,
@@ -24,6 +25,11 @@ CHOICES = ('Stock Controller', 'StarPilot Controller')
 TORQUE_CHOICE = 'Torque Controller'
 MODES = dict(zip(CHOICES, (ControllerMode.STANDARD, ControllerMode.STARPILOT), strict=True))
 MODES[TORQUE_CHOICE] = ControllerMode.STANDARD
+# A Mazda on the steer-to-zero EPS envelope: the StarPilot choice runs ZoomPilot's speed-binned learner (by Zeph Leggett) instead
+SPEED_BIN_CHOICES = ('Stock Controller', 'ZoomPilot Controller')
+MODES[SPEED_BIN_CHOICES[1]] = ControllerMode.STARPILOT
+SPEED_BIN_GUIDANCE = ("ZoomPilot Controller learns torque per speed band, starting from a CX-5 2022 EPS table, and turns off " +
+                      "StarPilot's FLM tuning. Stock Controller keeps FLM.")
 TUNING_GUIDANCE = ("StarPilot's torque controller can provide higher low-speed steering accuracy, but may require additional tuning. " +
                    "Join the StarPilot Discord and open a tuning request: https://firestar.link/discord")
 SETUP_ACTION = 'torque_prepare_firestar'
@@ -32,6 +38,10 @@ SETUP_DEFAULTS = {'TurnAssist': b'0', LEARNING_OFF_KEY: b'1', 'LaneCentering': b
                   'LaneCenterOffset': b'0.0', 'LaneCenteringE2EAuthority': b'0.5', 'LaneCenteringPauseOnSignal': b'1'}
 SETUP_LIMITS = {**dict.fromkeys(SETUP_DEFAULTS, 128), LEARNING_PREFERENCES_KEY: LEARNING_PREFERENCES_LIMIT,
                 LANE_CHANGE_KEY: LANE_CHANGE_LIMIT, DOCUMENT_KEY: MAX_DOCUMENT_BYTES}
+
+
+def controller_choices(CP) -> tuple[str, str]:
+  return SPEED_BIN_CHOICES if speed_bin_controller(CP) else CHOICES
 
 
 def steering_controller(CP) -> str | None:
@@ -183,22 +193,29 @@ class ControllerFeature:
     raw, readable = read_saved(self.params, DOCUMENT_KEY, MAX_DOCUMENT_BYTES)
     selected = selection_from_bytes(CP, raw) if readable else None
     valid = readable and selected is not None and selected.source != 'invalid'
-    value = (TORQUE_CHOICE if selected.force_torque and selected.mode == ControllerMode.STANDARD else
-             CHOICES[0] if selected.mode == ControllerMode.STANDARD else CHOICES[1]) if valid else 'Invalid saved controller choice'
     default = selection_from_bytes(CP, None)
-    has_pid_choice = steering_controller(CP) == 'pid' or default.force_torque or valid and selected.force_torque
-    choices = (CHOICES[0], TORQUE_CHOICE, CHOICES[1]) if has_pid_choice else CHOICES
+    speed_bins = speed_bin_controller(CP)
+    if speed_bins:
+      choices = SPEED_BIN_CHOICES
+      value = (choices[0] if selected.mode == ControllerMode.STANDARD else choices[1]) if valid else 'Invalid saved controller choice'
+      default_value = choices[0] if default.mode == ControllerMode.STANDARD else choices[1]
+    else:
+      value = (TORQUE_CHOICE if selected.force_torque and selected.mode == ControllerMode.STANDARD else
+               CHOICES[0] if selected.mode == ControllerMode.STANDARD else CHOICES[1]) if valid else 'Invalid saved controller choice'
+      has_pid_choice = steering_controller(CP) == 'pid' or default.force_torque or valid and selected.force_torque
+      choices = (CHOICES[0], TORQUE_CHOICE, CHOICES[1]) if has_pid_choice else CHOICES
+      default_value = TORQUE_CHOICE if default.force_torque else CHOICES[0] if default.mode == ControllerMode.STANDARD else CHOICES[1]
     learning, learning_readable = read_saved(self.params, LEARNING_OFF_KEY, 1)
     preference = read_preference(self.params, CP, legacy_snapshot=(learning, learning_readable))
     learning_valid = learning_readable and preference.valid
     allowed = valid and learning_valid and self.authority('preferences')
-    reason = ('Choose the steering controller for your next drive. ' + TUNING_GUIDANCE if valid and learning_valid else
+    guidance = SPEED_BIN_GUIDANCE if speed_bins else TUNING_GUIDANCE
+    reason = ('Choose the steering controller for your next drive. ' + guidance if valid and learning_valid else
               'Saved steering preferences are unreadable or invalid; no change was made.')
     return FeatureRow(DOCUMENT_KEY, 'Steering Controller', value, raw, choices if valid else (),
                       available=allowed, reason=reason, capability=capability,
                       dependencies=((LEARNING_OFF_KEY, learning), (LEARNING_PREFERENCES_KEY, preference.raw)),
-                      default_value=TORQUE_CHOICE if default.force_torque else CHOICES[0] if default.mode == ControllerMode.STANDARD else CHOICES[1],
-                      level=SettingLevel.ADVANCED)
+                      default_value=default_value, level=SettingLevel.ADVANCED)
 
   def learning_row(self, CP=None) -> FeatureRow | None:
     CP = self.vehicle_params() if CP is None else CP
@@ -211,7 +228,9 @@ class ControllerFeature:
     preference = read_preference(self.params, CP, legacy_snapshot=(legacy, legacy_readable))
     valid = preference.valid and legacy_readable and controller_readable and selection.source != 'invalid'
     value = ('On' if preference.enabled else 'Off') if valid else 'Invalid saved preference'
-    reason = 'StarPilot’s FLM tuning will attempt to automatically correct torque profiles as you drive.'
+    reason = ('With ZoomPilot Controller this turns its speed-band learning on or off; off holds the learned values.'
+              if speed_bins_selected(CP, selection) else
+              'StarPilot’s FLM tuning will attempt to automatically correct torque profiles as you drive.')
     return FeatureRow(LEARNING_OFF_KEY, 'Use StarPilot Auto Learn', value, preference.raw, ('Off', 'On') if valid else (),
                       available=valid and self.authority('preferences'),
                       reason=reason if valid else 'Saved controller or learning preference is unreadable or invalid.',

@@ -32,6 +32,10 @@ def create_extension(parent, cp, mode, selected, *, turn_assist=False):
     policy = HKGVehicleTorquePolicy(parent, cp)
     return TorqueExtension(policy, parameter_factor=policy.FACTOR_MULT)
   if selected == 'generic':
+    from openpilot.starpilot.lateral.controller_selection import speed_bin_controller
+    if speed_bin_controller(cp):
+      from openpilot.starpilot.lateral.mazda_speed_bin_policy import MazdaSpeedBinTorquePolicy
+      return TorqueExtension(MazdaSpeedBinTorquePolicy(parent, cp))
     from openpilot.starpilot.lateral.generic_torque_policy import GenericTorquePolicy
     return TorqueExtension(GenericTorquePolicy(parent, cp))
   if selected == 'ioniq6':

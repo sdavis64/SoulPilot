@@ -1,0 +1,40 @@
+# Per-platform speed-binned torque seeds (from ZoomPilot, by Zeph Leggett), used only by the ZoomPilot steering
+# controller. Breakpoints are bin centers in m/s. LAF and friction seed the per-bin fits and their
+# +/-sanity bounds, in delivered torque on the steer-to-zero EPS's 1200-count scale (eps_model.py). Increment
+# seed_version when new seeds must retire existing caches and restart learning; an omitted version
+# is zero. min_speed is the first bin's lower edge in m/s, 5 when omitted; slower points are not
+# learned.
+#
+# An entry applies only to a car running the steer-to-zero EPS's model steering (MazdaFlags.STEER_TO_ZERO_EPS):
+# the seeds are delivered torque. The stock-AOL CX-5 2022 / CX-9 2021 platforms stay on the 800-count
+# envelope, so the table that was learned on a CX-5 2022 never applies to that platform here.
+
+[MAZDA_CX5_2022]
+# zoompilot's CX-5 2022 table, version 4 (zoompilot opendbc c192b6813, 2026-12-06): that car's filtered values
+# pulled 2026-12-05, learned on the 1200-count request scale and converted at each center with the EPS map's
+# gain (LAF / gain, friction x gain; 1.41 below 40 km/h, 0.94 from 50). The 3.5 m/s crawl bin was not learned
+# and keeps its offline-fit seed. Version 4 retires caches learned on the request scale.
+# 2026-12-12 (zoompilot opendbc 432fd324): the seven bins through 28 m/s re-centred on that car's filtered values
+# learned on these seeds (already delivered torque, no conversion); 34.5 and 37 m/s had no highway driving and keep
+# theirs. seed_version stays 4 so learned caches carry over.
+speed_bp    = [3.5, 6.5, 9.5, 12.0, 16.4, 21.0, 28.0, 34.5, 37.0]
+laf_bp      = [1.56, 1.58, 1.75, 1.74, 1.94, 1.99, 2.31, 2.31, 2.55]
+friction_bp = [0.212, 0.193, 0.166, 0.154, 0.135, 0.110, 0.092, 0.083, 0.078]
+min_speed = 2.0
+seed_version = 4
+
+# Chassis behind a CX-5 2022 donor EPS take the CX-5 2022 table until one learns its own.
+[MAZDA_3_2014]
+substitute = "MAZDA_CX5_2022"
+
+[MAZDA_3]
+substitute = "MAZDA_CX5_2022"
+
+[MAZDA_6]
+substitute = "MAZDA_CX5_2022"
+
+[MAZDA_CX5]
+substitute = "MAZDA_CX5_2022"
+
+[MAZDA_CX9]
+substitute = "MAZDA_CX5_2022"

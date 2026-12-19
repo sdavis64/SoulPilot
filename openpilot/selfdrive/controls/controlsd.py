@@ -68,7 +68,7 @@ from openpilot.starpilot.lateral.lane_runtime import LaneCenteringHost, runtime_
 from openpilot.starpilot.lateral.live_preferences import LiveSteeringPreferences
 from openpilot.starpilot.lateral.torque_runtime import TorqueHost, runtime_enabled as torque_runtime_enabled
 from openpilot.starpilot.feature_capabilities import lateral_supported
-from openpilot.starpilot.lateral.controller_selection import ControllerMode, learning_allowed, read_selection
+from openpilot.starpilot.lateral.controller_selection import ControllerMode, learning_allowed, read_selection, speed_bins_selected
 from openpilot.starpilot.lateral.gain_runtime import create_gain_owner
 from openpilot.starpilot.flm.global_runtime import GlobalRuntime
 from openpilot.starpilot.flm.evidence_hooks import control_message
@@ -149,6 +149,8 @@ class Controls:
     self.CI = interfaces[self.CP.carFingerprint](self.CP)
     self.hyundai_lateral_fault = LateralFaultLatch(self.CP.carFingerprint)
     self.lateral_controller_selection = read_selection(self.params, self.CP)
+    # The ZoomPilot controller (by Zeph Leggett) owns torque parameters through torqued's speed bins; every FLM stage stays off.
+    self.speed_bins_controller = speed_bins_selected(self.CP, self.lateral_controller_selection)
     self.vehicle_startup_preferences = VehicleStartupPreferences.read(self.params, enabled=self.params.get_bool("OpenpilotEnabledToggle"))
     manual_effects, manual_status = self._configure_manual_tune()
     self.aol_replay = feature_enabled(self.params, self.CP, 'aol', os.environ)
@@ -294,7 +296,7 @@ class Controls:
     _, self.route_flm_status = self._configure_route_tune(manual_status)
     self.global_learning = (
       GlobalRuntime(self.CP, self.CI, self.LaC, confirmed_live_history=load_confirmed_history(self.params))
-      if preference.valid and preference.enabled else None
+      if preference.valid and preference.enabled and not self.speed_bins_controller else None
     )
     # Load optional capture and live-trial code before the first control command.
     # Engagement must not compile/import replay and feedback modules in the loop.
@@ -317,6 +319,9 @@ class Controls:
     self.aol_enabled_setting = self.params.get_bool("AlwaysOnLateral")
 
   def _configure_route_tune(self, manual_status):
+    if self.speed_bins_controller:
+      self.LaC.route_flm_effects = None
+      return None, 'speed_bins_controller'
     from openpilot.starpilot.flm.offroad_runtime import configure
 
     owner, status = configure(self.CP, self.CI, self.LaC, self.params, manual_status=manual_status)
@@ -331,7 +336,7 @@ class Controls:
 
   def _configure_manual_tune(self):
     manual_effects, manual_status = None, 'not_configured'
-    if self.CP.lateralTuning.which() == 'torque' and str(self.CP.steerControlType) == 'torque':
+    if self.CP.lateralTuning.which() == 'torque' and str(self.CP.steerControlType) == 'torque' and not self.speed_bins_controller:
       from openpilot.starpilot.flm.manual_coordinates import load as load_manual_coordinates
 
       manual_effects, manual_status = load_manual_coordinates(self.CP, self.lateral_controller_selection.mode, self.params)
@@ -426,7 +431,13 @@ class Controls:
     self.curvature = -self.VM.calc_curvature(steer_angle_without_offset, CS.vEgo, lp.roll)
 
     # Update Torque Params
-    if isinstance(self.LaC, LatControlTorque) and self.torque_host is None and self.torque_learning_allowed:
+    if self.speed_bins_controller and isinstance(self.LaC, LatControlTorque) and self.torque_host is None:
+      # torqued publishes the speed bins at the current speed, held when learning is off; upstream's path, no FLM receipt
+      torque_params = self.sm['lateralTorqueParameters']
+      if self.sm.all_checks(['lateralTorqueParameters']) and torque_params.useParams:
+        self.LaC.update_torque_parameters(torque_params.latAccelFactorFiltered, torque_params.latAccelOffsetFiltered,
+                                          torque_params.frictionCoefficientFiltered)
+    elif isinstance(self.LaC, LatControlTorque) and self.torque_host is None and self.torque_learning_allowed:
       torque_params = self.sm['lateralTorqueParameters']
       if self.sm.all_checks(['lateralTorqueParameters']) and torque_params.useParams:
         from openpilot.starpilot.flm.native_baseline import apply_native_refinement

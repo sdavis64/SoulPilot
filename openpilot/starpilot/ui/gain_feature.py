@@ -24,7 +24,9 @@ class GainFeature:
     selection = selection_from_bytes(cp, self.owner._raw(SELECTION_KEY))
     if selection.source == "invalid":
       raise ValueError("Controller selection needs review")
-    if selection.mode == ControllerMode.STARPILOT:
+    from openpilot.starpilot.lateral.controller_selection import speed_bins_selected
+    # the ZoomPilot controller (by Zeph Leggett) keeps upstream's KP table under the StarPilot choice
+    if selection.mode == ControllerMode.STARPILOT and not speed_bins_selected(cp, selection):
       table = ((0,), (0.6,))
     else:
       from openpilot.selfdrive.controls.lib.latcontrol_torque import INTERP_SPEEDS, KP_INTERP

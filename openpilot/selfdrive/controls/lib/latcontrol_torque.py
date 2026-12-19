@@ -91,7 +91,7 @@ class LatControlTorque(LatControl):
     self.jerk_filter = FirstOrderFilter(0.0, 1 / (2 * np.pi * LP_FILTER_CUTOFF_HZ), self.dt)
     self.turn_assist = create_turn_assist(CP, turn_assist)
     self.starpilot_extension = create_extension(self, CP, self.controller_mode, self.controller_policy, turn_assist=turn_assist)
-    if self.starpilot_extension is not None:
+    if self.starpilot_extension is not None and not getattr(self.starpilot_extension.policy, 'upstream_gains', False):
       self.pid._k_p = [[0.0], [STARPILOT_KP]]
     if CP.brand == 'mazda' and CP.flags & MazdaFlags.STEER_TO_ZERO_EPS:
       # The steer-to-zero EPS sticks and slips at a crawl behind its slow slew, and upstream's low-speed gain

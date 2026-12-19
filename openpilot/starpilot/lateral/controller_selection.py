@@ -192,6 +192,24 @@ def policy_for(CP) -> str | None:
   return "generic" if generic_torque_supported(CP) else None
 
 
+def speed_bin_controller(CP) -> bool:
+  """Whether the StarPilot choice for this car is the ZoomPilot speed-bin controller (by Zeph Leggett): the generic torque
+  policy on a car with a speed-bin table (a Mazda on the steer-to-zero EPS envelope)."""
+  try:
+    if str(CP.brand) != 'mazda' or policy_for(CP) != 'generic':
+      return False
+    from opendbc.car.mazda.speed_bins import speed_bins_supported
+    return speed_bins_supported(CP)
+  except (AttributeError, TypeError, ValueError, OverflowError, OSError):
+    return False
+
+
+def speed_bins_selected(CP, selection: ControllerSelection) -> bool:
+  """The ZoomPilot controller is running: it owns torque parameters and every FLM stage stays off. Follows the mode
+  the steering controller runs, which an unreadable saved choice leaves at the default."""
+  return selection.mode == ControllerMode.STARPILOT and speed_bin_controller(CP)
+
+
 def turn_assist_supported(CP) -> bool:
   return bool(CP.steerControlType == structs.CarParams.SteerControlType.torque and
               CP.lateralTuning.which() == 'torque' and not CP.notCar and not CP.passive and not CP.dashcamOnly and
@@ -227,6 +245,8 @@ def default_selection(CP) -> ControllerSelection:
   if _stock_torque_default(CP) and torque_choice_cp(CP) is not None:
     return ControllerSelection(ControllerMode.STANDARD, 'generic', 'default', force_torque=True)
   policy = policy_for(CP)
+  # On a Mazda whose EPS reads as the steer-to-zero EPS (e.g. a 2022 CX-5 EPS in a 2014 Mazda3) the StarPilot mode is
+  # the ZoomPilot speed-bin controller (speed_bins_selected), so it is that car's default; Stock stays a saved choice.
   use_starpilot = policy is not None and CP.brand != 'ford'
   mode = ControllerMode.STARPILOT if use_starpilot else ControllerMode.STANDARD
   return ControllerSelection(mode, policy, 'default')

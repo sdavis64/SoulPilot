@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 import os
+import threading
 import numpy as np
 from collections import deque, defaultdict
 
@@ -10,11 +11,12 @@ from openpilot.common.constants import ACCELERATION_DUE_TO_GRAVITY
 from openpilot.common.params import Params
 from openpilot.starpilot.schema_cache import get_cache, prewarm_cache_contracts, put_cache
 from openpilot.starpilot.lateral.torque_runtime import manual_overrides_present as torque_runtime_manual_override
-from openpilot.starpilot.lateral.controller_selection import learning_allowed
+from openpilot.starpilot.lateral.controller_selection import learning_allowed, read_selection, speed_bins_selected
 from openpilot.common.realtime import config_realtime_process, DT_MDL
 from openpilot.common.filter_simple import FirstOrderFilter
 from openpilot.common.swaglog import cloudlog
 from openpilot.selfdrive.locationd.helpers import PointBuckets, ParameterEstimator, PoseCalibrator, Pose
+from openpilot.selfdrive.locationd.speed_bin_learner import SpeedBinLearner
 
 HISTORY = 5  # secs
 POINTS_PER_BUCKET = 1500
@@ -54,8 +56,9 @@ class TorqueBuckets(PointBuckets):
         break
 
 
-class TorqueEstimator(ParameterEstimator):
-  def __init__(self, CP, decimated=False, track_all_points=False, *, allow_learning=True):
+class TorqueEstimator(ParameterEstimator, SpeedBinLearner):
+  def __init__(self, CP, decimated=False, track_all_points=False, *, allow_learning=True, speed_bins=False):
+    self.CP = CP
     self.hist_len = int(HISTORY / DT_MDL)
     self.lag = 0.0
     self.track_all_points = track_all_points  # for offline analysis, without max lateral accel or max steer torque filters
@@ -133,6 +136,10 @@ class TorqueEstimator(ParameterEstimator):
     self.filtered_params = {}
     for param in initial_params:
       self.filtered_params[param] = FirstOrderFilter(initial_params[param], self.decay, DT_MDL)
+
+    # The ZoomPilot controller's speed bins (by Zeph Leggett). They restore and publish even with learning off, holding
+    # their learned values; only learning_allowed adds points.
+    self.init_speed_bins(speed_bins)
 
   @staticmethod
   def get_restore_key(CP, version):
@@ -217,6 +224,10 @@ class TorqueEstimator(ParameterEstimator):
           if self.track_all_points:
             self.all_torque_points.append([steer, lateral_acc])
 
+        # the speed bins take every speed, so their low bins learn below MIN_VEL
+        if all(lat_active) and not any(steer_override) and (abs(steer) > STEER_MIN_THRESHOLD) and (abs(lateral_acc) <= LAT_ACC_THRESHOLD):
+          self.add_speed_bin_point(steer, lateral_acc, vego)
+
   def get_msg(self, valid=True, with_points=False):
     msg = messaging.new_message('lateralTorqueParameters')
     msg.valid = valid
@@ -255,6 +266,18 @@ class TorqueEstimator(ParameterEstimator):
     return msg
 
 
+def save_speed_bins(estimator, snapshot):
+  # Threads inherit torqued's SCHED_FIFO priority 5, above sensord's on the shared cores, and writing
+  # thousands of points can hold the IMU samples past locationd's timing check. At normal priority
+  # sensord preempts it.
+  if hasattr(os, "sched_setscheduler"):
+    try:
+      os.sched_setscheduler(0, os.SCHED_OTHER, os.sched_param(0))
+    except OSError:
+      cloudlog.exception("torqued: failed to lower speed-bin cache save priority")
+  estimator.write_speed_bins_cache(snapshot)
+
+
 def main():
   prewarm_cache_contracts()
   config_realtime_process([0, 1, 2, 3], 5)
@@ -267,9 +290,12 @@ def main():
 
   params = Params()
   CP = messaging.log_from_bytes(params.get("CarParams", block=True), car.CarParams)
-  estimator = TorqueEstimator(CP, allow_learning=learning_allowed(params, CP))
+  selection = read_selection(params, CP)
+  estimator = TorqueEstimator(CP, allow_learning=learning_allowed(params, CP, selection=selection),
+                              speed_bins=speed_bins_selected(CP, selection))
 
   native_sources = ['carControl', 'carOutput', 'carState', 'extrinsicsCalibration', 'deviceMotion', 'lateralDelay']
+  save_thread = None
 
   while True:
     sm.update()
@@ -281,12 +307,18 @@ def main():
 
     # 4Hz driven by deviceMotion
     if sm.frame % 5 == 0:
-      pm.send('lateralTorqueParameters', estimator.get_msg(valid=sm.all_checks(native_sources), with_points=DEBUG))
+      estimator.update_speed_bins()
+      msg = estimator.get_msg(valid=sm.all_checks(native_sources), with_points=DEBUG)
+      pm.send('lateralTorqueParameters', estimator.apply_speed_bins(msg, sm['carState'].vEgo))
 
     # Cache points every 60 seconds while onroad
     if sm.frame % 240 == 0 and estimator.learning_allowed:
       msg = estimator.get_msg(valid=sm.all_checks(native_sources), with_points=True)
       put_cache(params, "LiveTorqueParameters", msg)
+      # numpy snapshots on the loop; the file write runs at normal priority, and a save still running skips this one
+      if estimator.speed_binned and (save_thread is None or not save_thread.is_alive()):
+        save_thread = threading.Thread(target=save_speed_bins, args=(estimator, estimator.speed_bins_snapshot()), daemon=True)
+        save_thread.start()
 
 
 if __name__ == "__main__":

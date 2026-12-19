@@ -54,7 +54,10 @@ def fixed_kp_from_profile(cp, selection, profile) -> float | None:
   else:
     from openpilot.selfdrive.controls.lib.latcontrol_torque import INTERP_SPEEDS, KP_INTERP, STARPILOT_KP
     tune = cp.lateralTuning.torque
-    table = ((0.,), (STARPILOT_KP,)) if selection.mode.value == 'starpilot' else (tuple(INTERP_SPEEDS), tuple(KP_INTERP))
+    from openpilot.starpilot.lateral.controller_selection import speed_bins_selected
+    # the ZoomPilot controller (by Zeph Leggett) keeps upstream's KP table under the StarPilot choice
+    starpilot_gain = selection.mode.value == 'starpilot' and not speed_bins_selected(cp, selection)
+    table = ((0.,), (STARPILOT_KP,)) if starpilot_gain else (tuple(INTERP_SPEEDS), tuple(KP_INTERP))
     basis = GainBasis(selection.mode.value, table, (tune.latAccelFactor, tune.latAccelOffset, tune.friction))
   return profile.proportional_gain.custom_value if profile.gain_basis == basis else None
 
