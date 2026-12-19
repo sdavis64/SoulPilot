@@ -195,6 +195,18 @@ def common_fault_avoidance(fault_condition: bool, request: bool, above_limit_fra
   return above_limit_frames, request
 
 
+def get_learner_driver_torque_max(CP) -> float | None:
+  """How much |steeringTorque| (the car's own sensor units, smoothed over ~0.2 s) a window can ever reach and still be
+  learned from by torqued, or None when the brand doesn't set LEARNER_DRIVER_TORQUE_MAX. A hand resting on the wheel
+  under the steeringPressed threshold still adds torque torqued can't see, and it gets learned as part of the car."""
+  try:
+    ccp = __import__(f'opendbc.car.{CP.brand}.values', fromlist=['CarControllerParams']).CarControllerParams
+  except (ImportError, AttributeError):
+    return None
+  value = getattr(ccp, 'LEARNER_DRIVER_TORQUE_MAX', None)
+  return None if value is None else float(value)
+
+
 def apply_center_deadzone(error, deadzone):
   if (error > - deadzone) and (error < deadzone):
     error = 0.

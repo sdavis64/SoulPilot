@@ -51,6 +51,10 @@ class CarControllerParams:
   # A scale on the torque controller's kp: at a crawl this wheel sticks until ~450 counts and then slips, and the
   # EPS's slew takes 0.5-1 s to back off, so upstream's gain limit-cycles. Below 2 m/s it gives gain back.
   LOW_SPEED_KP_SCALE_LOOKUP = ([2., 3., 7.5], [0.6, 0.4, 1.])  # m/s, factor
+  # torqued only learns from windows where |STEER_TORQUE_SENSOR|, smoothed over ~0.2 s, never goes over this. My hand
+  # resting on the wheel reads 8-15 counts, under steeringPressed's 15, and that steady push was getting learned as the
+  # car's own offset (one drive learned -0.12 m/s2 from my right hand). steeringPressed itself doesn't change.
+  LEARNER_DRIVER_TORQUE_MAX = 5
   # The wheel-stop prediction's plant (wheel_stop.py, ZoomPilot by Zeph Leggett, 2026-12-07), fitted on a CX-5 2022 behind KSD5-3210X-C:
   # the slew is the firmware's (EPS_SLEW), the spring each car's own tune.
   WHEEL_STOP_DAMPING_LOOKUP = ([0.75, 1.6], [4.5, 2.5])  # m/s, delivered counts per deg/s of wheel rate
