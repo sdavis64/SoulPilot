@@ -23,6 +23,9 @@ NO_BUTTON_INJECTION = frozenset({CAR.MAZDA_3_2014})
 # tell at a glance when steering is available.
 CLUSTER_LKAS_LINES = frozenset({CAR.MAZDA_3_2014})
 
+# My 2014 Mazda3's cluster has no hands-on-wheel alert, it shows a dashboard warning instead. Never send it there.
+NO_HANDS_ON_ALERT = frozenset({CAR.MAZDA_3_2014})
+
 class CarController(CarControllerBase):
   def __init__(self, dbc_names, CP):
     super().__init__(dbc_names, CP)
@@ -31,6 +34,7 @@ class CarController(CarControllerBase):
     self.brake_counter = 0
     self.button_injection = CP.carFingerprint not in NO_BUTTON_INJECTION
     self.cluster_lkas_lines = CP.carFingerprint in CLUSTER_LKAS_LINES
+    self.hands_on_alert = CP.carFingerprint not in NO_HANDS_ON_ALERT
     self.params = CarControllerParams(CP)
     if self.params.eps_envelope:
       self.driver_torque_samples: deque[float] = deque(maxlen=self.params.STEER_DRIVER_SAMPLES)
@@ -137,7 +141,7 @@ class CarController(CarControllerBase):
       ldw = CC.hudControl.visualAlert == VisualAlert.ldw
       steer_required = CC.hudControl.visualAlert == VisualAlert.steerRequired
       # TODO: find a way to silence audible warnings so we can add more hud alerts
-      steer_required = steer_required and CS.lkas_allowed_speed
+      steer_required = steer_required and CS.lkas_allowed_speed and self.hands_on_alert
       lkas_blocked = CS.lkas_blocked if self.cluster_lkas_lines else None
       can_sends.append(mazdacan.create_alert_command(self.packer, CS.cam_laneinfo, ldw, steer_required, lkas_blocked))
 

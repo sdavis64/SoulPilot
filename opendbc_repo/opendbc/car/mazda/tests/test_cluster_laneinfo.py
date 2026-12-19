@@ -1,4 +1,5 @@
-"""What openpilot sends the cluster in CAM_LANEINFO. On my 2014 Mazda3 the lane lines show if openpilot can steer."""
+"""What openpilot sends the cluster in CAM_LANEINFO. On my 2014 Mazda3 the lane lines show if openpilot can steer, and the
+hands-on-wheel alert is never sent."""
 from types import SimpleNamespace as NS
 
 import pytest
@@ -46,3 +47,17 @@ def test_2014_mazda3_lane_lines_follow_the_lkas_block(blocked, visible, not_visi
 def test_other_mazdas_forward_the_camera_lane_lines(car):
   sent = laneinfo(car, lkas_blocked=True)
   assert (sent["LINE_VISIBLE"], sent["LINE_NOT_VISIBLE"], sent["LANE_LINES"]) == (1, 0, 2)
+
+
+HANDS = ("HANDS_WARN_3_BITS", "HANDS_ON_STEER_WARN", "HANDS_ON_STEER_WARN_2")
+
+
+def test_2014_mazda3_never_gets_the_hands_on_alert():
+  sent = laneinfo(CAR.MAZDA_3_2014, lkas_blocked=False, steer_required=True)
+  assert [sent[s] for s in HANDS] == [0, 0, 0]
+
+
+@pytest.mark.parametrize('car', [CAR.MAZDA_3, CAR.MAZDA_CX5_2022])
+def test_other_mazdas_still_get_the_hands_on_alert(car):
+  sent = laneinfo(car, lkas_blocked=False, steer_required=True)
+  assert [sent[s] for s in HANDS] == [7, 1, 1]
