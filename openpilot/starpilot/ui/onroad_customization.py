@@ -324,6 +324,14 @@ for _profile, _geometry in {"large": (150, 120, 700, 85), "compact": (64, 48, 80
   _gear_widget["default"]["enabled"] = False
   _gear_widget["note"] = "Shifter position, with the engaged gear where the car reports one (Mazda: D1-D6, M1-M6 in manual)"
   PROFILES[_profile]["widgets"][GEAR_WIDGET] = _gear_widget
+# i-ELOOP capacitor and regen. Under the current speed on the big screen, and in the strip above the torque bar on the
+# small one (only the nav card shares it). It only shows while the capacitor has a charge.
+IELOOP_WIDGET = "ieloop"
+for _profile, _geometry in {"large": (240, 160, 88, 372), "compact": (106, 70, 190, 90)}.items():
+  _ieloop_widget = _widget("i-ELOOP", IELOOP_WIDGET, *_geometry)
+  _ieloop_widget["default"]["enabled"] = False
+  _ieloop_widget["note"] = "Mazda i-ELOOP: capacitor charge and regenerative braking; hidden while the capacitor is at its idle level"
+  PROFILES[_profile]["widgets"][IELOOP_WIDGET] = _ieloop_widget
 
 ROAD_BASE_WIDTH = 1860
 SIDEBAR_EXTRA = 300
@@ -338,7 +346,7 @@ for _key, _widget_data in PROFILES["large"]["widgets"].items():
 # Older documents retain every saved placement and gain this independent widget.
 OPTIONAL_WIDGETS = frozenset({WEATHER_WIDGET, MODE_WIDGET, CLOCK_WIDGET, STOPPED_TIMER_WIDGET, CEM_GAUGE_WIDGET,
                               NAV_CARD_WIDGET, NAV_CHIP_WIDGET, NAV_MAP_WIDGET, JETLINK_WIDGET, SIGNAL_WIDGET, UNIDEN_WIDGET, "rear_fog",
-                              GEAR_WIDGET})
+                              GEAR_WIDGET, IELOOP_WIDGET})
 
 # The torque arc grows when the developer sidebar closes; protect both road widths.
 _torque = PROFILES['large']['widgets']['torque_bar']
@@ -353,9 +361,9 @@ _torque['confirmationObstacle'] = {
 # These editor sprites use the runtime components and their canonical assets/fonts.
 RUNTIME_PREVIEW_WIDGETS = {
   "large": (WEATHER_WIDGET, "torque_bar", "current_speed", "cruise_limits", CEM_GAUGE_WIDGET, "steering_wheel", "following_distance",
-            "driver_monitor", "rear_fog", MODE_WIDGET, CLOCK_WIDGET, GEAR_WIDGET),
+            "driver_monitor", "rear_fog", MODE_WIDGET, CLOCK_WIDGET, GEAR_WIDGET, IELOOP_WIDGET),
   "compact": (WEATHER_WIDGET, "max_speed", "speed_limit", "steering_wheel", "conditional_mode", "following_distance",
-              "model_confidence", "driver_monitor", "rear_fog", MODE_WIDGET, CLOCK_WIDGET, GEAR_WIDGET),
+              "model_confidence", "driver_monitor", "rear_fog", MODE_WIDGET, CLOCK_WIDGET, GEAR_WIDGET, IELOOP_WIDGET),
 }
 
 _FRAME_COLORS = {"cardFill": "#00000000", "cardBorder": "#00000000"}
@@ -364,6 +372,7 @@ WIDGET_COLORS = {
     MODE_WIDGET: {"text": "#FFFFFFFF"},
     CLOCK_WIDGET: {"text": "#FFFFFFFF"},
     GEAR_WIDGET: {"cardFill": None, "cardBorder": None, "text": None},
+    IELOOP_WIDGET: {"cardFill": None, "cardBorder": None, "text": None},
     WEATHER_WIDGET: {"cardFill": "#0F0D17CC", "cardBorder": "#C7AEF744", "text": "#F5F2FCFF"},
     CEM_GAUGE_WIDGET: {},
     UNIDEN_WIDGET: {"cardFill": "#10191FFF", "cardBorder": "#9D72FFFF", "text": None},
@@ -377,6 +386,7 @@ WIDGET_COLORS = {
     MODE_WIDGET: {"text": "#FFFFFFFF"},
     CLOCK_WIDGET: {"text": "#FFFFFFFF"},
     GEAR_WIDGET: {"cardFill": None, "cardBorder": None, "text": None},
+    IELOOP_WIDGET: {"cardFill": None, "cardBorder": None, "text": None},
     WEATHER_WIDGET: {"cardFill": "#0F0D17CC", "cardBorder": "#C7AEF744", "text": "#F5F2FCFF"},
     "max_speed": {"text": None},
     "driver_monitor": _FRAME_COLORS,
@@ -405,11 +415,11 @@ def _fit_legacy_signal(placement: dict, bounds: Bounds) -> None:
 DEFAULT_WIDGET_ORDER = {
   "large": (NAV_MAP_WIDGET, "cruise_limits", CEM_GAUGE_WIDGET, "current_speed",
             "steering_wheel", "torque_bar", "following_distance", "driver_monitor", MODE_WIDGET, CLOCK_WIDGET, WEATHER_WIDGET,
-            STOPPED_TIMER_WIDGET, NAV_CARD_WIDGET, JETLINK_WIDGET, SIGNAL_WIDGET, UNIDEN_WIDGET, "rear_fog", GEAR_WIDGET,
+            STOPPED_TIMER_WIDGET, NAV_CARD_WIDGET, JETLINK_WIDGET, SIGNAL_WIDGET, UNIDEN_WIDGET, "rear_fog", GEAR_WIDGET, IELOOP_WIDGET,
             "pip_left", "pip_right"),
   "compact": ("speed_limit", "max_speed", "steering_wheel", "torque_bar",
               "driver_monitor", *RAIL_WIDGETS, MODE_WIDGET, CLOCK_WIDGET, WEATHER_WIDGET,
-              STOPPED_TIMER_WIDGET, NAV_CARD_WIDGET, NAV_CHIP_WIDGET, "rear_fog", GEAR_WIDGET, "pip_left"),
+              STOPPED_TIMER_WIDGET, NAV_CARD_WIDGET, NAV_CHIP_WIDGET, "rear_fog", GEAR_WIDGET, IELOOP_WIDGET, "pip_left"),
 }
 
 

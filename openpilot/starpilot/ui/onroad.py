@@ -20,10 +20,11 @@ from openpilot.starpilot.ui.raylib import rl
 
 from openpilot.starpilot.ui.onroad_rear_fog import render_rear_fog
 from openpilot.starpilot.ui.onroad_gear import render_gear
+from openpilot.starpilot.ui.onroad_ieloop import IeloopWidget
 from openpilot.starpilot.ui import clip
 from openpilot.system.ui.lib.application import gui_app
-from openpilot.starpilot.ui.onroad_customization import (CLOCK_WIDGET, GEAR_WIDGET, MODE_WIDGET, NAV_CHIP_WIDGET, RAIL_WIDGETS, STOPPED_TIMER_WIDGET,
-                                                         placement, rgba,
+from openpilot.starpilot.ui.onroad_customization import (CLOCK_WIDGET, GEAR_WIDGET, IELOOP_WIDGET, MODE_WIDGET, NAV_CHIP_WIDGET, RAIL_WIDGETS,
+                                                         STOPPED_TIMER_WIDGET, placement, rgba,
                                                          widget_order, widget_size)
 from openpilot.starpilot.ui.appearance_preferences import CameraViewChoice
 
@@ -296,6 +297,12 @@ class OnroadView:
       self.fonts.draw(text, role, size, x + shadow_offset, y + shadow_offset, shadow)
       self.fonts.draw(text, role, size, x, y, color)
 
+  def _ieloop(self) -> IeloopWidget:
+    # Made on first use: views built without __init__ (tests, replays) draw it too.
+    if (widget := self.__dict__.get("ieloop")) is None:
+      widget = self.ieloop = IeloopWidget()
+    return widget
+
   def _clock(self, state: OnroadState, center_shift: float = 0) -> None:
     profile = self.fonts.profile
     position = placement(state.customization, profile, CLOCK_WIDGET)
@@ -412,6 +419,7 @@ class OnroadView:
     submit(CLOCK_WIDGET, lambda: self._clock(state, (width - 1860) / 2 if large else 0))
     submit("weather", lambda: self._weather(state, (width - 1860) / 2 if large else 0))
     submit(GEAR_WIDGET, lambda: render_gear(self.fonts, state))
+    submit(IELOOP_WIDGET, lambda: self._ieloop().render(self.fonts, state))
     if state.alert.size != AlertSize.FULL:
       submit("rear_fog", lambda: render_rear_fog(state, profile))
     pending = manual_slc_confirmation(self.fonts.profile, state)
@@ -504,6 +512,7 @@ class OnroadView:
         self._clock(state, right_shift / 2)
         self._weather(state, right_shift / 2)
         render_gear(self.fonts, state)
+        self._ieloop().render(self.fonts, state)
         if exit_layer := getattr(self, "projection_exit_layer", None):
           exit_layer(state)
       if not ordered and manual_slc_confirmation(self.fonts.profile, state):
@@ -642,6 +651,7 @@ class OnroadView:
         self._clock(state)
         self._weather(state)
         render_gear(self.fonts, state)
+        self._ieloop().render(self.fonts, state)
       if not ordered and not driver_camera and manual_slc_confirmation(self.fonts.profile, state):
         self._slc_actions(state)
       signals = state.border_signals
