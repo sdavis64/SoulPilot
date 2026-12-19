@@ -89,6 +89,38 @@ class CAR(Platforms):
   )
 
 
+# Every gen1 Mazda EPS is the same hardware. Whether it steers down to zero (no speed floor, no lockout) comes down to
+# the firmware, so a swapped-in donor EPS brings that with it, and an older EPS in a 2022 CX-5 loses it.
+STEER_TO_ZERO_EPS_FW = frozenset({
+  b'K0A1-3210X-A-00\x00\x00\x00\x00\x00\x00\x00\x00\x00',  # CX-8 2023 (Japan)
+  b'KBST-3210X-A-00\x00\x00\x00\x00\x00\x00\x00\x00\x00',  # CX-5 2022
+  b'KSD5-3210X-C-00\x00\x00\x00\x00\x00\x00\x00\x00\x00',  # CX-5 2022
+})
+
+# Platforms that come with the steer-to-zero EPS from the factory. If the EPS can't be read we fall back to this.
+STEER_TO_ZERO_PLATFORMS = frozenset({CAR.MAZDA_CX5_2022})
+
+
+def older_eps_fw() -> frozenset[bytes]:
+  # Every EPS version we've fingerprinted on the older platforms
+  from opendbc.car.mazda.fingerprints import FW_VERSIONS
+  return frozenset(v for ecus in FW_VERSIONS.values() for (ecu, _, _), versions in ecus.items() if ecu == Ecu.eps
+                   for v in versions) - STEER_TO_ZERO_EPS_FW
+
+
+def steer_to_zero_eps(candidate, car_fw) -> bool:
+  # Only count an actual read from the EPS: bus 0 at 0x730 (where FW_QUERY_CONFIG asks), and not logging-only.
+  eps_fw = {bytes(fw.fwVersion) for fw in car_fw
+            if str(fw.ecu) == 'eps' and fw.address == 0x730 and fw.bus == 0 and fw.subAddress == 0 and not fw.logging}
+  if not eps_fw:
+    return candidate in STEER_TO_ZERO_PLATFORMS
+  if eps_fw <= STEER_TO_ZERO_EPS_FW:
+    return True
+  # Anywhere else every answer has to be on the list, so a conflicting second answer keeps the limits. In a car that
+  # came with the steer-to-zero EPS only a known older EPS takes it away, so a newer one nobody has listed yet keeps it.
+  return candidate in STEER_TO_ZERO_PLATFORMS and eps_fw.isdisjoint(older_eps_fw())
+
+
 class LKAS_LIMITS:
   STEER_THRESHOLD = 15
   DISABLE_SPEED = 45    # kph

@@ -17,17 +17,19 @@ def recorded_firmware():
           )]
 
 
+# The steer-to-zero EPS firmware decides low-speed steering on any platform (values.steer_to_zero_eps); the engine and
+# transmission no longer matter, but the EPS must answer on bus 0 and no other EPS answer may contradict it.
 @pytest.mark.parametrize('profile,defect,expected', [
   (CAR.MAZDA_CX5, None, 0.),
   (CAR.MAZDA_CX5, 'missing_eps', 12.5),
-  (CAR.MAZDA_CX5, 'missing_engine', 12.5),
-  (CAR.MAZDA_CX5, 'wrong_transmission', 12.5),
+  (CAR.MAZDA_CX5, 'missing_engine', 0.),
+  (CAR.MAZDA_CX5, 'wrong_transmission', 0.),
   (CAR.MAZDA_CX5, 'wrong_eps_bus', 12.5),
   (CAR.MAZDA_CX5, 'conflicting_eps', 12.5),
   (CAR.MAZDA_CX5_2022, 'no_fw', 0.),
-  (CAR.MAZDA_CX9_2021, None, 12.5),
+  (CAR.MAZDA_CX9_2021, None, 0.),
 ])
-def test_low_speed_eligibility_is_limited_to_verified_cx5(profile, defect, expected):
+def test_low_speed_eligibility_follows_the_eps_firmware(profile, defect, expected):
   fw = recorded_firmware()
   if defect == 'missing_eps':
     del fw[2]
