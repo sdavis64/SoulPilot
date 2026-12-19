@@ -19,6 +19,10 @@ VisualAlert = structs.CarControl.HUDControl.VisualAlert
 # Off until we know what causes the fault.
 NO_BUTTON_INJECTION = frozenset({CAR.MAZDA_3_2014})
 
+# On my 2014 Mazda3 the cluster lane lines show whether openpilot can steer, using the EPS's LKAS block, so you can
+# tell at a glance when steering is available.
+CLUSTER_LKAS_LINES = frozenset({CAR.MAZDA_3_2014})
+
 class CarController(CarControllerBase):
   def __init__(self, dbc_names, CP):
     super().__init__(dbc_names, CP)
@@ -26,6 +30,7 @@ class CarController(CarControllerBase):
     self.packer = CANPacker(dbc_names[Bus.pt])
     self.brake_counter = 0
     self.button_injection = CP.carFingerprint not in NO_BUTTON_INJECTION
+    self.cluster_lkas_lines = CP.carFingerprint in CLUSTER_LKAS_LINES
     self.params = CarControllerParams(CP)
     if self.params.eps_envelope:
       self.driver_torque_samples: deque[float] = deque(maxlen=self.params.STEER_DRIVER_SAMPLES)
@@ -133,7 +138,8 @@ class CarController(CarControllerBase):
       steer_required = CC.hudControl.visualAlert == VisualAlert.steerRequired
       # TODO: find a way to silence audible warnings so we can add more hud alerts
       steer_required = steer_required and CS.lkas_allowed_speed
-      can_sends.append(mazdacan.create_alert_command(self.packer, CS.cam_laneinfo, ldw, steer_required))
+      lkas_blocked = CS.lkas_blocked if self.cluster_lkas_lines else None
+      can_sends.append(mazdacan.create_alert_command(self.packer, CS.cam_laneinfo, ldw, steer_required, lkas_blocked))
 
     # send steering command
     can_sends.append(mazdacan.create_steering_control(self.packer, self.CP,

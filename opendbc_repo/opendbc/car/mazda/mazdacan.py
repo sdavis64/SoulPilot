@@ -63,7 +63,7 @@ def create_steering_control(packer, CP, frame, apply_torque, lkas):
   return packer.make_can_msg("CAM_LKAS", 0, values)
 
 
-def create_alert_command(packer, cam_msg: dict, ldw: bool, steer_required: bool):
+def create_alert_command(packer, cam_msg: dict, ldw: bool, steer_required: bool, lkas_blocked: bool | None = None):
   values = {s: cam_msg[s] for s in [
     "LINE_VISIBLE",
     "LINE_NOT_VISIBLE",
@@ -86,6 +86,14 @@ def create_alert_command(packer, cam_msg: dict, ldw: bool, steer_required: bool)
     "LDW_WARN_LL": 0,
     "LDW_WARN_RL": 0,
   })
+  if lkas_blocked is not None:
+    # Use the cluster's lane lines to show if openpilot can steer: lines when LKAS is available, the amber
+    # "lines not visible" light when the EPS has it blocked, instead of whatever the camera says.
+    values.update({
+      "LINE_VISIBLE": 0 if lkas_blocked else 1,
+      "LINE_NOT_VISIBLE": 1 if lkas_blocked else 0,
+      "LANE_LINES": 1 if lkas_blocked else 2,
+    })
   return packer.make_can_msg("CAM_LANEINFO", 0, values)
 
 
