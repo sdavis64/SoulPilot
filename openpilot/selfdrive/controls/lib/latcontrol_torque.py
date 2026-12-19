@@ -17,6 +17,7 @@ from openpilot.common.filter_simple import FirstOrderFilter
 from openpilot.selfdrive.controls.lib.latcontrol import LatControl
 from openpilot.common.pid import PIDController
 from openpilot.starpilot.lateral.controller_selection import ControllerMode, default_selection, policy_for
+from openpilot.starpilot.lateral.mazda_wheel_stop import WheelStop
 from openpilot.starpilot.lateral.torque_shaping import KP as STARPILOT_KP
 from openpilot.starpilot.lateral.torque_extension import apply_turn_assist, create_extension, create_turn_assist
 from openpilot.starpilot.flm import live as flm
@@ -97,6 +98,8 @@ class LatControlTorque(LatControl):
       # The steer-to-zero EPS sticks and slips at a crawl behind its slow slew, and upstream's low-speed gain
       # limit-cycles on it (ZoomPilot by Zeph Leggett). A scale on whichever kp table runs, so saved gain tables stay comparable.
       self.pid.k_p_scale = MazdaCarControllerParams.LOW_SPEED_KP_SCALE_LOOKUP
+    # The same EPS's slow slew carries the wheel past its target at parking speed: steer on where it will stop
+    self.wheel_stop = WheelStop.for_car(CP, self.dt)
     self.flm_source = flm.GmLiveSource(CP, self.controller_mode)
     self.flm_surface = None
     self.manual_flm_effects = None
@@ -221,12 +224,16 @@ class LatControlTorque(LatControl):
     if not active:
       output_torque = 0.0
       pid_log.active = False
+      if self.wheel_stop is not None:
+        self.wheel_stop.idle()
     else:
       # do error correction in lateral acceleration space, convert at end to handle non-linear torque responses correctly
       pid_log.error = float(error)
 
       freeze_integrator = steer_limited_by_safety or CS.steeringPressed or CS.vEgo < 5
       output_lataccel = self.pid.update(pid_log.error, speed=CS.vEgo, feedforward=ff, freeze_integrator=freeze_integrator)
+      if self.wheel_stop is not None:
+        output_lataccel = self.wheel_stop.apply(self, CS, VM, desired_curvature, output_lataccel)
       output_torque = self.torque_from_lateral_accel(output_lataccel, self.torque_params)
 
       output_torque = apply_turn_assist(self, CS, VM, params, desired_curvature, output_torque)

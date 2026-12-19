@@ -51,6 +51,12 @@ class CarControllerParams:
   # A scale on the torque controller's kp: at a crawl this wheel sticks until ~450 counts and then slips, and the
   # EPS's slew takes 0.5-1 s to back off, so upstream's gain limit-cycles. Below 2 m/s it gives gain back.
   LOW_SPEED_KP_SCALE_LOOKUP = ([2., 3., 7.5], [0.6, 0.4, 1.])  # m/s, factor
+  # The wheel-stop prediction's plant (wheel_stop.py, ZoomPilot by Zeph Leggett, 2026-12-07), fitted on a CX-5 2022 behind KSD5-3210X-C:
+  # the slew is the firmware's (EPS_SLEW), the spring each car's own tune.
+  WHEEL_STOP_DAMPING_LOOKUP = ([0.75, 1.6], [4.5, 2.5])  # m/s, delivered counts per deg/s of wheel rate
+  WHEEL_STOP_LAG = 0.1                                   # s: the firmware answers a reversal in 12-40 ms; the rest is the loop
+  WHEEL_STOP_SPRING_MIN = 3.5                            # delivered counts per deg: tyre scrub, what is left at a crawl
+  WHEEL_STOP_SPEED_FADE = ([3., 4.5], [1., 0.])          # m/s, factor: above it the tune does as well on its own
   # The delivered ceiling by speed (m/s, counts): 1117 to 30 km/h, 995 at 40, 622 from 50. controlsd sees saturation.
   EPS_CEILING_LOOKUP = ceiling_lookup()
   # The EPS engaged but refusing torque (LKAS_BLOCK without TRACK_STATE) this long at road speed, with torque asked
