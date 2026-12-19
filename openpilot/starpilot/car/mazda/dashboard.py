@@ -19,7 +19,8 @@ def compose(cp, parsed, state, message, *, car_state_stamp):
     return message
   message = write_stop_sign(parsed, state, message, car_state_stamp=car_state_stamp)
   message = write_gear(parsed, state, message)
-  return write_ieloop(parsed, state, message, car_state_stamp=car_state_stamp)
+  message = write_ieloop(parsed, state, message, car_state_stamp=car_state_stamp)
+  return write_lidar(parsed, state, message, car_state_stamp=car_state_stamp)
 
 
 # 0x4DB comes in at 10 Hz (gaps up to ~110 ms) and 0x20A at ~67 Hz.
@@ -50,6 +51,25 @@ def write_ieloop(parsed, state, message, *, car_state_stamp):
   sp.ieloopAvailable = True
   sp.ieloopChargePercent, sp.ieloopChargeLevel = reading.charge_percent, reading.charge_level
   sp.ieloopRegen, sp.ieloopRegenLevel = bool(reading.regen), reading.regen_level
+  return message
+
+
+# 0x21D comes in at 50 Hz.
+LIDAR_MAX_AGE_NS = 200_000_000
+
+
+def write_lidar(parsed, state, message, *, car_state_stamp):
+  """SCBS lidar distance for the parking readout. No lidar or stale data publishes unavailable."""
+  sp = message.starpilotCarState
+  sp.lidarAvailable, sp.lidarDistance, sp.lidarBlocked = False, 0., False
+  reading = getattr(parsed, 'lidar', None)
+  if (reading is None or not state.canValid or state.canTimeout or type(reading.stamp_ns) is not int or
+      not _fresh(reading.stamp_ns, car_state_stamp, LIDAR_MAX_AGE_NS)):
+    return message
+  sp.lidarAvailable, sp.lidarBlocked = True, bool(reading.blocked)
+  nearest = reading.nearest
+  if nearest is not None and 0. < nearest < 20.:
+    sp.lidarDistance = float(nearest)
   return message
 
 

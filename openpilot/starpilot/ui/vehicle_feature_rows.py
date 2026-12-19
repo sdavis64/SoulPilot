@@ -65,6 +65,14 @@ def vehicle_rows(self, *, parked, configurable, system_long) -> list[FeatureRow]
                          configurable and parked and self.authority("vehicle") and self.authority("parked_preferences"),
                          "Retains a cruise-controlled stop until you press a pedal or cancel cruise. Applies after the next startup")
     rows.append(replace(row, available=row.available and self._readable("JeepBrakeHold"), capability=jeep_capability))
+  lidar_capability = self._mazda_lidar_capability()
+  if lidar_capability is not None:
+    row = self._bool_row("MazdaLidarLead", "Lidar Lead Distance",
+                         configurable and parked and self.authority("vehicle") and self.authority("parked_preferences"),
+                         "Use the City Brake lidar's distance to the car ahead in place of openpilot's camera estimate " +
+                         "when the lidar sees it (up to about 12 m). Placeholder scale until calibrated. " +
+                         "Applies after the next startup")
+    rows.append(replace(row, available=row.available and self._readable("MazdaLidarLead"), capability=lidar_capability))
   pacifica_eco_capability = self._pacifica_eco_capability()
   if pacifica_eco_capability is not None:
     from opendbc.car.chrysler.pacifica_eco import PACIFICA_HYBRID_ECO_MAX_MPH, PACIFICA_HYBRID_ECO_MIN_MPH

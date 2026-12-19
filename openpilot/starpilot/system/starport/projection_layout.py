@@ -7,6 +7,7 @@ from pathlib import Path
 from openpilot.starpilot.system.starport.identity import DATA_DIR
 from openpilot.starpilot.system.starport.display_profile import screen_geometry
 from openpilot.starpilot.ui.onroad_customization import (CEM_GAUGE_WIDGET, CLOCK_WIDGET, GEAR_WIDGET, IELOOP_WIDGET, JETLINK_WIDGET,
+                                                         PARKING_WIDGET,
                                                          MODE_WIDGET, SIGNAL_OPACITY,
                                                          SIGNAL_WIDGET,
                                                          SIGNAL_SCALE_RANGE, SIGNAL_SIZES, UNIDEN_WIDGET, UNIDEN_DISPLAY_FIELDS, scaled_size, uniden_display,
@@ -260,7 +261,7 @@ def validate_layout_for_viewport(value, viewport, *, _legacy_geometry=False):
       value['canvas'] != {key: metadata[key] for key in ('width', 'height')} or
       type(value['widgets']) is not dict or not set(value['widgets']) <= set(metadata['widgets']) or
       not set(metadata['widgets']) - set(value['widgets']) <= {CEM_GAUGE_WIDGET, MODE_WIDGET, CLOCK_WIDGET, WEATHER_WIDGET, GEAR_WIDGET, IELOOP_WIDGET,
-                                                                    *PROJECTION_WIDGETS}):
+                                                                    PARKING_WIDGET, *PROJECTION_WIDGETS}):
     raise ValueError('Projection layout does not match saved screen')
   result = copy.deepcopy(value)
   if 'clock24Hour' in value and type(value['clock24Hour']) is not bool:
@@ -280,7 +281,7 @@ def validate_layout_for_viewport(value, viewport, *, _legacy_geometry=False):
   if 'widgetOrder' in value:
     order = value['widgetOrder']
     if type(order) is list:
-      order = [*order, *(key for key in (CEM_GAUGE_WIDGET, MODE_WIDGET, CLOCK_WIDGET, WEATHER_WIDGET, GEAR_WIDGET, IELOOP_WIDGET,
+      order = [*order, *(key for key in (CEM_GAUGE_WIDGET, MODE_WIDGET, CLOCK_WIDGET, WEATHER_WIDGET, GEAR_WIDGET, IELOOP_WIDGET, PARKING_WIDGET,
                                                 *PROJECTION_WIDGETS)
                          if key not in order)]
     order = validate_widget_order(order, metadata['widgets'])

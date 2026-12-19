@@ -4,12 +4,15 @@ from opendbc.car.common.conversions import Conversions as CV
 from opendbc.car.interfaces import CarInterfaceBase
 from opendbc.car.mazda.carcontroller import CarController
 from opendbc.car.mazda.carstate import CarState
+from opendbc.car.mazda.radar_interface import RadarInterface
 from opendbc.car.mazda.values import CAR, LKAS_LIMITS, steer_to_zero_eps
 
 
 class CarInterface(CarInterfaceBase):
   CarState = CarState
   CarController = CarController
+  # The SCBS lidar as a short-range track on MAZDA_3_2014, only once a setting clears radarUnavailable
+  RadarInterface = RadarInterface
 
   @staticmethod
   def _get_params(ret: structs.CarParams, candidate, fingerprint, car_fw, alpha_long, is_release, docs) -> structs.CarParams:

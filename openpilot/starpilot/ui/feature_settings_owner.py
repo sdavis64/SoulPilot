@@ -472,6 +472,26 @@ class FeatureSettingsOwner:
     except (AttributeError, TypeError, ValueError):
       return None
 
+  def _mazda_lidar_capability(self):
+    from opendbc.car.mazda.radar_interface import LIDAR_CARS
+    cp = self.vehicle_params()
+    try:
+      if cp is None or str(cp.brand) != "mazda" or cp.carFingerprint not in LIDAR_CARS:
+        return None
+      return (str(cp.carFingerprint), int(cp.flags), str(cp.carVin) if cp.carVin else None)
+    except (AttributeError, TypeError, ValueError):
+      return None
+
+  def _apply_mazda_lidar(self, request):
+    if not request.confirmation or request.value not in ("Off", "On") or request.dependencies:
+      return False
+    def authorized():
+      return (bool(request.vehicle_fingerprint) and self.vehicle_fingerprint() == request.vehicle_fingerprint and
+              request.capability is not None and request.capability == self._mazda_lidar_capability() and
+              self.authority("vehicle") and self.authority("parked_preferences") and request.expected in (None, b"0", b"1"))
+    return commit_exact(self.params, key="MazdaLidarLead", max_bytes=128, raw=b"1" if request.value == "On" else b"0",
+                        expected=request.expected, authorized=authorized, temp_prefix=".mazda-lidar-").verified
+
   def _apply_jeep_hold(self, request):
     if not request.confirmation or request.value not in ("Off", "On") or request.dependencies:
       return False
@@ -1505,6 +1525,8 @@ class FeatureSettingsOwner:
       return self._apply_jeep_hold(request)
     if key in ("PacificaHybridEcoEnabled", "PacificaHybridEcoMaxFutureSpeed"):
       return self._apply_pacifica_eco(request)
+    if key == "MazdaLidarLead":
+      return self._apply_mazda_lidar(request)
     if key == "AlphaLongitudinalEnabled":
       return self._apply_alpha_long(request)
     if key == "SNGHack":

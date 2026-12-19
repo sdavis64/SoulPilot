@@ -67,6 +67,7 @@ class VehicleStartupPreferences:
   toyota_unlock_doors: bool = False
   gm_cancel_remap: bool = False
   vw_stock_long: bool = field(default=False, kw_only=True)
+  mazda_lidar_lead: bool = field(default=False, kw_only=True)
 
   @classmethod
   def read(cls, params, *, enabled: bool):
@@ -86,6 +87,10 @@ class VehicleStartupPreferences:
     preap_stock = stock_configuration(params, radar, pedal)
     from openpilot.starpilot.car.volkswagen.preferences import stock_long_requested
     vw_stock_long = stock_long_requested(params)
+    try:
+      mazda_lidar = read_saved(params, "MazdaLidarLead", 8) == (b"1", True)
+    except (OSError, TypeError, ValueError):
+      mazda_lidar = False
     try:
       raw_radar, radar_readable = read_saved(params, "HondaBoschARadar", 8)
       honda_radar = radar_readable and raw_radar in (None, b"1")
@@ -113,7 +118,7 @@ class VehicleStartupPreferences:
       volt_one_pedal = bool(enabled and not disable_bolt and read_saved(params, "VoltOnePedalMode", 8) == (b"1", True) and
                             readable and safe in (None, b"0"))
     except (OSError, TypeError, ValueError):
-      return cls(controller_selection=controller_selection, controller_enabled=controller_enabled, vw_stock_long=vw_stock_long,
+      return cls(controller_selection=controller_selection, controller_enabled=controller_enabled, vw_stock_long=vw_stock_long, mazda_lidar_lead=mazda_lidar,
                  subaru_smoothing=smoothing, disable_bolt_long=disable_bolt, honda_bosch_a_radar=honda_radar, tesla_preap_stock=preap_stock,
                  tesla_preap_radar=radar, tesla_preap_pedal=pedal,
                  gm_camera_pedal=False, toyota_filter=False)
@@ -137,7 +142,7 @@ class VehicleStartupPreferences:
     # (experimental, so not on release branches).
     speed_sync = bool(enabled and readable and safe in (None, b"0") and
                       read_saved(params, "IsReleaseBranch", 8) in ((None, True), (b"0", True)))
-    return cls(controller_selection=controller_selection, controller_enabled=controller_enabled, vw_stock_long=vw_stock_long,
+    return cls(controller_selection=controller_selection, controller_enabled=controller_enabled, vw_stock_long=vw_stock_long, mazda_lidar_lead=mazda_lidar,
                subaru_smoothing=smoothing, subaru_avh_startup=bool(enabled and readable and safe in (None, b"0") and
                     read_saved(params, "IsReleaseBranch", 8) in ((None, True), (b"0", True)) and
                     read_saved(params, "SubaruAvhStartup", 8) == (b"1", True)),
@@ -180,6 +185,13 @@ class VehicleStartupPreferences:
     if (cp.brand == "honda" and cp.carFingerprint in VERIFIED_BOSCH_A_CARS and cp.flags & HondaFlags.BOSCH and
         not cp.flags & (HondaFlags.BOSCH_RADARLESS | HondaFlags.BOSCH_CANFD | HondaFlags.BOSCH_ALT_RADAR)):
       cp.radarUnavailable = not self.honda_bosch_a_radar
+
+  def _prepare_mazda_lidar(self, cp) -> None:
+    # The SCBS lidar's center channel as a radar track: the platform reports no radar unless this is on
+    if cp.brand == "mazda":
+      from opendbc.car.mazda.radar_interface import LIDAR_CARS
+      if cp.carFingerprint in LIDAR_CARS:
+        cp.radarUnavailable = not self.mazda_lidar_lead
 
   def _prepare_bolt(self, cp, fingerprints=None) -> None:
     if self.disable_bolt_long and bolt_disable_supported(cp):
@@ -242,6 +254,7 @@ class VehicleStartupPreferences:
     from opendbc.car.tesla.speed_sync import prepare as prepare_speed_sync
     prepare_speed_sync(cp, self.tesla_speed_sync)
     self._prepare_honda_radar(cp)
+    self._prepare_mazda_lidar(cp)
     from opendbc.car.chrysler.brake_hold import apply_brake_hold
     apply_brake_hold(cp, self.jeep_brake_hold)
     from opendbc.car.chrysler.pacifica_eco import apply_pacifica_hybrid_eco
@@ -296,6 +309,7 @@ class VehicleStartupPreferences:
     from opendbc.car.tesla.speed_sync import prepare as prepare_speed_sync
     prepare_speed_sync(cp, self.tesla_speed_sync)
     self._prepare_honda_radar(cp)
+    self._prepare_mazda_lidar(cp)
     from opendbc.car.chrysler.brake_hold import apply_brake_hold
     apply_brake_hold(cp, self.jeep_brake_hold)
     from opendbc.car.chrysler.pacifica_eco import apply_pacifica_hybrid_eco

@@ -237,6 +237,10 @@ struct StarPilotCarState @0xf35cc4560bbf6ec2 {
   ieloopChargeLevel @49 :UInt8;  # the car's own 0-6 charge bar
   ieloopRegen @50 :Bool;  # regenerating into the capacitor
   ieloopRegenLevel @51 :UInt8;  # the car's regen strength (0, 6, 8 or 10 seen)
+  # Mazda SCBS lidar, display only (parking readout). lidarAvailable is false without fresh lidar data.
+  lidarAvailable @52 :Bool;
+  lidarDistance @53 :Float32;  # m to the nearest target of the three channels; 0 = no target (placeholder scale)
+  lidarBlocked @54 :Bool;  # the car reports the sensor blocked
 
   struct ToyotaCruise {
     version @0 :UInt16;

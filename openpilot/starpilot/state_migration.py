@@ -31,7 +31,7 @@ VEHICLE_PREFERENCE_KEYS = frozenset({
   'VoltOnePedalMode', 'TeslaCoopSteering', 'TeslaAOLScreenTap',
   'TeslaAOLDisengageOnBrake', 'SubaruAvhStartup', 'SubaruStopStartOff',
   'SubaruSNG', 'SubaruRedneckCruise', 'ToyotaAutoHold',
-  'JeepBrakeHold', 'PacificaHybridEcoMaxFutureSpeed', 'DriveModeProfiles', 'DriveModeAcceleration',
+  'JeepBrakeHold', 'PacificaHybridEcoMaxFutureSpeed', 'MazdaLidarLead', 'DriveModeProfiles', 'DriveModeAcceleration',
   'DriveModeDeceleration', 'NostalgiaMode', 'RemapCancelToDistance',
   'FordHandsFreeCluster',
 })

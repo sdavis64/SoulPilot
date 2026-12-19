@@ -269,6 +269,10 @@ class OnroadState:
   ieloop_charge_level: int = 0
   ieloop_regen: bool = False
   ieloop_regen_level: int = 0
+  # Mazda SCBS lidar from fresh car data, for the parking readout; 0 = no target
+  lidar_available: bool = False
+  lidar_distance_m: float = 0.0
+  lidar_blocked: bool = False
   slc_offset_schedule: OffsetSchedule | None = None
   speed_display_offset_percent: float = 0.0
   horizon_layout: bool = False

@@ -255,6 +255,12 @@ export const LayoutWidgetPreview = {
         <text :x="widget.height" :y="widget.height * .55" :font-size="profile === 'large' ? 44 : 24" font-weight="600">70°F</text>
         <text :x="widget.height" :y="widget.height * .88" :font-size="profile === 'large' ? 16 : 8" fill="#c7aef7">Open-Meteo</text>
       </g>
+      <g v-else-if="widget.kind === 'parking'">
+        <rect x="1" y="1" :width="widget.width - 2" :height="widget.height - 2" :rx="widget.height * .14"
+          :fill="palette.cardFill" :stroke="palette.cardBorder" />
+        <text :x="widget.width / 2" :y="widget.height * .66" text-anchor="middle" :font-size="widget.height * .45"
+          font-weight="700" fill="#fac775">2.4 m</text>
+      </g>
       <g v-else-if="widget.kind === 'ieloop'">
         <rect x="1" y="1" :width="widget.width - 2" :height="widget.height - 2" :rx="widget.height * .1"
           :fill="palette.cardFill" :stroke="palette.cardBorder" />

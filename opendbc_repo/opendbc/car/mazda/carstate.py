@@ -4,6 +4,7 @@ from opendbc.can import CANDefine, CANParser
 from opendbc.car import Bus, create_button_events, structs
 from opendbc.car.common.conversions import Conversions as CV
 from opendbc.car.interfaces import CarStateBase
+from opendbc.car.mazda import lidar
 from opendbc.car.mazda.values import CAR, DBC, LKAS_LIMITS, MazdaFlags
 from opendbc.car.mazda.stock_aol import qualified
 
@@ -41,11 +42,12 @@ class IeloopReading(NamedTuple):
 
 
 class IeloopParser(CANParser):
-  """Powertrain bus plus the i-ELOOP display data in an unmonitored parser, so a car without the capacitor, or a
-  dropped frame, can never make CAN invalid."""
+  """Powertrain bus plus the i-ELOOP display data and the SCBS lidar in unmonitored parsers, so a car without the
+  capacitor or the lidar, or a dropped frame, can never make CAN invalid."""
   def __init__(self, dbc_name):
     super().__init__(dbc_name, [], 0)
     self.ieloop_parser = CANParser(dbc_name, [(name, float('nan')) for name in IELOOP_MESSAGES.values()], 0)
+    self.lidar_parser = CANParser(dbc_name, [(name, float('nan')) for name in lidar.MESSAGES.values()], 0)
 
   def update(self, strings, sendcan=False):
     packets = strings
@@ -55,7 +57,17 @@ class IeloopParser(CANParser):
     admitted = [(stamp, [(address, data, bus) for address, data, bus in frames
                          if address in IELOOP_MESSAGES and bus == 0 and len(data) == 8]) for stamp, frames in packets]
     self.ieloop_parser.update(admitted, sendcan)
+    admitted = [(stamp, [(address, data, bus) for address, data, bus in frames
+                         if address in lidar.MESSAGES and bus == 0 and len(data) == 8]) for stamp, frames in packets]
+    self.lidar_parser.update(admitted, sendcan)
     return result
+
+  def lidar_reading(self) -> lidar.LidarReading | None:
+    stamp = self.lidar_parser.ts_nanos["CITY_SAFETY"]["RANGE_CENTER"]
+    if stamp <= 0:
+      return None
+    scbs = self.lidar_parser.vl["SCBS_CONTROL"] if self.lidar_parser.ts_nanos["SCBS_CONTROL"]["SENSOR_BLOCKED"] > 0 else None
+    return lidar.reading(self.lidar_parser.vl["CITY_SAFETY"], scbs, stamp)
 
   def reading(self) -> IeloopReading | None:
     control, display = (self.ieloop_parser.vl[name] for name in IELOOP_MESSAGES.values())
@@ -89,6 +101,7 @@ class CarState(CarStateBase):
     self.gear_number = 0
     self.manual_mode = False
     self.ieloop: IeloopReading | None = None
+    self.lidar: lidar.LidarReading | None = None
 
   def update(self, can_parsers) -> structs.CarState:
     cp = can_parsers[Bus.pt]
@@ -205,6 +218,7 @@ class CarState(CarStateBase):
         self.dashboard_stop_sign = (dashboard.vl["CAM_TRAFFIC_SIGNS"]["STOP_SIGN"] == 9, stamp)
 
     self.ieloop = cp.reading() if isinstance(cp, IeloopParser) else None
+    self.lidar = cp.lidar_reading() if isinstance(cp, IeloopParser) else None
 
     return ret
 

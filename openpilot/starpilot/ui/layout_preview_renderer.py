@@ -462,6 +462,8 @@ class _Canvas:
             # remains engaged. Driving scenes always use their unmodified state.
             sample = 'cem_curve' if general and key == 'cem_gauge' else None
             widget_state = sample_state(sample, state.customization) if sample is not None else state
+            if key == "parking":
+              widget_state = replace(widget_state, lidar_available=True, lidar_distance_m=2.4, speed_mps=1.0)
             if key == "ieloop":
               widget_state = replace(widget_state, ieloop_available=True, ieloop_charge_percent=78, ieloop_charge_level=4,
                                      ieloop_regen=True, ieloop_regen_level=8)

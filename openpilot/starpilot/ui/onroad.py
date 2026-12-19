@@ -21,9 +21,10 @@ from openpilot.starpilot.ui.raylib import rl
 from openpilot.starpilot.ui.onroad_rear_fog import render_rear_fog
 from openpilot.starpilot.ui.onroad_gear import render_gear
 from openpilot.starpilot.ui.onroad_ieloop import IeloopWidget
+from openpilot.starpilot.ui.onroad_parking import render_parking
 from openpilot.starpilot.ui import clip
 from openpilot.system.ui.lib.application import gui_app
-from openpilot.starpilot.ui.onroad_customization import (CLOCK_WIDGET, GEAR_WIDGET, IELOOP_WIDGET, MODE_WIDGET, NAV_CHIP_WIDGET, RAIL_WIDGETS,
+from openpilot.starpilot.ui.onroad_customization import (CLOCK_WIDGET, GEAR_WIDGET, IELOOP_WIDGET, MODE_WIDGET, NAV_CHIP_WIDGET, PARKING_WIDGET, RAIL_WIDGETS,
                                                          STOPPED_TIMER_WIDGET, placement, rgba,
                                                          widget_order, widget_size)
 from openpilot.starpilot.ui.appearance_preferences import CameraViewChoice
@@ -420,6 +421,7 @@ class OnroadView:
     submit("weather", lambda: self._weather(state, (width - 1860) / 2 if large else 0))
     submit(GEAR_WIDGET, lambda: render_gear(self.fonts, state))
     submit(IELOOP_WIDGET, lambda: self._ieloop().render(self.fonts, state))
+    submit(PARKING_WIDGET, lambda: render_parking(self.fonts, state))
     if state.alert.size != AlertSize.FULL:
       submit("rear_fog", lambda: render_rear_fog(state, profile))
     pending = manual_slc_confirmation(self.fonts.profile, state)
@@ -513,6 +515,7 @@ class OnroadView:
         self._weather(state, right_shift / 2)
         render_gear(self.fonts, state)
         self._ieloop().render(self.fonts, state)
+        render_parking(self.fonts, state)
         if exit_layer := getattr(self, "projection_exit_layer", None):
           exit_layer(state)
       if not ordered and manual_slc_confirmation(self.fonts.profile, state):
@@ -652,6 +655,7 @@ class OnroadView:
         self._weather(state)
         render_gear(self.fonts, state)
         self._ieloop().render(self.fonts, state)
+        render_parking(self.fonts, state)
       if not ordered and not driver_camera and manual_slc_confirmation(self.fonts.profile, state):
         self._slc_actions(state)
       signals = state.border_signals
