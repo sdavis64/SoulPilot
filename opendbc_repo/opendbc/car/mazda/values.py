@@ -1,11 +1,13 @@
 from dataclasses import dataclass, field
 from enum import Enum, IntFlag
+from functools import cache
 
-from opendbc.car import Bus, CarSpecs, DbcDict, PlatformConfig, Platforms
+from opendbc.car import Bus, CarSpecs, DbcDict, DT_CTRL, PlatformConfig, Platforms
 from opendbc.car.common.conversions import Conversions as CV
 from opendbc.car.structs import CarParams
 from opendbc.car.docs_definitions import CarFootnote, CarHarness, CarDocs, CarParts, Column
 from opendbc.car.fw_query_definitions import FwQueryConfig, Request, StdQueries
+from opendbc.car.mazda.eps_model import PLATEAU_REQUEST, SLEW_COUNTS_PER_S, ceiling_lookup, flat_span, small_signal_gain
 
 Ecu = CarParams.Ecu
 
@@ -21,8 +23,74 @@ class CarControllerParams:
   STEER_DRIVER_FACTOR = 1         # from dbc
   STEER_STEP = 1  # 100 Hz
 
+  # The steer-to-zero EPS, ported from ZoomPilot by Zeph Leggett (docs/zoompilot/mazda-lateral.md, 2026-12-06). The controller
+  # commands delivered torque through the EPS firmware model (eps_model.py): actuators.torque x EPS_DELIVERED_MAX
+  # is the LKAS_EFFECTIVE it wants, and the carcontroller inverts the EPS's map into the 0x243 request.
+  EPS_DELIVERED_MAX = 1200        # delivered counts per unit torque: the scale every tune is on
+  # The request envelope, mazda.h's MAZDA_EPS_HW_STEERING_LIMITS; the panda safety tests read these.
+  EPS_STEER_MAX = PLATEAU_REQUEST # the map's plateau below 40 km/h; theoretical max_steer 2047
+  EPS_STEER_DELTA_UP = 10         # request increase per refresh
+  EPS_STEER_DELTA_DOWN = 10       # equal to the panda's max_rate_down, so driver-limit winddown frames pass
+  # Between the map's knee and its plateau a request count moves the delivered torque a fifth to a quarter as far,
+  # so a step there counts 2/7: 35 a frame inside it, the same ~9 delivered counts a frame as 10 below the knee.
+  # request_deltas() and mazda.h's mazda_flat_span() are the two copies of this rule.
+  STEER_DELTA_FLAT_NUM = 5        # counts added to a step ...
+  STEER_DELTA_FLAT_DEN = 7        # ... per this many of its counts in that zone
+  EPS_MAX_RT_DELTA = 320          # the panda's 250 ms allowance, widened by the same rule
+  EPS_STEER_DRIVER_MULTIPLIER = 15
+  # The EPS's own slew on delivered torque, per refresh: the command never leads what it applies.
+  EPS_SLEW = SLEW_COUNTS_PER_S * DT_CTRL
+  # The share of the command kept against an opposing driver torque (counts). The EPS drops LKAS for 3 s once its
+  # filtered driver torque passes 30 counts here against its own LKAS torque for 1.5 s; all of it is given up first.
+  STEER_OVERRIDE_BP = [STEER_DRIVER_ALLOWANCE, 27]
+  STEER_OVERRIDE_V = [1., 0.]
+  # params.toml's tunes are on upstream's 800 request counts. 800 requested is 800 x gain delivered, the map's
+  # gain from 50 km/h (0.94) where single-number tunes are fitted: latAccelFactor x TUNE_SCALE, friction / TUNE_SCALE.
+  TUNE_STEER_MAX = 800
+  TUNE_SCALE = EPS_DELIVERED_MAX / (TUNE_STEER_MAX * small_signal_gain(100.))
+  # A scale on the torque controller's kp: at a crawl this wheel sticks until ~450 counts and then slips, and the
+  # EPS's slew takes 0.5-1 s to back off, so upstream's gain limit-cycles. Below 2 m/s it gives gain back.
+  LOW_SPEED_KP_SCALE_LOOKUP = ([2., 3., 7.5], [0.6, 0.4, 1.])  # m/s, factor
+  # The delivered ceiling by speed (m/s, counts): 1117 to 30 km/h, 995 at 40, 622 from 50. controlsd sees saturation.
+  EPS_CEILING_LOOKUP = ceiling_lookup()
+  # The EPS engaged but refusing torque (LKAS_BLOCK without TRACK_STATE) this long at road speed, with torque asked
+  # for during it, is a lost steering stream: steerFaultTemporary.
+  STEER_REFUSED_ALERT_T = 1.0
+  STEER_REFUSED_ALERT_MIN_SPEED = 12. * CV.MPH_TO_MS
+
+  @classmethod
+  def request_delta(cls, last: int, new: int) -> int:
+    """The step the panda allows from one request to the next: mazda_tx_hook's rate."""
+    return (cls.EPS_STEER_DELTA_UP * cls.STEER_DELTA_FLAT_DEN + cls.STEER_DELTA_FLAT_NUM * flat_span(last, new)) // cls.STEER_DELTA_FLAT_DEN
+
+  @classmethod
+  @cache  # every frame; `last` is bounded by EPS_STEER_MAX
+  def request_deltas(cls, last: int) -> tuple[int, int]:
+    """(up, down): the largest steps from `last` away from zero and toward it that the panda allows. Every smaller
+    step in the same direction is allowed too: a step's allowance grows by at most 5/7 of a count per count."""
+    def largest(sign: int) -> int:
+      step = cls.EPS_STEER_DELTA_UP
+      while cls.request_delta(last, last + sign * (step + 1)) >= step + 1:
+        step += 1
+      return step
+    away = 1 if last >= 0 else -1
+    return largest(away), largest(-away)
+
   def __init__(self, CP):
-    pass
+    self.eps_envelope = bool(CP.flags & MazdaFlags.STEER_TO_ZERO_EPS)
+    if not self.eps_envelope:
+      return
+
+    # STEER_MAX is now delivered torque; the request limits are applied separately in request space
+    self.STEER_MAX = self.EPS_DELIVERED_MAX
+    self.STEER_DELTA_UP = self.EPS_STEER_DELTA_UP
+    self.STEER_DELTA_DOWN = self.EPS_STEER_DELTA_DOWN
+    self.STEER_DRIVER_MULTIPLIER = self.EPS_STEER_DRIVER_MULTIPLIER
+
+    # Limit against the worst of the recent driver-torque samples plus a margin, to stay inside the
+    # panda's fresher driver-torque envelope
+    self.STEER_DRIVER_SAMPLES = 10
+    self.STEER_DRIVER_MARGIN = 2
 
 
 @dataclass
@@ -48,6 +116,19 @@ class MazdaFlags(IntFlag):
   # Static flags
   # Gen 1 hardware: same CAN messages and same camera
   GEN1 = 1
+
+  # A steer-to-zero EPS on a platform that runs its measured envelope (see eps_envelope below)
+  STEER_TO_ZERO_EPS = 2
+
+
+class MazdaSafetyFlags(IntFlag):
+  # Selects mazda.h's measured EPS envelope
+  EPS_HW = 2
+
+
+def base_flags(flags) -> int:
+  # The platform's static flags without the per-car EPS bit
+  return int(flags) & ~int(MazdaFlags.STEER_TO_ZERO_EPS)
 
 
 @dataclass
@@ -119,6 +200,16 @@ def steer_to_zero_eps(candidate, car_fw) -> bool:
   # Anywhere else every answer has to be on the list, so a conflicting second answer keeps the limits. In a car that
   # came with the steer-to-zero EPS only a known older EPS takes it away, so a newer one nobody has listed yet keeps it.
   return candidate in STEER_TO_ZERO_PLATFORMS and eps_fw.isdisjoint(older_eps_fw())
+
+
+# The stock AOL platforms (stock_aol.CARS). AOL requires safetyParam 0 and the bare GEN1 flags in the panda and in
+# openpilot, so these keep upstream's envelope and fault handling until AOL learns the EPS bit.
+EPS_ENVELOPE_EXCLUDED = frozenset({CAR.MAZDA_CX5, CAR.MAZDA_CX5_2022, CAR.MAZDA_CX9_2021})
+
+
+def eps_envelope(candidate, car_fw) -> bool:
+  # The EPS-model steering, its request envelope and the silent steer banner follow the steer-to-zero EPS
+  return steer_to_zero_eps(candidate, car_fw) and candidate not in EPS_ENVELOPE_EXCLUDED
 
 
 class LKAS_LIMITS:

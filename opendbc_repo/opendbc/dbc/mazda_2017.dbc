@@ -91,7 +91,7 @@ BO_ 576 STEER_TORQUE: 8 XXX
  SG_ NEW_SIGNAL_1 : 23|4@0+ (1,0) [0|255] "" XXX
  SG_ NEW_SIGNAL_3 : 47|1@0+ (1,0) [0|1] "" XXX
  SG_ SENSOR1 : 39|8@0+ (1,-128) [0|127] "" XXX
- SG_ STEER_TORQUE_MOTOR : 46|15@0- (0.1,0) [-3000|3000] "tbd" XXX
+ SG_ STEER_TORQUE_MOTOR : 46|16@0- (0.05,0) [-3000|3000] "tbd" XXX
  SG_ NEW_SIGNAL_2 : 62|4@0+ (1,0) [0|31] "" XXX
  SG_ NEW_SIGNAL_4 : 15|8@0+ (1,0) [0|127] "" XXX
  SG_ STEER_TORQUE_SENSOR : 7|8@0+ (1,-127) [-85|85] "" XXX
@@ -100,10 +100,11 @@ BO_ 577 STEER_RATE: 8 XXX
  SG_ STEER_ANGLE_RATE : 23|16@0+ (0.25,-8192) [0|1] "deg/s" XXX
  SG_ CTR : 7|4@0+ (1,0) [0|15] "" XXX
  SG_ LKAS_REQUEST : 3|12@0+ (1,-2048) [0|15] "" XXX
- SG_ LKAS_EFFECTIVE : 39|12@0+ (1,-2048) [0|255] "" XXX
+ SG_ LKAS_EFFECTIVE : 39|10@0+ (4,-2048) [-2048|2044] "" XXX
  SG_ HANDS_OFF_5_SECONDS : 51|1@0+ (1,0) [0|1] "" XXX
  SG_ LKAS_BLOCK : 50|1@1+ (1,0) [0|3] "" XXX
  SG_ LKAS_TRACK_STATE : 52|1@0+ (1,0) [0|3] "" XXX
+ SG_ LKAS_FAULT : 53|1@0+ (1,0) [0|1] "" XXX
  SG_ CHKSUM : 63|8@0+ (1,0) [0|255] "" XXX
 
 BO_ 582 CAM_LANEMAYBE: 8 XXX
@@ -784,6 +785,9 @@ CM_ SG_ 552 GEAR_BOX "0 P, 14 R, 1 though 6 D for speeds, 15 Shift";
 CM_ SG_ 540 HANDS_ON_STEER_WARN "0 no warning, b warning";
 CM_ SG_ 540 DISTANCE_SETTING "Radar distance 0: disabled, 1: 4 bars, 2: 3 bars, 3: 2 bars, 4: 1 bar";
 CM_ SG_ 1143 REAR_CT_ALERT "Rear Cross Traffic Alert";
+CM_ SG_ 577 LKAS_EFFECTIVE "Torque the EPS is applying for LKAS: 10 bits x4 (ZoomPilot by Zeph Leggett); bits 44-45 were always 0 in 2014 Mazda3 logs";
+CM_ SG_ 577 LKAS_FAULT "EPS LKAS fault (ZoomPilot by Zeph Leggett): the camera latches ERR_BIT_1 about 5 s after it";
+CM_ SG_ 576 STEER_TORQUE_MOTOR "16 bits x0.05 (ZoomPilot by Zeph Leggett): bit 63 is the LSB";
 VAL_ 552 GEAR 1 "P" 2 "R" 3 "N" 4 "D" ;
 VAL_ 540 RADAR_HAS_LEAD 0 "NO LEAD" 1 "HAS LEAD" ;
 VAL_ 540 RADAR_LEAD_RELATIVE_DISTANCE 0 "NO LEAD" 1 "FARTHEST" 2 "4" 3 "3" 4 "2" 5 "NEAREST" ;

@@ -1,14 +1,15 @@
 from typing import NamedTuple
 
 from opendbc.can import CANDefine, CANParser
-from opendbc.car import Bus, create_button_events, structs
+from opendbc.car import Bus, DT_CTRL, create_button_events, structs
 from opendbc.car.common.conversions import Conversions as CV
 from opendbc.car.interfaces import CarStateBase
 from opendbc.car.mazda import lidar
-from opendbc.car.mazda.values import CAR, DBC, LKAS_LIMITS, MazdaFlags
+from opendbc.car.mazda.values import CAR, DBC, LKAS_LIMITS, CarControllerParams, MazdaFlags, base_flags
 from opendbc.car.mazda.stock_aol import qualified
 
 ButtonType = structs.CarState.ButtonEvent.Type
+STEER_REFUSED_ALERT_FRAMES = round(CarControllerParams.STEER_REFUSED_ALERT_T / DT_CTRL)
 
 DASHBOARD_CARS = frozenset(CAR)
 
@@ -93,6 +94,28 @@ class CarState(CarStateBase):
     self.acc_active_last = False
     self.lkas_allowed_speed = False
 
+    # Our 0x243 frames the panda refused this update (returned with src 192). Refused zeros while
+    # disengaged carry nothing and are not counted.
+    self.lkas_rejected = 0
+    self.lkas_blocked = False
+    self.lkas_effective = 0
+    self.lkas_track_state = False
+    # The speed the EPS indexes its torque map and limit by
+    self.eps_speed = 0.
+    self.eps_envelope = CarControllerParams(CP).eps_envelope
+    # The EPS's LKAS state machine, read from its firmware (ZoomPilot by Zeph Leggett, docs/zoompilot/mazda-lateral.md, "LKAS_BLOCK
+    # and the EPS state machine"). Until it first applies torque in this session its start-up check may still be
+    # watching for exactly zero requests, and a nonzero one there is a latched LKAS_FAULT.
+    self.steer_startup_hold = self.eps_envelope
+    # LKAS_BLOCK with LKAS_TRACK_STATE clear is the EPS engaged but refusing torque (or faulted), not its standby:
+    # frames since it began, and whether we have tried to steer since it began.
+    self.lkas_refused_frames = 0
+    self.lkas_refused_ours = False
+    self.steer_refused_alert = False
+    # Last frame's invalidLkasSetting: with the car's lane keep off the EPS applies nothing by design and its
+    # block is no fault
+    self.lkas_setting_invalid = False
+
     self.distance_button = 0
     self.accel_button = 0
     self.decel_button = 0
@@ -102,6 +125,23 @@ class CarState(CarStateBase):
     self.manual_mode = False
     self.ieloop: IeloopReading | None = None
     self.lidar: lidar.LidarReading | None = None
+
+  def update_lkas_state(self, v_ego_raw: float, lkas_request: float, steer_rate_received: bool) -> None:
+    """The steer-to-zero EPS's LKAS state, from its own STEER_RATE report."""
+    # The start-up check passes before the EPS can first leave standby, so a zero request until then costs nothing
+    # it would have applied. Only a received frame counts: the parser reads LKAS_BLOCK 0 before the first one.
+    if steer_rate_received and not self.lkas_blocked:
+      self.steer_startup_hold = False
+
+    refused = self.lkas_blocked and not self.lkas_track_state and not self.lkas_setting_invalid
+    self.lkas_refused_frames = self.lkas_refused_frames + 1 if refused else 0
+    # Ours only if torque was asked for during the refusal: the EPS echoing a nonzero request, or the panda refusing
+    # one. Lateral turned off leaves the same block with nothing but zeros behind it.
+    self.lkas_refused_ours = refused and (self.lkas_refused_ours or lkas_request != 0 or self.lkas_rejected > 0)
+    # Armed at road speed, then held while the refusal lasts
+    self.steer_refused_alert = refused and (self.steer_refused_alert or (
+      self.lkas_refused_frames >= STEER_REFUSED_ALERT_FRAMES and self.lkas_refused_ours and
+      v_ego_raw >= CarControllerParams.STEER_REFUSED_ALERT_MIN_SPEED))
 
   def update(self, can_parsers) -> structs.CarState:
     cp = can_parsers[Bus.pt]
@@ -118,6 +158,8 @@ class CarState(CarStateBase):
 
     # Match panda speed reading
     speed_kph = cp.vl["ENGINE_DATA"]["SPEED"]
+    # The speed the EPS indexes its torque map and limit by
+    self.eps_speed = speed_kph * CV.KPH_TO_MS
     ret.standstill = speed_kph <= .1
 
     can_gear = int(cp.vl["GEAR"]["GEAR"])
@@ -150,6 +192,13 @@ class CarState(CarStateBase):
 
     # Either due to low speed or hands off
     lkas_blocked = cp.vl["STEER_RATE"]["LKAS_BLOCK"] == 1
+    self.lkas_blocked = lkas_blocked
+    # LKAS_EFFECTIVE tells partial delivery from a complete block
+    self.lkas_effective = cp.vl["STEER_RATE"]["LKAS_EFFECTIVE"]
+    self.lkas_track_state = cp.vl["STEER_RATE"]["LKAS_TRACK_STATE"] == 1
+    self.lkas_rejected = sum(1 for v in can_parsers[Bus.loopback].vl_all["CAM_LKAS"]["LKAS_REQUEST"] if v != 0)
+    if self.eps_envelope:
+      self.update_lkas_state(ret.vEgoRaw, cp.vl["STEER_RATE"]["LKAS_REQUEST"], len(cp.vl_all["STEER_RATE"]["LKAS_BLOCK"]) > 0)
 
     if self.CP.minSteerSpeed > 0:
       # LKAS is enabled at 52kph going up and disabled at 45kph going down
@@ -168,9 +217,11 @@ class CarState(CarStateBase):
     ret.cruiseState.standstill = cp.vl["PEDALS"]["STANDSTILL"] == 1
     ret.cruiseState.speed = cp.vl["CRZ_EVENTS"]["CRZ_SPEED"] * CV.KPH_TO_MS
 
-    # stock lkas should be on
-    # TODO: is this needed?
-    ret.invalidLkasSetting = cp_cam.vl["CAM_LANEINFO"]["LANE_LINES"] == 0
+    # Stock LKAS must be on: the EPS applies no LKAS torque otherwise. A faulted camera also sends LANE_LINES 0,
+    # which is a fault, not the driver switching LKAS off.
+    camera_faulted = cp_cam.vl["CAM_LANEINFO"]["ERR_BIT"] == 1 or cp_cam.vl["CAM_LKAS"]["ERR_BIT_1"] == 1
+    ret.invalidLkasSetting = cp_cam.vl["CAM_LANEINFO"]["LANE_LINES"] == 0 and not camera_faulted
+    self.lkas_setting_invalid = ret.invalidLkasSetting
 
     if ret.cruiseState.enabled:
       if not self.lkas_allowed_speed and self.acc_active_last:
@@ -182,7 +233,11 @@ class CarState(CarStateBase):
     # Check if LKAS is disabled due to lack of driver torque when all other states indicate
     # it should be enabled (steer lockout). Don't warn until we actually get lkas active
     # and lose it again, i.e, after initial lkas activation
-    ret.steerFaultTemporary = self.lkas_allowed_speed and lkas_blocked
+    if self.eps_envelope:
+      # The EPS's standby (TRACK_STATE) is never a fault: a stop, a driver override or the 3 s re-arm
+      ret.steerFaultTemporary = self.steer_refused_alert
+    else:
+      ret.steerFaultTemporary = self.lkas_allowed_speed and lkas_blocked
 
     self.acc_active_last = ret.cruiseState.enabled
 
@@ -191,7 +246,9 @@ class CarState(CarStateBase):
     # camera signals
     self.cam_lkas = cp_cam.vl["CAM_LKAS"]
     self.cam_laneinfo = cp_cam.vl["CAM_LANEINFO"]
-    ret.steerFaultPermanent = cp_cam.vl["CAM_LKAS"]["ERR_BIT_1"] == 1
+    # The EPS's own fault. The camera latches ERR_BIT_1 about 5 s after it; its error bits are no longer
+    # copied into our 0x243 (mazdacan.create_steering_control).
+    ret.steerFaultPermanent = cp.vl["STEER_RATE"]["LKAS_FAULT"] == 1
 
     # cruise control button events: distance, inc, and dec
     prev_cancel_button = self.cancel_button
@@ -230,6 +287,9 @@ class CarState(CarStateBase):
       Bus.pt: IeloopParser(dbc) if dbc == "mazda_2014" else CANParser(dbc, [], 0),
       Bus.cam: (DashboardCameraParser(DBC[CP.carFingerprint][Bus.pt])
                 if CP.brand == 'mazda' and CP.carFingerprint in DASHBOARD_CARS and
-                int(CP.flags) == int(MazdaFlags.GEN1) and not CP.notCar
+                base_flags(CP.flags) == int(MazdaFlags.GEN1) and not CP.notCar
                 else CANParser(DBC[CP.carFingerprint][Bus.pt], [], 2)),
+      # Our own 0x243 frames the panda refused, returned with src = bus + 0xC0. Sporadic by nature, so never
+      # part of canValid or canTimeout.
+      Bus.loopback: CANParser(dbc, [("CAM_LKAS", float("nan"))], 192),
     }

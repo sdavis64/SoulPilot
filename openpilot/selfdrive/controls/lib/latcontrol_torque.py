@@ -7,6 +7,7 @@ from openpilot.cereal import log
 from opendbc.car import structs
 from opendbc.car.honda.values import CAR as HONDA_CAR, HondaFlags
 from opendbc.car.hyundai.values import CAR, HyundaiFlags
+from opendbc.car.mazda.values import CarControllerParams as MazdaCarControllerParams, MazdaFlags
 from opendbc.car.lateral import FRICTION_THRESHOLD, get_friction
 from opendbc.car.subaru.values import CAR as SUBARU_CAR
 from opendbc.car.toyota import legacy_advert_filter
@@ -92,6 +93,10 @@ class LatControlTorque(LatControl):
     self.starpilot_extension = create_extension(self, CP, self.controller_mode, self.controller_policy, turn_assist=turn_assist)
     if self.starpilot_extension is not None:
       self.pid._k_p = [[0.0], [STARPILOT_KP]]
+    if CP.brand == 'mazda' and CP.flags & MazdaFlags.STEER_TO_ZERO_EPS:
+      # The steer-to-zero EPS sticks and slips at a crawl behind its slow slew, and upstream's low-speed gain
+      # limit-cycles on it (ZoomPilot by Zeph Leggett). A scale on whichever kp table runs, so saved gain tables stay comparable.
+      self.pid.k_p_scale = MazdaCarControllerParams.LOW_SPEED_KP_SCALE_LOOKUP
     self.flm_source = flm.GmLiveSource(CP, self.controller_mode)
     self.flm_surface = None
     self.manual_flm_effects = None

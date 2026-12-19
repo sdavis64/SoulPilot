@@ -3,6 +3,7 @@ from opendbc.car.structs import car
 from opendbc.car import DT_CTRL, structs
 from opendbc.car.car_helpers import interfaces
 from opendbc.car.interfaces import MAX_CTRL_SPEED
+from opendbc.car.mazda.values import MazdaFlags
 from opendbc.car.toyota.values import ToyotaFlags
 from opendbc.car.toyota.pedal import supports_standstill_resume
 
@@ -32,6 +33,9 @@ class CarEvents:
     if CP.brand == 'leapmotor':
       from openpilot.starpilot.car.leapmotor.events import CarCancel
       self.leapmotor_cancel = CarCancel()
+    # On a Mazda steer-to-zero EPS, steerFaultTemporary is the EPS refusing torque we asked for at road speed. Its
+    # standby never reports, and a soft disable would cost the driver control state for a dropout: banner only.
+    self.mazda_silent_steer_fault = CP.brand == "mazda" and bool(CP.flags & MazdaFlags.STEER_TO_ZERO_EPS)
 
   def update(self, CS: car.CarState, CS_prev: car.CarState, CC: car.CarControl):
     if self.CP.brand in ('body', 'mock'):
@@ -196,7 +200,8 @@ class CarEvents:
         self.no_steer_warning = False
 
         # if the user overrode recently, show a less harsh alert
-        if self.silent_steer_warning or CS.standstill or self.steering_unpressed < int(1.5 / DT_CTRL):
+        if self.silent_steer_warning or CS.standstill or self.steering_unpressed < int(1.5 / DT_CTRL) or \
+           self.mazda_silent_steer_fault:
           self.silent_steer_warning = True
           events.add(EventName.steerTempUnavailableSilent)
         else:

@@ -5,7 +5,8 @@ from opendbc.car.interfaces import CarInterfaceBase
 from opendbc.car.mazda.carcontroller import CarController
 from opendbc.car.mazda.carstate import CarState
 from opendbc.car.mazda.radar_interface import RadarInterface
-from opendbc.car.mazda.values import CAR, LKAS_LIMITS, steer_to_zero_eps
+from opendbc.car.mazda.values import CAR, LKAS_LIMITS, CarControllerParams, MazdaFlags, MazdaSafetyFlags, eps_envelope, \
+  steer_to_zero_eps
 
 
 class CarInterface(CarInterfaceBase):
@@ -13,6 +14,13 @@ class CarInterface(CarInterfaceBase):
   CarController = CarController
   # The SCBS lidar as a short-range track on MAZDA_3_2014, only once a setting clears radarUnavailable
   RadarInterface = RadarInterface
+
+  @staticmethod
+  def configure_eps_torque_tune(candidate, tune):
+    # params.toml's tunes are fitted on the 800-count scale; the measured envelope commands on 1200
+    CarInterfaceBase.configure_torque_tune(candidate, tune)
+    tune.torque.latAccelFactor *= CarControllerParams.TUNE_SCALE
+    tune.torque.friction /= CarControllerParams.TUNE_SCALE
 
   @staticmethod
   def _get_params(ret: structs.CarParams, candidate, fingerprint, car_fw, alpha_long, is_release, docs) -> structs.CarParams:
@@ -30,7 +38,15 @@ class CarInterface(CarInterfaceBase):
     ret.steerActuatorDelay = 0.1
     ret.steerLimitTimer = 0.8
 
-    CarInterfaceBase.configure_torque_tune(candidate, ret.lateralTuning)
+    if eps_envelope(candidate, car_fw):
+      # The steer-to-zero EPS's measured envelope, enforced by the panda as well
+      ret.flags |= MazdaFlags.STEER_TO_ZERO_EPS.value
+      ret.safetyConfigs[0].safetyParam |= MazdaSafetyFlags.EPS_HW.value
+      # Command-to-torque lag measured on this EPS; lagd learns the rest
+      ret.steerActuatorDelay = 0.14
+      CarInterface.configure_eps_torque_tune(candidate, ret.lateralTuning)
+    else:
+      CarInterfaceBase.configure_torque_tune(candidate, ret.lateralTuning)
 
     # The low-speed profile still uses the EPS LKAS_BLOCK signal in CarState.
     if not steer_to_zero:
