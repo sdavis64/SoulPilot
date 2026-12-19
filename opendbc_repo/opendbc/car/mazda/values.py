@@ -69,6 +69,12 @@ class CAR(Platforms):
     [MazdaCarDocs("Mazda 3 2017-18")],
     MazdaCarSpecs(mass=2875 * CV.LB_TO_KG, wheelbase=2.7, steerRatio=14.0)
   )
+  # Same as mazda_2017, plus the extra signals on my 2014 Mazda3 (SCBS lidar, i-ELOOP, gear). Shared signals decode the same.
+  MAZDA_3_2014 = MazdaPlatformConfig(
+    [MazdaCarDocs("Mazda 3 2014-16")],
+    MAZDA_3.specs,
+    dbc_dict={Bus.pt: 'mazda_2014'},
+  )
   MAZDA_6 = MazdaPlatformConfig(
     [MazdaCarDocs("Mazda 6 2017-20")],
     MazdaCarSpecs(mass=3443 * CV.LB_TO_KG, wheelbase=2.83, steerRatio=15.5)

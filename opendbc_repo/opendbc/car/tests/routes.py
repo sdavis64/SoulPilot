@@ -49,6 +49,7 @@ non_tested_cars = [
   TESLA.TESLA_MODEL_S_PREAP,
   TOYOTA.TOYOTA_MATRIX_RETROFIT,
   VOLVO.VOLVO_V40,
+  MAZDA.MAZDA_3_2014,  # my car, and my routes are private
   # These additional source-tested configurations still lack recorded routes.
   *unrecorded_route_gaps,
   GM.CADILLAC_ATS,
