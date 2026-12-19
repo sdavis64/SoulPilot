@@ -289,16 +289,19 @@ class TorqueEstimator(ParameterEstimator, SpeedBinLearner):
     return msg
 
 
-def save_speed_bins(estimator, snapshot):
-  # Threads inherit torqued's SCHED_FIFO priority 5, above sensord's on the shared cores, and writing
-  # thousands of points can hold the IMU samples past locationd's timing check. At normal priority
-  # sensord preempts it.
+def save_caches(params, estimator, msg, points, speed_bins):
+  """Build and write the torque caches off the 20 Hz loop. Threads inherit torqued's SCHED_FIFO priority 5, above
+  sensord's on the shared cores, and turning thousands of points into a message and writing them can hold the IMU samples
+  past locationd's timing check. At normal priority sensord preempts it."""
   if hasattr(os, "sched_setscheduler"):
     try:
       os.sched_setscheduler(0, os.SCHED_OTHER, os.sched_param(0))
     except OSError:
-      cloudlog.exception("torqued: failed to lower speed-bin cache save priority")
-  estimator.write_speed_bins_cache(snapshot)
+      cloudlog.exception("torqued: failed to lower cache save priority")
+  msg.lateralTorqueParameters.points = points.tolist()
+  put_cache(params, "LiveTorqueParameters", msg, block=True)
+  if speed_bins is not None:
+    estimator.write_speed_bins_cache(speed_bins)
 
 
 def main():
@@ -334,14 +337,14 @@ def main():
       msg = estimator.get_msg(valid=sm.all_checks(native_sources), with_points=DEBUG)
       pm.send('lateralTorqueParameters', estimator.apply_speed_bins(msg, sm['carState'].vEgo))
 
-    # Cache points every 60 seconds while onroad
-    if sm.frame % 240 == 0 and estimator.learning_allowed:
-      msg = estimator.get_msg(valid=sm.all_checks(native_sources), with_points=True)
-      put_cache(params, "LiveTorqueParameters", msg)
-      # numpy snapshots on the loop; the file write runs at normal priority, and a save still running skips this one
-      if estimator.speed_binned and (save_thread is None or not save_thread.is_alive()):
-        save_thread = threading.Thread(target=save_speed_bins, args=(estimator, estimator.speed_bins_snapshot()), daemon=True)
-        save_thread.start()
+    # Cache points every 240 deviceMotion frames (12 s) while onroad. Only numpy snapshots are taken on this loop; the
+    # message is built and both caches written in save_caches at normal priority, and a save still running skips this one.
+    if sm.frame % 240 == 0 and estimator.learning_allowed and (save_thread is None or not save_thread.is_alive()):
+      msg = estimator.get_msg(valid=sm.all_checks(native_sources))
+      points = estimator.filtered_points.get_points()[:, [0, 2]]
+      speed_bins = estimator.speed_bins_snapshot() if estimator.speed_binned else None
+      save_thread = threading.Thread(target=save_caches, args=(params, estimator, msg, points, speed_bins), daemon=True)
+      save_thread.start()
 
 
 if __name__ == "__main__":
