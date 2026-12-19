@@ -674,7 +674,7 @@ struct StarPilotCarState {
   struct FeedbackPublication;
 
   struct _capnpPrivate {
-    CAPNP_DECLARE_STRUCT_HEADER(f35cc4560bbf6ec2, 3, 7)
+    CAPNP_DECLARE_STRUCT_HEADER(f35cc4560bbf6ec2, 4, 7)
     #if !CAPNP_LITE
     static constexpr ::capnp::_::RawBrandedSchema const* brand() { return &schema->defaultBrand; }
     #endif  // !CAPNP_LITE
@@ -3670,6 +3670,26 @@ public:
 
   inline  ::uint8_t getPreapFollowDial() const;
 
+  inline  ::uint8_t getGearNumber() const;
+
+  inline bool getManualMode() const;
+
+  inline bool getIeloopAvailable() const;
+
+  inline  ::uint8_t getIeloopChargePercent() const;
+
+  inline  ::uint8_t getIeloopChargeLevel() const;
+
+  inline bool getIeloopRegen() const;
+
+  inline  ::uint8_t getIeloopRegenLevel() const;
+
+  inline bool getLidarAvailable() const;
+
+  inline float getLidarDistance() const;
+
+  inline bool getLidarBlocked() const;
+
 private:
   ::capnp::_::StructReader _reader;
   template <typename, ::capnp::Kind>
@@ -3860,6 +3880,36 @@ public:
 
   inline  ::uint8_t getPreapFollowDial();
   inline void setPreapFollowDial( ::uint8_t value);
+
+  inline  ::uint8_t getGearNumber();
+  inline void setGearNumber( ::uint8_t value);
+
+  inline bool getManualMode();
+  inline void setManualMode(bool value);
+
+  inline bool getIeloopAvailable();
+  inline void setIeloopAvailable(bool value);
+
+  inline  ::uint8_t getIeloopChargePercent();
+  inline void setIeloopChargePercent( ::uint8_t value);
+
+  inline  ::uint8_t getIeloopChargeLevel();
+  inline void setIeloopChargeLevel( ::uint8_t value);
+
+  inline bool getIeloopRegen();
+  inline void setIeloopRegen(bool value);
+
+  inline  ::uint8_t getIeloopRegenLevel();
+  inline void setIeloopRegenLevel( ::uint8_t value);
+
+  inline bool getLidarAvailable();
+  inline void setLidarAvailable(bool value);
+
+  inline float getLidarDistance();
+  inline void setLidarDistance(float value);
+
+  inline bool getLidarBlocked();
+  inline void setLidarBlocked(bool value);
 
 private:
   ::capnp::_::StructBuilder _builder;
@@ -18644,6 +18694,146 @@ inline  ::uint8_t StarPilotCarState::Builder::getPreapFollowDial() {
 inline void StarPilotCarState::Builder::setPreapFollowDial( ::uint8_t value) {
   _builder.setDataField< ::uint8_t>(
       ::capnp::bounded<11>() * ::capnp::ELEMENTS, value);
+}
+
+inline  ::uint8_t StarPilotCarState::Reader::getGearNumber() const {
+  return _reader.getDataField< ::uint8_t>(
+      ::capnp::bounded<12>() * ::capnp::ELEMENTS);
+}
+
+inline  ::uint8_t StarPilotCarState::Builder::getGearNumber() {
+  return _builder.getDataField< ::uint8_t>(
+      ::capnp::bounded<12>() * ::capnp::ELEMENTS);
+}
+inline void StarPilotCarState::Builder::setGearNumber( ::uint8_t value) {
+  _builder.setDataField< ::uint8_t>(
+      ::capnp::bounded<12>() * ::capnp::ELEMENTS, value);
+}
+
+inline bool StarPilotCarState::Reader::getManualMode() const {
+  return _reader.getDataField<bool>(
+      ::capnp::bounded<104>() * ::capnp::ELEMENTS);
+}
+
+inline bool StarPilotCarState::Builder::getManualMode() {
+  return _builder.getDataField<bool>(
+      ::capnp::bounded<104>() * ::capnp::ELEMENTS);
+}
+inline void StarPilotCarState::Builder::setManualMode(bool value) {
+  _builder.setDataField<bool>(
+      ::capnp::bounded<104>() * ::capnp::ELEMENTS, value);
+}
+
+inline bool StarPilotCarState::Reader::getIeloopAvailable() const {
+  return _reader.getDataField<bool>(
+      ::capnp::bounded<105>() * ::capnp::ELEMENTS);
+}
+
+inline bool StarPilotCarState::Builder::getIeloopAvailable() {
+  return _builder.getDataField<bool>(
+      ::capnp::bounded<105>() * ::capnp::ELEMENTS);
+}
+inline void StarPilotCarState::Builder::setIeloopAvailable(bool value) {
+  _builder.setDataField<bool>(
+      ::capnp::bounded<105>() * ::capnp::ELEMENTS, value);
+}
+
+inline  ::uint8_t StarPilotCarState::Reader::getIeloopChargePercent() const {
+  return _reader.getDataField< ::uint8_t>(
+      ::capnp::bounded<14>() * ::capnp::ELEMENTS);
+}
+
+inline  ::uint8_t StarPilotCarState::Builder::getIeloopChargePercent() {
+  return _builder.getDataField< ::uint8_t>(
+      ::capnp::bounded<14>() * ::capnp::ELEMENTS);
+}
+inline void StarPilotCarState::Builder::setIeloopChargePercent( ::uint8_t value) {
+  _builder.setDataField< ::uint8_t>(
+      ::capnp::bounded<14>() * ::capnp::ELEMENTS, value);
+}
+
+inline  ::uint8_t StarPilotCarState::Reader::getIeloopChargeLevel() const {
+  return _reader.getDataField< ::uint8_t>(
+      ::capnp::bounded<15>() * ::capnp::ELEMENTS);
+}
+
+inline  ::uint8_t StarPilotCarState::Builder::getIeloopChargeLevel() {
+  return _builder.getDataField< ::uint8_t>(
+      ::capnp::bounded<15>() * ::capnp::ELEMENTS);
+}
+inline void StarPilotCarState::Builder::setIeloopChargeLevel( ::uint8_t value) {
+  _builder.setDataField< ::uint8_t>(
+      ::capnp::bounded<15>() * ::capnp::ELEMENTS, value);
+}
+
+inline bool StarPilotCarState::Reader::getIeloopRegen() const {
+  return _reader.getDataField<bool>(
+      ::capnp::bounded<106>() * ::capnp::ELEMENTS);
+}
+
+inline bool StarPilotCarState::Builder::getIeloopRegen() {
+  return _builder.getDataField<bool>(
+      ::capnp::bounded<106>() * ::capnp::ELEMENTS);
+}
+inline void StarPilotCarState::Builder::setIeloopRegen(bool value) {
+  _builder.setDataField<bool>(
+      ::capnp::bounded<106>() * ::capnp::ELEMENTS, value);
+}
+
+inline  ::uint8_t StarPilotCarState::Reader::getIeloopRegenLevel() const {
+  return _reader.getDataField< ::uint8_t>(
+      ::capnp::bounded<24>() * ::capnp::ELEMENTS);
+}
+
+inline  ::uint8_t StarPilotCarState::Builder::getIeloopRegenLevel() {
+  return _builder.getDataField< ::uint8_t>(
+      ::capnp::bounded<24>() * ::capnp::ELEMENTS);
+}
+inline void StarPilotCarState::Builder::setIeloopRegenLevel( ::uint8_t value) {
+  _builder.setDataField< ::uint8_t>(
+      ::capnp::bounded<24>() * ::capnp::ELEMENTS, value);
+}
+
+inline bool StarPilotCarState::Reader::getLidarAvailable() const {
+  return _reader.getDataField<bool>(
+      ::capnp::bounded<107>() * ::capnp::ELEMENTS);
+}
+
+inline bool StarPilotCarState::Builder::getLidarAvailable() {
+  return _builder.getDataField<bool>(
+      ::capnp::bounded<107>() * ::capnp::ELEMENTS);
+}
+inline void StarPilotCarState::Builder::setLidarAvailable(bool value) {
+  _builder.setDataField<bool>(
+      ::capnp::bounded<107>() * ::capnp::ELEMENTS, value);
+}
+
+inline float StarPilotCarState::Reader::getLidarDistance() const {
+  return _reader.getDataField<float>(
+      ::capnp::bounded<7>() * ::capnp::ELEMENTS);
+}
+
+inline float StarPilotCarState::Builder::getLidarDistance() {
+  return _builder.getDataField<float>(
+      ::capnp::bounded<7>() * ::capnp::ELEMENTS);
+}
+inline void StarPilotCarState::Builder::setLidarDistance(float value) {
+  _builder.setDataField<float>(
+      ::capnp::bounded<7>() * ::capnp::ELEMENTS, value);
+}
+
+inline bool StarPilotCarState::Reader::getLidarBlocked() const {
+  return _reader.getDataField<bool>(
+      ::capnp::bounded<108>() * ::capnp::ELEMENTS);
+}
+
+inline bool StarPilotCarState::Builder::getLidarBlocked() {
+  return _builder.getDataField<bool>(
+      ::capnp::bounded<108>() * ::capnp::ELEMENTS);
+}
+inline void StarPilotCarState::Builder::setLidarBlocked(bool value) {
+  _builder.setDataField<bool>(
+      ::capnp::bounded<108>() * ::capnp::ELEMENTS, value);
 }
 
 inline  ::uint16_t StarPilotCarState::ToyotaCruise::Reader::getVersion() const {
