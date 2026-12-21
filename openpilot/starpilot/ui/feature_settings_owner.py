@@ -488,7 +488,7 @@ class FeatureSettingsOwner:
     def authorized():
       return (bool(request.vehicle_fingerprint) and self.vehicle_fingerprint() == request.vehicle_fingerprint and
               request.capability is not None and request.capability == self._mazda_lidar_capability() and
-              self.authority("vehicle") and self.authority("parked_preferences") and request.expected in (None, b"0", b"1"))
+              self.authority("parked_preferences") and request.expected in (None, b"0", b"1"))
     return commit_exact(self.params, key="MazdaLidarLead", max_bytes=128, raw=b"1" if request.value == "On" else b"0",
                         expected=request.expected, authorized=authorized, temp_prefix=".mazda-lidar-").verified
 

@@ -67,8 +67,10 @@ def vehicle_rows(self, *, parked, configurable, system_long) -> list[FeatureRow]
     rows.append(replace(row, available=row.available and self._readable("JeepBrakeHold"), capability=jeep_capability))
   lidar_capability = self._mazda_lidar_capability()
   if lidar_capability is not None:
+    # The capability already means a Mazda with the City Brake lidar. The "vehicle" check is Toyota Auto Hold only
+    # and kept this greyed out on my 2014 Mazda3.
     row = self._bool_row("MazdaLidarLead", "Lidar Lead Distance",
-                         configurable and parked and self.authority("vehicle") and self.authority("parked_preferences"),
+                         configurable and parked and self.authority("parked_preferences"),
                          "Use the City Brake lidar's distance to the car ahead in place of openpilot's camera estimate " +
                          "when the lidar sees it (up to about 12 m). Placeholder scale until calibrated. " +
                          "Applies after the next startup")
