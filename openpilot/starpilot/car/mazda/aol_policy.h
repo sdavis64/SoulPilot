@@ -2,8 +2,9 @@
 
 #include "selfdrive/pandad/aol_protocol.h"
 
+// 0 on the CX-5/CX-9, the EPS envelope alone (MAZDA_PARAM_EPS_HW) on the 2014 Mazda3
 inline bool mazda_aol_param(uint16_t param) {
-  return param == 0U;
+  return (param == 0U) || (param == 2U);
 }
 
 inline constexpr AolSafetyProfile MAZDA_AOL_PROFILE{13U, mazda_aol_param, true};

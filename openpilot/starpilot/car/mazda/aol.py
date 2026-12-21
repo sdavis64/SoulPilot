@@ -1,5 +1,6 @@
 from opendbc.car import structs
-from opendbc.car.mazda.stock_aol import qualified, temporary_restriction
+from opendbc.car.mazda.stock_aol import qualified, safety_param, temporary_restriction
+from opendbc.car.mazda.values import MazdaSafetyFlags
 from openpilot.starpilot.aol.policy import AolVehiclePolicy
 from openpilot.starpilot.car.mazda.stock_intent import MazdaStockCardIntent
 
@@ -12,11 +13,12 @@ def policy_for(cp):
 
 
 def native_profile_supported(model, param):
-  return model == int(structs.CarParams.SafetyModel.mazda) and param == 0
+  # 0 on the CX-5/CX-9, the EPS envelope alone on the 2014 Mazda3 (stock_aol.RELAY_CARS)
+  return model == int(structs.CarParams.SafetyModel.mazda) and param in (0, int(MazdaSafetyFlags.EPS_HW))
 
 
 def native_accepts_cp(cp, model, param):
-  return qualified(cp, marked_only=True) and native_profile_supported(model, param)
+  return qualified(cp, marked_only=True) and native_profile_supported(model, param) and param == safety_param(cp)
 
 
 def native_latch_rejected(cp, native):

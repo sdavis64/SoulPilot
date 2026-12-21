@@ -1,6 +1,10 @@
 #pragma once
 
 static bool mazda_aol_enabled = false;
+// My 2014 Mazda3 with the steer-to-zero EPS: openpilot sends 0x243/0x440 the whole time (mazda.h), so only the gear
+// counts as a source. The EPS refuses torque on its own while LKAS_BLOCK is set, and openpilot already handles that
+// without AOL. The camera's error bit is set from the first frame of every drive in my logs, so it can't count.
+static bool mazda_aol_relay = false;
 static bool mazda_aol_startup_pending = true;
 static bool mazda_aol_token = false;
 static bool mazda_aol_neutral = false;
@@ -32,6 +36,7 @@ static void mazda_aol_clear(void) {
 static void mazda_aol_reset(void) {
   mazda_aol_clear();
   mazda_aol_enabled = false;
+  mazda_aol_relay = false;
   mazda_aol_startup_pending = true;
   mazda_aol_requested = false;
   mazda_aol_seen = 0U;
@@ -102,6 +107,10 @@ static uint8_t mazda_aol_permission(void) {
     if (controls_allowed) {
       permission |= request & 2U;
     }
+  } else if (mazda_aol_relay && controls_allowed) {
+    // With cruise set it steers like it does without AOL, even stopped. The steer-to-zero EPS works down to 0 km/h.
+    permission = request & 3U;
+  } else {
   }
   return permission;
 }
@@ -116,11 +125,11 @@ static void mazda_aol_optional_rx(const CANPacket_t *msg) {
     } else if (msg_matches(msg, 0x241U, 0U, 8U)) {
       mazda_aol_seen |= 4U;
       mazda_aol_eps_ts = now;
-      mazda_aol_sources = (mazda_aol_sources & 5U) | (GET_BIT(msg, 50U) ? 2U : 0U);
+      mazda_aol_sources = (mazda_aol_sources & 5U) | ((GET_BIT(msg, 50U) && !mazda_aol_relay) ? 2U : 0U);
     } else if (msg_matches(msg, 0x243U, 2U, 8U)) {
       mazda_aol_seen |= 8U;
       mazda_aol_cam_ts = now;
-      mazda_aol_sources = (mazda_aol_sources & 3U) | (GET_BIT(msg, 16U) ? 4U : 0U);
+      mazda_aol_sources = (mazda_aol_sources & 3U) | ((GET_BIT(msg, 16U) && !mazda_aol_relay) ? 4U : 0U);
       if ((mazda_aol_sources & 4U) != 0U) {
         mazda_aol_clear();
         mazda_aol_startup_pending = false;

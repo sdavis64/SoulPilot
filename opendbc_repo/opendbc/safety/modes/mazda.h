@@ -148,13 +148,17 @@ static safety_config mazda_init(uint16_t param) {
     {.msg = {{MAZDA_PEDALS,       0, 8, 50U, .ignore_checksum = true, .ignore_counter = true, .ignore_quality_flag = true}, { 0 }, { 0 }}},
   };
 
-  // Never set together with stock AOL: values.py keeps the AOL platforms off the EPS envelope, and a nonzero param
-  // under AOL's alternative experience disables every TX below
+  // Stock AOL runs with param 0, where the CX-5/CX-9 hand the camera's LKAS back to the EPS, or with only the EPS
+  // envelope set on my 2014 Mazda3 (stock_aol.RELAY_CARS). My retrofitted camera is faulted from the first frame
+  // and never steers, so openpilot keeps sending 0x243/0x440 and the camera stays blocked, same as without AOL.
+  // Any other nonzero param under AOL's alternative experience disables every TX below.
   mazda_eps_hw = GET_FLAG(param, MAZDA_PARAM_EPS_HW);
   mazda_aol_reset();
-  mazda_aol_enabled = (param == 0U) && ((unsigned int)alternative_experience == 32U);
-  MAZDA_TX_MSGS[0].check_relay = !mazda_aol_enabled;
-  MAZDA_TX_MSGS[2].check_relay = !mazda_aol_enabled;
+  const bool aol_experience = (unsigned int)alternative_experience == 32U;
+  mazda_aol_enabled = ((param == 0U) || (param == MAZDA_PARAM_EPS_HW)) && aol_experience;
+  mazda_aol_relay = mazda_aol_enabled && (param == MAZDA_PARAM_EPS_HW);
+  MAZDA_TX_MSGS[0].check_relay = !mazda_aol_enabled || mazda_aol_relay;
+  MAZDA_TX_MSGS[2].check_relay = !mazda_aol_enabled || mazda_aol_relay;
   if (mazda_aol_enabled) {
     static const AolSafetyPolicy policy = {
       .reset = mazda_aol_reset,
@@ -166,7 +170,7 @@ static safety_config mazda_init(uint16_t param) {
     aol_policy = &policy;
   }
   safety_config ret = BUILD_SAFETY_CFG(mazda_rx_checks, MAZDA_TX_MSGS);
-  if (((unsigned int)alternative_experience == 32U) && (param != 0U)) {
+  if (aol_experience && !mazda_aol_enabled) {
     ret.tx_msgs = NULL;
     ret.tx_msgs_len = 0;
   }
