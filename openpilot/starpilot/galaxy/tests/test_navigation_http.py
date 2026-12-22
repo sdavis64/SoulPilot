@@ -240,7 +240,7 @@ class NavigationHttpTest(NavigationHttpFixture):
     with patch('openpilot.starpilot.navigation.owner.response_json', return_value={'features': []}):
       self.assertEqual(self.action('share', text='https://maps.google.com/?q=Nowhere,+Atlantis')[1],
                        {'error': 'No map location found for Nowhere', 'query': 'Nowhere, Atlantis'})
-    self.assertEqual(self.action('share', text='Starbucks')[:2], (400, {'error': 'Open StarPilot to search for Starbucks', 'query': 'Starbucks'}))
+    self.assertEqual(self.action('share', text='Starbucks')[:2], (400, {'error': 'Open SoulPilot to search for Starbucks', 'query': 'Starbucks'}))
     revision = self.navigation.read()['revision']
     stale = {'action': 'share', 'revision': '0', 'text': 'geo:40.5,-89.5'}
     self.assertEqual(self.request('/api/navigation/action', payload=stale, cookie=self.local_cookie)[0], 409)

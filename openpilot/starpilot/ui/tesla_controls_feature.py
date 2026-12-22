@@ -28,7 +28,7 @@ TESLA_INPUTS = ('right_wheel_left', WHEEL_HOLDS['right_wheel_left'], 'right_whee
 # five for a fast scroll, as the Tesla's own cruise steps (cruise_action.TESLA_STEPS).
 SCROLL_INFO = (('Scroll up', 'Increase set speed', 'By 1 {unit}'), ('Fast scroll up', 'Increase set speed', 'To the next 5 {unit}'),
   ('Scroll down', 'Decrease set speed', 'By 1 {unit}'), ('Fast scroll down', 'Decrease set speed', 'To the next 5 {unit}'))
-STALK_INFO = (('Down', 'Engage StarPilot'), ('Up', 'Disengage StarPilot'))
+STALK_INFO = (('Down', 'Engage SoulPilot'), ('Up', 'Disengage SoulPilot'))
 SET_SPEED_NEEDS = 'Set Speed To needs Comma can set speed on Tesla dashboard turned on in Vehicle Settings'
 # Every settings key these rows use (each control, and its speed when it is on Set Speed To).
 KEYS = frozenset(PREFIX + name + suffix for name in TESLA_INPUTS for suffix in ('', ':speed'))

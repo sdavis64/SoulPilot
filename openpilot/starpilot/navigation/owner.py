@@ -753,7 +753,7 @@ class NavigationOwner:
         query = search_text(text)
         if not query:
           raise ValidationError('This map link could not be opened')
-        raise ShareQueryError(f'Open StarPilot to search for {query}', query)
+        raise ShareQueryError(f'Open SoulPilot to search for {query}', query)
       shared = self._geocode_share(query)
     selected = destination(shared)
     def update(doc):

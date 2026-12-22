@@ -9,7 +9,7 @@ const KINDS = {
     title: "Alpha Long Required",
     text: page => (page ? "These settings require" : "This setting requires") +
       " Alpha Longitudinal. If you’ve already turned it on, it takes effect at the next car start. If " + (page ? "they stay" : "it stays") +
-      " locked after that, StarPilot can’t control speed on this car with its current setup.",
+      " locked after that, SoulPilot can’t control speed on this car with its current setup.",
     go: "Go to Alpha Longitudinal", target: "AlphaLongitudinalEnabled", advanced: true,
   },
   cable: {

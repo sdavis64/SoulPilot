@@ -42,7 +42,7 @@ JOB_FIELDS = {'eventId', 'kind', 'channel', 'generation', 'subscriptionId', 'cre
 
 def message_text(job: dict) -> str:
   if job['kind'] == 'test':
-    return 'This is a test StarPilot Sentry notification.'
+    return 'This is a test SoulPilot Sentry notification.'
   if job['kind'] == 'battery':
     return f"Car battery is low ({volts(job['voltage'])}). The device and Sentry turn off at {volts(job['cutoff'])}."
   return f"Parked motion detected ({job['kind']})."
@@ -694,7 +694,7 @@ class NotificationOwner:
     elif name == 'webPush':
       if subscription is None:
         raise ValueError('Missing browser subscription')
-      body, push_headers = web_push.request(subscription, {'title': 'StarPilot Sentry Mode', 'body': message,
+      body, push_headers = web_push.request(subscription, {'title': 'SoulPilot Sentry Mode', 'body': message,
                                             'eventId': job['eventId'], 'url': '/#/cameras/events'}, pem)
       headers.update(push_headers)
       response = requests.post(subscription['endpoint'], data=body, headers=headers, timeout=(3, 10), allow_redirects=False, stream=True)
@@ -703,7 +703,7 @@ class NotificationOwner:
         headers['Authorization'] = 'Bearer ' + cfg['token']
       files = self._attachments(job) if name in ('discord', 'webhook') else []
       if name == 'discord':
-        content = {'content': 'StarPilot Sentry Mode: ' + message}
+        content = {'content': 'SoulPilot Sentry Mode: ' + message}
         if files:
           # Discord takes multipart attachments with the message in payload_json.
           response = requests.post(cfg['url'], data={'payload_json': json.dumps(content)}, files=files,
@@ -712,11 +712,11 @@ class NotificationOwner:
           response = requests.post(cfg['url'], json=content, headers=headers, timeout=(3, 10), allow_redirects=False, stream=True)
       elif name == 'webhook':
         # Preserve the original general-webhook content/event form contract.
-        response = requests.post(cfg['url'], data={'content': 'StarPilot Sentry Mode: ' + message,
+        response = requests.post(cfg['url'], data={'content': 'SoulPilot Sentry Mode: ' + message,
                                   'event': json.dumps(event, separators=(',', ':'))}, files=files or None,
                                  headers=headers, timeout=(3, 10), allow_redirects=False, stream=True)
       else:
-        headers.update({'Title': 'StarPilot Sentry Mode', 'Priority': 'high' if job['kind'] == 'battery' else 'urgent',
+        headers.update({'Title': 'SoulPilot Sentry Mode', 'Priority': 'high' if job['kind'] == 'battery' else 'urgent',
                         'Tags': 'battery,car' if job['kind'] == 'battery' else 'warning,car'})
         response = requests.post(cfg['url'], data=message.encode(), headers=headers, timeout=(3, 10), allow_redirects=False, stream=True)
     try:

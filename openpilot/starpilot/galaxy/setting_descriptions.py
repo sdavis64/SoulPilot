@@ -9,7 +9,7 @@ from openpilot.starpilot.ui.feature_settings_state import SLC_OFFSET_KEYS
 from openpilot.starpilot.longitudinal.enhanced_stop_hold import KEY as HOLD_KEY, DESCRIPTION as HOLD_DESCRIPTION
 
 DESCRIPTIONS = {
-  'VolkswagenMuteClusterTakeover': 'Hides StarPilot’s takeover message and chime in the instrument cluster. StarPilot’s device alerts stay active.',
+  'VolkswagenMuteClusterTakeover': 'Hides SoulPilot’s takeover message and chime in the instrument cluster. SoulPilot’s device alerts stay active.',
   HOLD_KEY: HOLD_DESCRIPTION,
   'GreenLightAlert': 'Chimes once when the model’s traffic-light stop prediction clears while you remain stopped.',
   'LeadDepartingAlert': 'Chimes once when the tracked vehicle ahead starts moving while you remain stopped.',
@@ -28,7 +28,7 @@ DESCRIPTIONS = {
   'IsMetric': 'On displays speed and distance in kilometers; Off uses miles. Saved speed-limit offsets keep their physical values.',
   'IsRhdDetected': 'Sets the initial steering-wheel side used by driver monitoring. Applies next drive; automatic side detection continues.',
   'lane_change:automatic_turn_initiation': 'Allows the model to anticipate a signaled intersection turn.',
-  'AlphaLongitudinalEnabled': ('Let StarPilot control acceleration and braking instead of factory ACC. ' +
+  'AlphaLongitudinalEnabled': ('Let SoulPilot control acceleration and braking instead of factory ACC. ' +
                               'Takes effect next drive. May disable factory Automatic Emergency Braking.'),
   'lane_change:enabled': 'Enables lane-change assistance after you signal. With Automatic Lane Changes off, give the wheel a nudge to begin.',
   'lane_change:pace': 'Sets how quickly steering moves into the adjacent lane. Higher values change lanes more quickly; lower values make steering gentler.',
@@ -71,7 +71,7 @@ DESCRIPTIONS = {
   'ForceStopDistanceOffset': 'Moves the planned stopping point. Positive values stop farther forward; negative values stop earlier.',
   'LeadApproachBuffer': 'Gradually adds following distance when approaching a slower or braking lead vehicle.',
   'RedneckCruise': 'Adjusts conventional factory cruise with Resume and Set after the next startup.',
-  'LowSpeedCruiseOnSet': ('Uses the vehicle’s minimum engagement speed as the floor when pressing SET with StarPilot cruise. ' +
+  'LowSpeedCruiseOnSet': ('Uses the vehicle’s minimum engagement speed as the floor when pressing SET with SoulPilot cruise. ' +
                          'SET uses your current speed when you are above that floor.'),
   'StandardPersonalityBoostStrength': 'Sets how strongly End to End accelerates on clear roads. 100% matches the Aggressive default.',
   'AggressivePersonalityBoostStrength': 'Sets how strongly End to End accelerates on clear roads. 100% matches the Aggressive default.',
@@ -115,11 +115,11 @@ DESCRIPTIONS = {
   'reset_driver_monitoring': 'Clear saved wheel-side detection. Automatic detection restarts on the next drive.',
   'AlwaysAllowUploads': 'Allows queued full logs and videos to upload over metered networks. This uses mobile data.',
   'UseVOACC': ('Use vision-only adaptive cruise control instead of radar-assisted lead detection. ' +
-               'Requires StarPilot longitudinal control. Applies next drive; radar faults and safety checks remain active.'),
+               'Requires SoulPilot longitudinal control. Applies next drive; radar faults and safety checks remain active.'),
   'ToyotaAutoHold': ('Holds the brakes after you press the brake for over one second at a complete stop ' +
     'with cruise main on and cruise disengaged. Press the accelerator to release.'),
-  'GMPedalLongitudinal': 'Uses a detected compatible pedal interceptor for StarPilot acceleration control.',
-  'DisableOpenpilotLongitudinal': 'Turns off StarPilot acceleration and braking control for the supported Bolt configuration.',
+  'GMPedalLongitudinal': 'Uses a detected compatible pedal interceptor for SoulPilot acceleration control.',
+  'DisableOpenpilotLongitudinal': 'Turns off SoulPilot acceleration and braking control for the supported Bolt configuration.',
   'VoltSNG': 'Assists automatic resume from a cruise-controlled stop when fresh lead and stopping information allow it.',
   'GMAutoHold': 'Holds the brakes at a stop with cruise main on. Press the accelerator or the supported regen paddle to release.',
   'VoltOnePedalMode': 'Slows and holds a Volt when you lift off the accelerator in Low or single-pedal mode, with cruise main on and cruise disengaged.',
@@ -147,7 +147,7 @@ DESCRIPTIONS = {
   'CameraView': 'Chooses the camera view shown on the driving screen.',
   'DeveloperSidebar': 'Shows live developer metrics on the right of the Big driving screen. Off gives that space back to the road view.',
   'DriverCamera': 'Shows the driver camera while reversing.',
-  'StockConfidenceBallWidget': 'Uses StarPilot driving widgets in place of the stock confidence ball.',
+  'StockConfidenceBallWidget': 'Uses SoulPilot driving widgets in place of the stock confidence ball.',
   'HidePersonalityAlerts': 'Hides the alert shown when the driving personality changes on the comma and Android Auto.',
   'ShowBrakeStatus': 'Colors the steering wheel to show braking and acceleration.',
   'HideLeadMarker': 'Shows lines on the driving path for the lead vehicle and for planned stops.',
@@ -196,7 +196,7 @@ DESCRIPTIONS = {
   'conditional:manual_reset': 'Returns both remembered manual driving-mode choices to Automatic.',
   'FordPrefLateralControl': ('Chooses BluePilot Curvature, BluePilot Angle or StarPilot Controller. Mach-E and classic Explorer' +
     ' default to StarPilot; other supported Fords default to BluePilot Curvature. Lane centering and offset use the global' +
-    ' StarPilot settings. Change while parked.'),
+    ' SoulPilot settings. Change while parked.'),
   'FordPrefSteerAngleCurvature': ('Measures curvature from the steering pinion angle instead of the yaw-rate sensor, in control and' +
     ' Panda safety. For Fords with a faulty yaw sensor.'),
   'enable_human_turn_detection_curv': 'Eases off steering while you turn the wheel through a turn yourself.',

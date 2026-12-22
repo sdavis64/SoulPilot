@@ -447,3 +447,13 @@ def test_car_ending_projection_still_gets_its_full_pause(identity, tmp_path, mon
   starts, waits = _wireless_backoff_harness(sup, monkeypatch, PeerRequestedStop("Head unit ended projection"))
   sup._run(1)
   assert waits[0] == supervisor.PEER_STOP_RETRY_SECONDS
+
+
+def test_car_sees_soulpilot_even_with_a_config_saved_under_the_old_name(tmp_path):
+  from openpilot.starpilot.system.starport import hfp, identity
+  path = tmp_path / "config.json"
+  assert identity.load_config(path)["device_name"] == hfp.OPERATOR == "SoulPilot"
+  path.write_text(json.dumps({"config_version": identity.CONFIG_VERSION, "device_name": "StarPilot"}))
+  assert identity.load_config(path)["device_name"] == "SoulPilot"
+  path.write_text(json.dumps({"config_version": identity.CONFIG_VERSION, "device_name": "My Mazda"}))
+  assert identity.load_config(path)["device_name"] == "My Mazda"

@@ -40,8 +40,8 @@ class Spinner(Widget):
     self._hero_texture = None
     try:
       with as_file(files("openpilot.selfdrive").joinpath("assets/images/starpilot_boot.png")) as hero:
-        expected = "f7da71fa91c961e8118d54756dae0324ecf74488cdd83d001b2c49a625f6a9de"
-        if hero.stat().st_size == 493583 and hashlib.sha256(hero.read_bytes()).hexdigest() == expected:
+        expected = "174a66e43a762870d80b7f961b1837b2e9f38bfca5aa38311d41eb63a21799bb"
+        if hero.stat().st_size == 58937 and hashlib.sha256(hero.read_bytes()).hexdigest() == expected:
           self._hero_texture = gui_app.texture("images/starpilot_boot.png", gui_app.width, gui_app.height)
     except (OSError, RuntimeError):
       pass

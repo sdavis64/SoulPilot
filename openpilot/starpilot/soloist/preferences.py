@@ -17,7 +17,7 @@ MUTE_MAX = 1.5
 
 @dataclass(frozen=True)
 class Preferences:
-  device_name: str = 'StarPilot'
+  device_name: str = 'SoulPilot'
   cache_mb: int = 256
   initial_volume: int = 100
   output: str = 'bluetooth'           # or 'starport' (the car's media channel), or 'test' (a silent sink)

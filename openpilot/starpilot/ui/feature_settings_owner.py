@@ -232,7 +232,7 @@ class FeatureSettingsOwner:
         return (FeatureRow('', 'Alpha Longitudinal', 'Unavailable', available=False, level=SettingLevel.ADVANCED,
                            reason='This Crosstrek uses factory EyeSight cruise. Subaru Alpha Longitudinal is disabled ' +
                                   'in this build. End to End, Enhanced Stops and Curve Speed Controller require ' +
-                                  'StarPilot control of acceleration and braking.'),)
+                                  'SoulPilot control of acceleration and braking.'),)
       return ()
     raw, readable = read_saved(self.params, 'AlphaLongitudinalEnabled', 8)
     valid = readable and raw in (None, b'0', b'1')
@@ -240,7 +240,7 @@ class FeatureSettingsOwner:
       ('On' if raw == b'1' else 'Off') if valid else 'Invalid saved choice', raw,
       ('Off', 'On') if valid else (), default_value='Off', capability=capability, vehicle_fingerprint=self.vehicle_fingerprint(),
       available=valid and parked and self.authority('parked_preferences') and self.authority('preferences'),
-      reason='Let StarPilot control acceleration and braking instead of factory ACC. ' +
+      reason='Let SoulPilot control acceleration and braking instead of factory ACC. ' +
              'Takes effect next drive. May disable factory Automatic Emergency Braking.', level=SettingLevel.ADVANCED),)
 
   def _apply_alpha_long(self, request):
@@ -1016,7 +1016,7 @@ class FeatureSettingsOwner:
       rows.append(replace(master_row, dependencies=dependencies,
                           reason=master_row.reason if master_row.value not in ("On", "Off") else
                                  "Invalid saved learning; turn off without changing it" if not learning.valid else
-                                 "Adjusts speed for curves while StarPilot controls acceleration and braking" if allowed and curve_supported else
+                                 "Adjusts speed for curves while SoulPilot controls acceleration and braking" if allowed and curve_supported else
                                  "Curve Speed control is not supported for this vehicle yet" if allowed else master_row.reason))
       no_lead_row = self._bool_row(CURVE_NO_LEAD_KEY, "Pause while following a lead", allowed and learning.valid)
       rows.append(replace(no_lead_row, dependencies=dependencies,
@@ -1153,7 +1153,7 @@ class FeatureSettingsOwner:
       if self.vehicle_params() is None:
         control_reason = "Select or connect a vehicle to configure speed control"
       elif not slc_available:
-        control_reason = "StarPilot speed control is unavailable; check the vehicle and longitudinal settings"
+        control_reason = "SoulPilot speed control is unavailable; check the vehicle and longitudinal settings"
       elif not self.authority("slc"):
         control_reason = "Vehicle settings context is unavailable; refresh this page"
       elif not configurable:
@@ -1231,7 +1231,7 @@ class FeatureSettingsOwner:
       rows.append(self._bool_row(
         "ForceStops", "Enhanced Stops", allowed or (force_enabled == "1" and self.authority("preferences")),
         reason=("Improves stopping behavior at traffic lights and enables automatic stopping at detected stop signs. Press the accelerator to continue."
-                if system_long else "Inactive with factory cruise. Enhanced Stops requires StarPilot longitudinal control.")))
+                if system_long else "Inactive with factory cruise. Enhanced Stops requires SoulPilot longitudinal control.")))
       offset_row = self._number_row("ForceStopDistanceOffset", "Stop Distance Adjustment", allowed and force_enabled == "1")
       rows.append(replace(offset_row, default_reset_available=allowed and parked and offset_row.step > 0,
                           reason="Positive values stop farther forward; negative values stop earlier"))
@@ -1250,7 +1250,7 @@ class FeatureSettingsOwner:
       if downhill.value == "On":
         rows.append(self._number_row(SURPLUS_KEY, "Maximum Speed Above Set Speed", downhill_allowed, level=SettingLevel.ADVANCED))
       rows.append(self._bool_row(LOW_SPEED_CRUISE_ON_SET, "Low-Speed Cruise Start", self.authority("preferences"),
-                                reason="Lets StarPilot SET at your current speed down to the vehicle’s minimum engagement speed. " +
+                                reason="Lets SoulPilot SET at your current speed down to the vehicle’s minimum engagement speed. " +
                                        "Factory cruise still uses the car’s minimum speed."))
       if self._galaxy():
         rows.append(self._bool_row("DisengageOnAccelerator", "Disengage on Accelerator Pedal", self.authority("preferences")))

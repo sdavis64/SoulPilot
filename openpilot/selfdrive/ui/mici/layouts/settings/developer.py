@@ -27,7 +27,7 @@ class AlphaLongConfirmPage(NavScroller):
       GreyBigButton("enabling alpha longitudinal", "scroll to continue",
                     gui_app.texture("icons_mici/setup/warning.png", 64, 64)),
       GreyBigButton("", "WARNING: alpha longitudinal control may disable Automatic Emergency Braking (AEB)"),
-      GreyBigButton("", "Use StarPilot speed control instead of stock adaptive cruise control." if system_long_default else
+      GreyBigButton("", "Use SoulPilot speed control instead of stock adaptive cruise control." if system_long_default else
                     "On this car, openpilot defaults to the stock system's built-in ACC."),
       GreyBigButton("", "This requests openpilot longitudinal control after a verified vehicle takeover at startup."),
       accept,

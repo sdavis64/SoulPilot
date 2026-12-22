@@ -78,7 +78,7 @@ class DefaultsRecovery:
       self.intents[intent] = (saved, rows)
       if len(self.intents) > 16:
         self.intents.pop(next(iter(self.intents)))
-    return {'intent': intent, 'question': f'Reset {len(rows)} selected settings to their current StarPilot defaults?',
+    return {'intent': intent, 'question': f'Reset {len(rows)} selected settings to their current SoulPilot defaults?',
             'labels': [row.label for _, row in rows], 'count': len(rows)}
 
   def confirm(self, intent, token, generation, *, session_valid=lambda: True):

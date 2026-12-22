@@ -52,9 +52,9 @@ export function laneStrengthSaved(value, row) {
 
 export function presentedSetting(row) {
   if (row.displayScale === "selected-profile") {
-    const display = value => value === "StarPilot Default" ? "Normal" : value
+    const display = value => value === "SoulPilot Default" ? "Normal" : value
     return { ...row, value: display(row.value), defaultValue: display(row.defaultValue),
-      choices: row.choices.filter(choice => choice !== "StarPilot Default") }
+      choices: row.choices.filter(choice => choice !== "SoulPilot Default") }
   }
   if (row.displayScale !== "lane-strength") return row
   return { ...row, value: laneStrengthDisplay(row.value, row),

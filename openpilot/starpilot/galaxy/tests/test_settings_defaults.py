@@ -123,7 +123,7 @@ class TestSettingsDefaults(fixtures.SettingsGatewayFixture):
     self.assertTrue(self.confirm(intent))
     self.assertEqual(self.params.get('CameraView'), CameraViewChoice.STANDARD)
     self.params.put_bool('StockConfidenceBallWidget', True, block=True)
-    row, intent = self.reset('appearance', 'Use StarPilot Widgets')
+    row, intent = self.reset('appearance', 'Use SoulPilot Widgets')
     self.assertEqual(row['defaultValue'], 'On')
     self.assertTrue(self.confirm(intent))
     self.assertFalse(self.params.get_bool('StockConfidenceBallWidget'))
@@ -140,7 +140,7 @@ class TestSettingsDefaults(fixtures.SettingsGatewayFixture):
 
   def test_reset_cannot_supply_value_or_cross_session(self):
     page = self.page('appearance')
-    index = next(i for i, row in enumerate(page['rows']) if row['label'] == 'Use StarPilot Widgets')
+    index = next(i for i, row in enumerate(page['rows']) if row['label'] == 'Use SoulPilot Widgets')
     class ConflictingFields(TypedDict, total=False):
       value: str | bool
       draft: dict
@@ -155,11 +155,11 @@ class TestSettingsDefaults(fixtures.SettingsGatewayFixture):
       self.gateway.preview(page['view'], index, 0, self.session, b'new-generation', reset_default=True)
 
   def test_vehicle_change_and_logout_revoke_reset(self):
-    _, intent = self.reset('appearance', 'Use StarPilot Widgets')
+    _, intent = self.reset('appearance', 'Use SoulPilot Widgets')
     self.context.value = AuthorityContext(True, self.context.value.cp, b'changed-car')
     with self.assertRaises(SettingsChanged):
       self.confirm(intent)
-    _, intent = self.reset('appearance', 'Use StarPilot Widgets')
+    _, intent = self.reset('appearance', 'Use SoulPilot Widgets')
     with self.assertRaises(SettingsChanged):
       self.gateway.confirm(intent['intent'], self.session, self.generation, session_valid=lambda: False)
 

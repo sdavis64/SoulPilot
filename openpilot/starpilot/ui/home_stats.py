@@ -7,12 +7,13 @@ from openpilot.starpilot.ui.home_state import DriveStatsData, DriveSummary
 from openpilot.starpilot.ui.home_geometry import outside_rounded_border
 from openpilot.starpilot.ui.presentation import BitmapFonts, FontRole
 
-CARD_COLOR = rl.Color(18, 20, 29, 255)
-CARD_BORDER = rl.Color(67, 57, 86, 255)
-TEXT_COLOR = rl.Color(250, 248, 255, 255)
-MUTED_COLOR = rl.Color(190, 186, 207, 255)
-TRACK_COLOR = rl.Color(49, 51, 65, 255)
-PURPLE = rl.Color(139, 108, 197, 255)
+CARD_COLOR = rl.Color(19, 13, 15, 255)
+CARD_BORDER = rl.Color(80, 54, 58, 255)
+TEXT_COLOR = rl.Color(250, 245, 245, 255)
+MUTED_COLOR = rl.Color(190, 178, 180, 255)
+TRACK_COLOR = rl.Color(60, 46, 49, 255)
+SOUL_RED = rl.Color(166, 22, 30, 255)
+SOUL_RED_LIGHT = rl.Color(240, 95, 100, 255)
 TEAL = rl.Color(94, 200, 200, 255)
 
 
@@ -62,23 +63,23 @@ class DriveStatsDashboard:
 
     blend = radius / height
     body_top = rl.Color(
-      round(PURPLE.r + (TEAL.r - PURPLE.r) * blend),
-      round(PURPLE.g + (TEAL.g - PURPLE.g) * blend),
-      round(PURPLE.b + (TEAL.b - PURPLE.b) * blend),
+      round(SOUL_RED_LIGHT.r + (SOUL_RED.r - SOUL_RED_LIGHT.r) * blend),
+      round(SOUL_RED_LIGHT.g + (SOUL_RED.g - SOUL_RED_LIGHT.g) * blend),
+      round(SOUL_RED_LIGHT.b + (SOUL_RED.b - SOUL_RED_LIGHT.b) * blend),
       255,
     )
 
-    rl.draw_circle(x + radius, y + radius, radius, PURPLE)
-    rl.draw_circle(x + width - radius, y + radius, radius, PURPLE)
-    rl.draw_rectangle(x + radius, y, max(1, width - 2 * radius), radius + 1, PURPLE)
-    rl.draw_rectangle_gradient_v(x, y + radius, width, max(1, height - radius), body_top, TEAL)
+    rl.draw_circle(x + radius, y + radius, radius, SOUL_RED_LIGHT)
+    rl.draw_circle(x + width - radius, y + radius, radius, SOUL_RED_LIGHT)
+    rl.draw_rectangle(x + radius, y, max(1, width - 2 * radius), radius + 1, SOUL_RED_LIGHT)
+    rl.draw_rectangle_gradient_v(x, y + radius, width, max(1, height - radius), body_top, SOUL_RED)
 
   @staticmethod
   def _draw_record_icon(index: int, rect: rl.Rectangle) -> None:
-    rl.draw_rectangle_rounded(rect, 0.18, 8, rl.Color(40, 33, 68, 255))
+    rl.draw_rectangle_rounded(rect, 0.18, 8, rl.Color(42, 14, 18, 255))
     cx = rect.x + rect.width / 2
     cy = rect.y + rect.height / 2
-    color = PURPLE
+    color = SOUL_RED_LIGHT
     scale = min(rect.width, rect.height) / 64.0
     thickness = 2.5 * scale
 
@@ -181,7 +182,7 @@ class DriveStatsDashboard:
     summary_height = 184
     card_width = (rect.width - gap) / 2
     summaries = (
-      (("ALL TIME"), self._data.all_time, PURPLE),
+      (("ALL TIME"), self._data.all_time, SOUL_RED),
       (("PAST WEEK"), self._data.past_week, TEAL),
     )
     for index, (title, summary, accent) in enumerate(summaries):

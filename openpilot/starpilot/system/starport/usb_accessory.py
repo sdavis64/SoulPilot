@@ -327,7 +327,7 @@ class AccessoryGadget:
         except RuntimeError as error:
           raise RuntimeError(f"This comma's kernel cannot present as a phone over USB ({error})") from error
     identity = ((PHONE_MANUFACTURER, PHONE_PRODUCT, phone_serial(), "mtp", PHONE_MAX_POWER) if self.phone else
-                ("comma.ai", "StarPilot", "StarPilot", "Android Auto", "250"))
+                ("comma.ai", "SoulPilot", "SoulPilot", "Android Auto", "250"))
     for name, value in zip(("strings/0x409/manufacturer", "strings/0x409/product", "strings/0x409/serialnumber",
                             f"{CONFIG}/strings/0x409/configuration", f"{CONFIG}/MaxPower"), identity, strict=True):
       self._write(self.root / name, value)

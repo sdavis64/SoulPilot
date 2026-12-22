@@ -5,15 +5,15 @@ from openpilot.starpilot.ui.network_signal import Signal, SignalFeed
 from openpilot.starpilot.ui.onroad_customization import SIGNAL_GRIDS, SIGNAL_SCALE, SIGNAL_WIDGET, SIGNAL_WIFI_NAME_GRID, signal_scale
 from openpilot.starpilot.ui.presentation import FontRole
 
-ACCENT = rl.Color(164, 128, 242, 255)
+ACCENT = rl.Color(240, 150, 152, 255)
 BT_BLUE = rl.Color(110, 175, 255, 255)
 ORANGE = rl.Color(255, 150, 60, 255)
-GRAY = rl.Color(140, 136, 152, 255)
-TEXT = rl.Color(245, 242, 252, 255)
-MUTED = rl.Color(184, 178, 200, 255)
+GRAY = rl.Color(148, 136, 138, 255)
+TEXT = rl.Color(250, 245, 245, 255)
+MUTED = rl.Color(196, 180, 182, 255)
 DIM = rl.Color(255, 255, 255, 43)
-DIM_BACK = rl.Color(15, 13, 23, 130)
-SHADOW = rl.Color(8, 6, 14, 175)
+DIM_BACK = rl.Color(19, 13, 15, 130)
+SHADOW = rl.Color(12, 6, 8, 175)
 
 
 def lit(signal: Signal, radio: str) -> rl.Color:
@@ -142,7 +142,7 @@ class SignalWidget:
     style = placed.get('size', 'ring')
     style = style if style in SIGNAL_GRIDS else 'ring'
     self.s = S = SIGNAL_SCALE * signal_scale(placed)
-    background = rl.Color(15, 13, 23, round(235 * placed.get('opacity', 85) / 100))
+    background = rl.Color(19, 13, 15, round(235 * placed.get('opacity', 85) / 100))
     radios = [radio for radio in ('cell', 'wifi') if getattr(signal, radio)]
     x, y = placed['x'], placed['y']
     show_bt = placed.get('bluetooth', True)

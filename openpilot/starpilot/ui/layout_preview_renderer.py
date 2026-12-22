@@ -261,7 +261,7 @@ class _Canvas:
         self.view.projection_exit_layer = ProjectionExit(rl).render
         self.view.now_playing.track = {'source': 'spotify', 'status': 'playing', 'title': 'Midnight City', 'artist': 'M83', 'album': '',
                                        'durationMs': 243000, 'position': {'ms': 92000, 'at': 0, 'speed': 0.0},
-                                       'shuffle': False, 'repeat': 'off', 'artwork': '', 'device': 'StarPilot'}
+                                       'shuffle': False, 'repeat': 'off', 'artwork': '', 'device': 'SoulPilot'}
       if profile == Profile.LARGE:
         from openpilot.starpilot.ui.onroad_map import MapOverlay, SampleTileReader
         self.map = MapOverlay(reader=SampleTileReader(), fonts=self.fonts)
@@ -355,7 +355,8 @@ class _Canvas:
                             rl.Rectangle(state.viewport_width - 419, 920 - icon_height / 2, 104, icon_height), rl.Vector2(0, 0), 0, rl.WHITE)
       if self.viewport is not None:
         # ProjectionOnroad adds this permanent brand after the shared onroad view.
-        self.fonts.draw('StarPilot', FontRole.BRAND, 30, width - 210, height - 90)
+        from openpilot.system.ui.lib.application import gui_app
+        rl.draw_texture(gui_app.texture('images/soulpilot_wordmark.png', 176, 30), width - 216, height - 88, rl.WHITE)
       if self.profile == Profile.LARGE and self.viewport is None and state.appearance.show_developer_sidebar:
         render_sidebar(self.fonts, rl.Rectangle(width - SIDEBAR_WIDTH, 0, SIDEBAR_WIDTH, height))
     finally:

@@ -13,26 +13,28 @@ from openpilot.starpilot.ui.temperature import format_temperature
 if TYPE_CHECKING:
   from openpilot.starpilot.ui.home import HomeView
 
-INK = rl.Color(245, 241, 255, 255)
-MUTED = rl.Color(180, 173, 194, 255)
-LILAC = rl.Color(201, 174, 255, 255)
+# Soul Red is for the glow, the wordmark and the main buttons' outline; ACCENT is a pale tint of it, kept well
+# away from ALERT so the accents don't read as warnings.
+INK = rl.Color(250, 245, 245, 255)
+MUTED = rl.Color(190, 178, 180, 255)
+ACCENT = rl.Color(240, 208, 208, 255)
 TEAL = rl.Color(117, 225, 204, 255)
-LINE = rl.Color(73, 54, 90, 255)
+LINE = rl.Color(80, 54, 58, 255)
 ALERT = rl.Color(255, 115, 125, 255)
 AMBER = rl.Color(255, 190, 109, 255)
-PANEL = rl.Color(17, 13, 22, 255)
+PANEL = rl.Color(19, 13, 15, 255)
 
 
 def _panel(rect, primary=False):
-  rl.draw_rectangle_rounded(rect, 0.42, 12, rl.Color(28, 19, 40, 255) if primary else PANEL)
-  outside_rounded_border(rect, 0.42, 12, 2, rl.Color(115, 82, 160, 255) if primary else LINE)
+  rl.draw_rectangle_rounded(rect, 0.42, 12, rl.Color(42, 14, 18, 255) if primary else PANEL)
+  outside_rounded_border(rect, 0.42, 12, 2, rl.Color(166, 22, 30, 255) if primary else LINE)
 
 
 def _rect(action):
   return rl.Rectangle(*BIG_HOME_AREAS[action])
 
 
-def _chevron(x, y, color=LILAC, direction=1):
+def _chevron(x, y, color=ACCENT, direction=1):
   for dy in (-9, 9):
     rl.draw_line_ex(rl.Vector2(x, y + dy), rl.Vector2(x + direction * 8, y), 2.8, color)
 
@@ -56,19 +58,13 @@ def _text(view, text, role, size, x, y, color=INK, width=None):
   return view._measure(text, role, size).width
 
 
-def _asset(view, name, x, y, w, h, c=LILAC):
+def _asset(view, name, x, y, w, h, c=ACCENT):
   tex = view._texture(name, w, h)
   rl.draw_texture_ex(tex, rl.Vector2(x, y), 0, 1, c)
 
 
-def _eclipse():
-  from openpilot.starpilot.ui.umbra.menu_theme import skin
-
-  tex = skin("flash-eclipse")
-  # The compact UI uses the same artwork; crop its transparent padding for the larger hero.
-  source = rl.Rectangle(tex.width * .24, tex.height * .07, tex.width * .52, tex.height * .90)
-  rl.draw_texture_pro(tex, source, rl.Rectangle(1356, -280, 1000, 860), rl.Vector2(0, 0), 0,
-                      rl.WHITE)
+def _glow(view):
+  rl.draw_texture_ex(view._texture("images/soulpilot_home_glow.png", 2160, 1080), rl.Vector2(0, 0), 0, 1, rl.WHITE)
 
 
 def _action(view, action, label, icon=None, primary=False):
@@ -90,8 +86,8 @@ def _journal_card(view, state):
   r = _rect(Action.OPEN_JOURNAL)
   _panel(r)
   book = rl.Rectangle(r.x + 39, r.y + 37, 28, 33)
-  rl.draw_rectangle_rounded_lines_ex(book, .18, 6, 2.5, LILAC)
-  rl.draw_line(int(book.x + 9), int(book.y), int(book.x + 9), int(book.y + book.height), LILAC)
+  rl.draw_rectangle_rounded_lines_ex(book, .18, 6, 2.5, ACCENT)
+  rl.draw_line(int(book.x + 9), int(book.y), int(book.x + 9), int(book.y + book.height), ACCENT)
   _text(view, "Drive journal", FontRole.SEMI_BOLD, 38, r.x + 88, r.y + 29)
   _chevron(r.x + r.width - 59, r.y + 53)
   if state.stats is None:
@@ -116,7 +112,7 @@ def _journal_card(view, state):
   for index, day in enumerate(daily):
     cx = start + (index + .5) * slot
     height = max(3, 109 * day.distance / peak)
-    color = LINE if day.is_future or not day.distance else TEAL if day.is_today else LILAC
+    color = LINE if day.is_future or not day.distance else TEAL if day.is_today else ACCENT
     rl.draw_rectangle_rounded(rl.Rectangle(cx - 18, baseline - height, 36, height), .35, 8, color)
     label = day.label[:3]
     width = view._measure(label, FontRole.MEDIUM, 22).width
@@ -129,11 +125,11 @@ def _status_strip(view, state):
   network = {"wifi": "Wi-Fi", "ethernet": "Ethernet", "none": "None",
              "cell2G": "2G", "cell3G": "3G", "cell4G": "LTE", "cell5G": "5G"}.get(state.network, "Unknown")
   temperature = format_temperature(state.temperature_c, state.temperature_metric)
-  statuses = (("NETWORK", network, LILAC),
+  statuses = (("NETWORK", network, ACCENT),
               ("PANDA", "Connected" if state.vehicle_online else "Disconnected", TEAL if state.vehicle_online else ALERT),
               ("COMMA CONNECT", state.connection.title() if state.paired else "Pair device",
-               (TEAL if state.connection == "ONLINE" else AMBER) if state.paired else LILAC),
-              ("TEMPERATURE", temperature, ALERT if state.temperature_high else LILAC))
+               (TEAL if state.connection == "ONLINE" else AMBER) if state.paired else ACCENT),
+              ("TEMPERATURE", temperature, ALERT if state.temperature_high else ACCENT))
   for i, (title, value, color) in enumerate(statuses):
     x = r.x + i * r.width / len(statuses)
     if i == 2:
@@ -147,7 +143,7 @@ def _status_strip(view, state):
         rl.draw_circle(int(x + 29 + j * 10), 947, 3.8, color if j < state.network_strength else LINE)
     else:
       rl.draw_circle(int(x + 38), 947, 7, color)
-    _text(view, title, FontRole.SEMI_BOLD, 24, x + 96, 912, LILAC if i == 2 else MUTED)
+    _text(view, title, FontRole.SEMI_BOLD, 24, x + 96, 912, ACCENT if i == 2 else MUTED)
     _text(view, value, FontRole.SEMI_BOLD, 35, x + 96, 948, color if color in (ALERT, AMBER) else INK,
           width=330 if i == 2 else 355)
 
@@ -165,8 +161,8 @@ def render_nightfall(view: HomeView, state: HomeState) -> None:
       stats.render_records(rl.Rectangle(1218, 231, 858, 791))
     return
 
-  _eclipse()
-  _text(view, "StarPilot", FontRole.BRAND, 58, 84, 54, LILAC, width=250)
+  _glow(view)
+  _asset(view, "images/soulpilot_wordmark.png", 82, 60, 294, 50, rl.WHITE)
   # Native alert and update pills own the top row to the right of the wordmark.
   branch = "Stable" if state.branch in ("StarPilot", "stable") else state.branch
   revision = "  /  ".join(part for part in (state.version, branch, state.commit_date) if part)
@@ -188,7 +184,7 @@ def render_nightfall(view: HomeView, state: HomeState) -> None:
            HomeMode.EXPERIMENTAL: "End-to-End on",
            HomeMode.CHILL: "Chill mode on"}[state.mode]
   rl.draw_line(391, 484, 391, 523, LINE)
-  _text(view, label, FontRole.SEMI_BOLD, 34, 428, 480, TEAL if state.experimental_enabled else LILAC, width=524)
+  _text(view, label, FontRole.SEMI_BOLD, 34, 428, 480, TEAL if state.experimental_enabled else ACCENT, width=524)
   if state.recording_audio:
     target = _rect(Action.OPEN_PRIVACY)
     _asset(view, "icons/microphone.png", target.x + 12, target.y + 10, 36, 36, ALERT)

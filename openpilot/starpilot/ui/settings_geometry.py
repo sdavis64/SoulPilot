@@ -14,7 +14,8 @@ from openpilot.starpilot.ui.feature_settings_state import FEATURE_HEADER_HEIGHT,
 
 TILE_RADIUS_PX = 18.0
 
-ACCENT = rl.Color(139, 92, 246, 255)
+ACCENT = rl.Color(166, 22, 30, 255)  # Soul Red, for fills, outlines and glows
+ACCENT_INK = rl.Color(240, 208, 208, 255)  # a pale tint for text and thin marks, where Soul Red is too dark to read
 PANEL_BG = rl.Color(8, 8, 10, 255)
 PANEL_BORDER = rl.Color(255, 255, 255, 22)
 PANEL_INNER_BORDER = rl.Color(92, 116, 151, 14)
@@ -22,16 +23,18 @@ TEXT_PRIMARY = rl.Color(236, 242, 250, 255)
 TEXT_SECONDARY = rl.Color(200, 210, 225, 255)
 TEXT_MUTED = rl.Color(160, 170, 185, 255)
 ROW_SEPARATOR = rl.Color(255, 255, 255, 16)
-ACTIVE_ROW_BG = rl.Color(139, 92, 246, 18)
-ACTIVE_ROW_BORDER = rl.Color(139, 92, 246, 44)
+ACTIVE_ROW_BG = rl.Color(166, 22, 30, 32)
+ACTIVE_ROW_BORDER = rl.Color(166, 22, 30, 90)
 CONTROL_BG = rl.Color(255, 255, 255, 10)
 CONTROL_BORDER = rl.Color(255, 255, 255, 22)
 CONTROL_PRESSED_BG = rl.color_lerp(PANEL_BG, ACCENT, 0.3)
 DANGER = rl.Color(220, 125, 138, 255)
 
-_HUD_BG_ON = rl.Color(12, 10, 18, 230)
+_HUD_BG_ON = rl.Color(16, 10, 12, 230)
 
-_HUD_BORDER_OFF = rl.Color(28, 27, 34, 255)
+_TOGGLE_ON = rl.Color(92, 14, 20, 255)
+
+_HUD_BORDER_OFF = rl.Color(34, 28, 29, 255)
 
 _CONST_PRIMARY = rl.Color(235, 240, 255, 255)
 
@@ -140,7 +143,7 @@ def draw_settings_header(fonts, sidebar_expanded: bool, title: str, parent: str 
   title = elide_text(fonts, title, role, size, available)
   separator = " > "
   parent_width = available - fonts.measure(title + separator, role, size).width
-  if parent not in ("", "StarPilot", "Settings") and parent_width >= 120:
+  if parent not in ("", "SoulPilot", "Settings") and parent_width >= 120:
     breadcrumb = elide_text(fonts, parent, role, size, parent_width) + separator
     segments.append((breadcrumb, x, TEXT_SECONDARY))
     x += fonts.measure(breadcrumb, role, size).width
@@ -253,7 +256,7 @@ def _toggle_constellation(seed_id: str) -> tuple[list[dict], list[tuple[int, int
 def draw_aether_toggle(rect: rl.Rectangle, value: bool, *, available: bool, seed_id: str) -> None:
   """Paint a saved boolean; interaction and confirmation stay with FeatureInput."""
   if available:
-    draw_hud_background(rect, ACCENT, float(value), radius_px=TILE_RADIUS_PX)
+    draw_hud_background(rect, ACCENT, float(value), radius_px=TILE_RADIUS_PX, bg_color=_TOGGLE_ON if value else None)
     if value:
       nodes, edges = _toggle_constellation(seed_id)
       draw_constellation_nodes(nodes, edges, rect, ACCENT, 1.0, scale=0.45)

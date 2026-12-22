@@ -16,7 +16,7 @@ BOOKMARK_NOTICE_NS = 2_000_000_000  # how long "Bookmark Saved" stays after the 
 MODE_NOTICE_NS = 2_000_000_000  # how long the driving-mode banner stays after the mode changes
 RECONNECT_NOTICE_NS = 8_000_000_000  # how long "why it reconnected" stays once the car screen is back
 DRIVER_MONITOR_HOLD_NS = 350_000_000
-STANDBY_LOGO = Path(__file__).parents[3] / 'selfdrive/assets/images/starpilot_logo.png'
+LOGO_IMAGES = {name: Path(__file__).parents[3] / f'selfdrive/assets/images/soulpilot_{name}.png' for name in ('wordmark', 'home_glow')}
 BUBBLE_REDUNDANT_ALERTS = frozenset(('preLaneChangeLeft', 'preLaneChangeRight', 'laneChange',
                                      'laneChangeBlocked', 'laneChangeBlockedLoud'))
 
@@ -125,9 +125,9 @@ def native_dependencies():
         return super()._update_texture_color_filtering()
       apply_plain_camera_look(self, rl)
 
-  def standby_logo(height):
-    """The StarPilot crescent, shrunk once on the CPU to its standby size; None if it cannot be loaded."""
-    image = rl.load_image(str(STANDBY_LOGO))
+  def logo_texture(name, height):
+    """A logo image, shrunk once on the CPU to the height it is drawn at; None if it cannot be loaded."""
+    image = rl.load_image(str(LOGO_IMAGES[name]))
     try:
       if image.data is None or image.width <= 0 or image.height <= 0:
         return None
@@ -153,7 +153,7 @@ def native_dependencies():
                          car_schema=car_schema,
                          pip_rect=Rect, pip_widgets=CAMERA_WIDGETS, placement=placement, widget_size=widget_size,
                          alert=OnroadAlert, alert_size=AlertSize, map_overlay=live_overlay, map_feed=MapFeed,
-                         favorites=ProjectionFavorites, standby_logo=standby_logo, now_playing_feed=ProjectionNowPlayingFeed,
+                         favorites=ProjectionFavorites, logo_texture=logo_texture, now_playing_feed=ProjectionNowPlayingFeed,
                          now_playing_control=music_control, jetlink_feed=JetlinkStatusFeed, gpu_inputs=gpu_inputs)
 
 
@@ -186,8 +186,7 @@ class ProjectionOnroad:
     self.camera_stream = None  # the camera stream the last frame drew, or None
     self.native = dependencies or native_dependencies()
     native = self.native
-    self._standby_logo = None
-    self._standby_logo_tried = False
+    self._logos = {}  # (image name, height) -> texture, or None if it cannot be loaded
     if native.ui_state.projection_read_only is not True:
       raise RuntimeError('Projection UIState must be read-only')
     self._resources = ExitStack()
@@ -513,40 +512,47 @@ class ProjectionOnroad:
                                                   alert_type='androidAutoDrivingMode/changed'))
 
   def _standby(self):
+    """The SoulPilot name on black with the home screen's Soul Red corner glow."""
     rl = self.native.rl
-    purple = rl.Color(188, 132, 255, 255)  # StarPilot purple, as on the comma's moon
-    rl.draw_rectangle(0, 0, int(self.width), int(self.height), rl.Color(10, 10, 22, 255))
-    panel_height = self.height - 280
-    panel = rl.Rectangle(120, 140, self.width - 240, panel_height)
-    rl.draw_rectangle_rounded(panel, 0.06, 16, rl.Color(26, 16, 46, 255))
-    rl.draw_rectangle_rounded_lines_ex(panel, 0.06, 16, 4, purple)
-    logo = self._standby_texture(int(panel_height * 0.6))
-    text_x = 220
-    if logo is not None:
-      rl.draw_texture(logo, 200, int((self.height - logo.height) / 2), rl.WHITE)
-      text_x = 200 + logo.width + 70
-    middle = self.height / 2
-    self.fonts.draw('StarPilot', self.native.font_role.BRAND, 112, text_x, middle - 130, purple)
-    self.fonts.draw('Ready when driving', self.native.font_role.MEDIUM, 55, text_x + 5, middle + 20, rl.Color(222, 204, 255, 255))
+    rl.draw_rectangle(0, 0, int(self.width), int(self.height), rl.Color(0, 0, 0, 255))
+    glow = self._logo('home_glow', int(self.height))
+    if glow is not None:
+      rl.draw_texture_pro(glow, rl.Rectangle(0, 0, glow.width, glow.height), rl.Rectangle(0, 0, self.width, self.height),
+                          rl.Vector2(0, 0), 0, rl.WHITE)
+    middle, role = self.height / 2, self.native.font_role.MEDIUM
+    name = self._logo('wordmark', min(180, int(self.width * 0.085)))
+    if name is not None:
+      rl.draw_texture(name, int((self.width - name.width) / 2), int(middle - name.height), rl.WHITE)
+    else:
+      self.fonts.draw('SoulPilot', role, 112, (self.width - self.fonts.measure('SoulPilot', role, 112).width) / 2, middle - 130)
+    text = 'Ready when driving'
+    self.fonts.draw(text, role, 48, (self.width - self.fonts.measure(text, role, 48).width) / 2, middle + 44, rl.Color(210, 198, 200, 255))
 
-  def _standby_texture(self, height):
-    """Load the logo the first time standby shows; a missing logo leaves the text-only screen."""
-    if not self._standby_logo_tried:
-      self._standby_logo_tried = True
-      load = getattr(self.native, 'standby_logo', None)
+  def _logo(self, name, height):
+    """Load a logo image the first time it is shown. The brand font has no "u", so the name is an image."""
+    key = name, height
+    if key not in self._logos:
+      if not self._logos:
+        self._resources.callback(self._unload_logos)
+      self._logos[key] = None
+      load = getattr(self.native, 'logo_texture', None)
       if load is not None:
         try:
-          self._standby_logo = load(height)
+          self._logos[key] = load(name, height)
         except Exception:
-          self._standby_logo = None
-        if self._standby_logo is not None:
-          self._resources.callback(self._unload_standby_logo)
-    return self._standby_logo
+          pass
+    return self._logos[key]
 
-  def _unload_standby_logo(self):
-    if self._standby_logo is not None:
-      self.native.rl.unload_texture(self._standby_logo)
-      self._standby_logo = None
+  def _unload_logos(self):
+    for texture in self._logos.values():
+      if texture is not None:
+        self.native.rl.unload_texture(texture)
+    self._logos.clear()
+
+  def _draw_wordmark(self):
+    mark = self._logo('wordmark', 30)
+    if mark is not None:
+      self.native.rl.draw_texture(mark, int(self.width - 216), int(self.height - 88), self.native.rl.WHITE)
 
   def render(self):
     ui = self.native.ui_state
@@ -575,7 +581,7 @@ class ProjectionOnroad:
       if self._slc_input is not None:
         self._state = self._slc_input.present(self._state)
       self.onroad.render(self._state)
-      self.fonts.draw('StarPilot', self.native.font_role.BRAND, 30, self.width - 210, self.height - 90)
+      self._draw_wordmark()
     else:
       self._state = None
       if self.favorites is not None:
@@ -661,16 +667,16 @@ class ProjectionOnroad:
       text, size = "Touch is set up", 64
       width = self.fonts.measure(text, role, size).width
       text_x = max(30, x - 90 - width)
-      rl.draw_rectangle_rounded(rl.Rectangle(text_x - 24, y - size / 2 - 16, width + 48, size + 32), .4, 8, rl.Color(15, 13, 23, 200))
+      rl.draw_rectangle_rounded(rl.Rectangle(text_x - 24, y - size / 2 - 16, width + 48, size + 32), .4, 8, rl.Color(19, 13, 15, 200))
       self.fonts.draw(text, role, size, text_x, y - size / 2)
       return
-    rl.draw_circle(int(x), int(y), 56, rl.Color(15, 13, 23, 200))
-    rl.draw_circle_lines(int(x), int(y), 56, rl.Color(199, 174, 247, 255))
-    rl.draw_circle(int(x), int(y), 22, rl.Color(199, 174, 247, 255))
+    rl.draw_circle(int(x), int(y), 56, rl.Color(19, 13, 15, 200))
+    rl.draw_circle_lines(int(x), int(y), 56, rl.Color(240, 208, 208, 255))
+    rl.draw_circle(int(x), int(y), 22, rl.Color(240, 208, 208, 255))
     text, size = "Tap the dot to set up touch", 64
     width = self.fonts.measure(text, role, size).width
     text_x = max(30, x - 90 - width)
-    rl.draw_rectangle_rounded(rl.Rectangle(text_x - 24, y - size / 2 - 16, width + 48, size + 32), .4, 8, rl.Color(15, 13, 23, 200))
+    rl.draw_rectangle_rounded(rl.Rectangle(text_x - 24, y - size / 2 - 16, width + 48, size + 32), .4, 8, rl.Color(19, 13, 15, 200))
     self.fonts.draw(text, role, size, text_x, y - size / 2)
 
   def cancel_touch(self):

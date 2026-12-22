@@ -396,7 +396,7 @@ def handle_agnos_update(progress=None) -> None:
   # A mismatched retained OS must not finalize an update or trigger flashing.
   set_consistent_flag(False)
   if policy == "retain":
-    raise RuntimeError(f"This StarPilot build requires existing AGNOS {updated_version}; installed {cur_version}. " +
+    raise RuntimeError(f"This SoulPilot build requires existing AGNOS {updated_version}; installed {cur_version}. " +
                        "No OS update was attempted.")
 
   from openpilot.common.hardware.comma.agnos import flash_agnos_update, get_target_slot_number

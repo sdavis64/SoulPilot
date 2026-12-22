@@ -47,8 +47,8 @@ class TmuxLive:
         result.update(available=True, text='\n'.join(lines[-MAX_LINES:]), truncated=size > MAX_BYTES or expanded or len(lines) >= MAX_LINES,
                       pane='comma:0.0')
       except FileNotFoundError:
-        result['reason'] = 'tmux is not installed in this build. Install a complete StarPilot build to use the live console.'
+        result['reason'] = 'tmux is not installed in this build. Install a complete SoulPilot build to use the live console.'
       except (OSError, subprocess.SubprocessError, ValueError, UnicodeError):
-        result['reason'] = 'The StarPilot launcher console is not running in its normal tmux session. Crash Reports and System Monitor are still available.'
+        result['reason'] = 'The SoulPilot launcher console is not running in its normal tmux session. Crash Reports and System Monitor are still available.'
       self.cached, self.expiry = result, self.clock() + 1.0
       return result

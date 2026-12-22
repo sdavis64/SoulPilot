@@ -43,7 +43,7 @@ class TestVehicleStartupPreferences(unittest.TestCase):
             self.assertTrue(row.available)
             self.assertEqual(row.value, "On" if stock else "Off")
             self.assertEqual(row.label, "Use Factory ACC")
-            self.assertEqual(row.reason, "Turn this on to use your car's factory adaptive cruise instead of StarPilot's")
+            self.assertEqual(row.reason, "Turn this on to use your car's factory adaptive cruise instead of SoulPilot's")
             projected = _projection(row)
             self.assertEqual((projected["label"], projected["reason"]), (row.label, row.reason))
     for candidate in (CAR.TOYOTA_HIGHLANDER, CAR.TOYOTA_RAV4_TSS2_2023, CAR.TOYOTA_RAV4_PRIME):

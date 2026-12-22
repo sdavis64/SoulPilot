@@ -107,7 +107,7 @@ class LaneChangeFeature:
     common = FeatureRow("", "", "", source=saved.raw, vehicle_fingerprint=fingerprint, capability=capable)
     if not saved.valid:
       reason = "Saved preference cannot be read" if not saved.readable else "Invalid saved preferences; restore defaults"
-      return [replace(common, key=RESET, label="Restore Lane Change defaults", value="StarPilot driver-nudged behavior",
+      return [replace(common, key=RESET, label="Restore Lane Change defaults", value="SoulPilot driver-nudged behavior",
                       available=parked and allowed and self.authority("parked_preferences"), reason=reason)]
     policy = effective(saved)
     long_available = self.longitudinal_available()
@@ -144,7 +144,7 @@ class LaneChangeFeature:
                     level=SettingLevel.ADVANCED),
             replace(common, key=CLOSE, label="Close lane-change gap", value="On" if policy.close_gap else "Off",
                     choices=("Off", "On"), available=allowed and long_available,
-                    reason="Temporarily reduces following time during a lane change when the lane and lead gap are clear; requires StarPilot speed control"),
+                    reason="Temporarily reduces following time during a lane change when the lane and lead gap are clear; requires SoulPilot speed control"),
             replace(common, key=GAP, label="Lane-change follow gap", value=str(round(policy.close_gap_seconds, 2)),
                     step=0.05, minimum=0.75, maximum=1.0, unit="s", available=allowed and long_available,
                     reason="Following time while Close lane-change gap is active. Higher values leave more space; returns to the normal gap afterward.",

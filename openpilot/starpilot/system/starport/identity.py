@@ -189,7 +189,7 @@ DEFAULT_CONFIG = {
   "wired_handsfree": False,    # wired: connect hands-free and send the pairing request before asking for the screen (Galaxy Developer > StarPort)
   "usb_phone": False,          # wired: present as an Android phone (MTP) until the car's accessory handshake (Galaxy Device & System > StarPort)
   "keyframe_test": False,      # H.265 sessions only: every frame a keyframe, plus ack and frame logging (Galaxy Developer > StarPort)
-  "device_name": "StarPilot",
+  "device_name": "SoulPilot",
   "version_status": 0,         # WifiVersionResponse status (0 = success) for receivers that negotiate a version
   "phone_class": True,         # while pairing/connecting, present as a phone: HFP gateway + smartphone Class of Device
   "auto_connect": True,        # start projection on its own when the chosen car is on (onroad, or it reaches the comma)
@@ -227,6 +227,8 @@ def load_config(path: Path | None = None) -> dict:
       config.update({key: value for key, value in stored.items() if key in DEFAULT_CONFIG and isinstance(value, type(DEFAULT_CONFIG[key]))})
   except (OSError, ValueError):
     pass
+  if config["device_name"] == "StarPilot":  # the old default, saved by an earlier install; nothing in the UI sets this
+    config["device_name"] = DEFAULT_CONFIG["device_name"]
   config["config_version"] = CONFIG_VERSION
   config["fps"] = 0 if int(config["fps"]) <= 0 else max(5, min(30, int(config["fps"])))
   if config["view"] not in ("car", "mirror"):

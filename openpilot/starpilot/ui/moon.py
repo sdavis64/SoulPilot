@@ -29,4 +29,4 @@ def _vertices(x: float, y: float, width: float, height: float):
 
 def draw_moon(rect: rl.Rectangle, color: rl.Color | None = None) -> None:
   points = _vertices(rect.x, rect.y, rect.width, rect.height)
-  rl.draw_triangle_strip(points, len(_POINTS), color if color is not None else rl.Color(188, 132, 255, 255))
+  rl.draw_triangle_strip(points, len(_POINTS), color if color is not None else rl.Color(240, 208, 208, 255))

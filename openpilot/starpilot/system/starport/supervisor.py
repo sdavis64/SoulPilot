@@ -977,7 +977,7 @@ class Supervisor:
                                  enabled=self._projection_enabled,
                                  selected_receiver=self._selected_receiver)
         else:
-          raise RuntimeError('Shared StarPilot Bluetooth owner is required for wireless Android Auto')
+          raise RuntimeError('Shared SoulPilot Bluetooth owner is required for wireless Android Auto')
         bluez.accepts = self._hfp_accepts
         bluez.on_connection = self._hfp_connected
         self._bluez = bluez
@@ -2277,7 +2277,7 @@ class Supervisor:
         elif now - last_fresh > UNAVAILABLE_AFTER and now - last_unavailable > 1.0:
           # The UI stopped producing frames (e.g. the offroad render budget ran
           # out). Say so on the car instead of freezing on an old image.
-          text = "Starting StarPilot" if source.waiting_for_first_frame else "StarPilot display unavailable"
+          text = "Starting up" if source.waiting_for_first_frame else "Display unavailable"
           if text not in unavailable:
             unavailable[text] = self._unavailable_frame(source.request, text)
           encoded = self._encode(encoder, encoder.encode_rgba, unavailable[text], True, recoveries)
@@ -2349,20 +2349,20 @@ class Supervisor:
       from openpilot.common.basedir import BASEDIR
 
       base = Path(BASEDIR) / "openpilot"
-      logo_path = base / "selfdrive" / "assets" / "images" / "starpilot_logo.png"
+      images = base / "selfdrive" / "assets" / "images"
+      logo_path, glow_path = images / "soulpilot_wordmark.png", images / "soulpilot_home_glow.png"
       brand_font_path = base / "starpilot" / "ui" / "assets" / "fonts" / "Sora[wght].ttf"  # the logo wordmark's font
-      fallback_font_path = base / "selfdrive" / "assets" / "fonts" / "Inter-Black.ttf"  # if Sora cannot be set to weight 800
+      fallback_font_path = base / "selfdrive" / "assets" / "fonts" / "Inter-Black.ttf"  # if Sora cannot be set to weight 500
 
-      bg_color = (10, 10, 22, 255)  # Cosmic void #0a0a16
-      canvas = Image.new("RGBA", (request.width, request.height), bg_color)
+      canvas = Image.new("RGBA", (request.width, request.height), (0, 0, 0, 255))
 
       # Text is drawn at 4x and shrunk: at car-screen sizes Sora's round letters (S, a, o) dip about half a
       # pixel below the baseline, which renders as a 1 px step and makes the bottoms look crooked.
       supersample = 4
-      font_size = max(18, min(64, int(request.height * 0.06)))
+      font_size = max(16, min(48, int(request.height * 0.045)))
       try:
         font = ImageFont.truetype(str(brand_font_path), font_size * supersample)
-        font.set_variation_by_axes([800])
+        font.set_variation_by_axes([500])
       except Exception:
         font = None
       try:
@@ -2374,11 +2374,16 @@ class Supervisor:
       text_w = math.ceil((bbox[2] - bbox[0]) / supersample)
       text_h = math.ceil((bbox[3] - bbox[1]) / supersample)
 
-      gap = max(12, int(request.height * 0.04))
-      target_logo_h = int(min(request.height * 0.42, request.width * 0.35))
+      gap = max(12, int(request.height * 0.05))
+      target_logo_h = int(min(request.height * 0.2, request.width * 0.1))
       visible_top, visible_h = 0, request.height
       if request.content_top not in (None, request.margin_h // 2, request.margin_h - request.margin_h // 2):
         visible_top, visible_h = request.content_top, request.height - request.margin_h  # uneven margins: center in what the car shows
+
+      if glow_path.exists():
+        # The corner glow fills what the car shows.
+        with Image.open(glow_path) as glow:
+          canvas.paste(glow.convert("RGB").resize((request.width, visible_h), Image.Resampling.BILINEAR), (0, visible_top))
 
       if logo_path.exists() and target_logo_h > 20:
         logo = Image.open(logo_path).convert("RGBA")
@@ -2396,8 +2401,8 @@ class Supervisor:
       layer = Image.new("RGBA", ((text_w + 1) * supersample, (text_h + 1) * supersample), (0, 0, 0, 0))
       draw = ImageDraw.Draw(layer)
       origin = (-bbox[0], -bbox[1])
-      draw.text((origin[0] + supersample, origin[1] + supersample), text, font=font, fill=(30, 20, 50, 180))  # 1 px shadow
-      draw.text(origin, text, font=font, fill=(250, 248, 255, 255))
+      draw.text((origin[0] + supersample, origin[1] + supersample), text, font=font, fill=(0, 0, 0, 180))  # 1 px shadow
+      draw.text(origin, text, font=font, fill=(210, 198, 200, 255))
       layer = layer.resize((text_w + 1, text_h + 1), Image.Resampling.LANCZOS)
       canvas.alpha_composite(layer, (int(text_x), int(text_y)))
       return canvas.tobytes()

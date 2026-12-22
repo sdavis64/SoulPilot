@@ -18,7 +18,7 @@ from openpilot.starpilot.ui.feature_settings_state import (
 )
 from openpilot.starpilot.ui.presentation import BitmapFonts, FontRole, Profile
 from openpilot.starpilot.ui.settings_geometry import (
-  ACCENT, ACTIVE_ROW_BG, ACTIVE_ROW_BORDER, CONTROL_BG, CONTROL_BORDER, CONTROL_PRESSED_BG, DANGER,
+  ACCENT, ACCENT_INK, ACTIVE_ROW_BG, ACTIVE_ROW_BORDER, CONTROL_BG, CONTROL_BORDER, CONTROL_PRESSED_BG, DANGER,
   PANEL_BG, PANEL_BORDER, PANEL_INNER_BORDER, ROW_SEPARATOR, TEXT_MUTED, TEXT_PRIMARY, TEXT_SECONDARY,
   draw_aether_toggle, draw_rounded_fill, draw_rounded_stroke, draw_settings_header, elide_text,
 )
@@ -31,9 +31,9 @@ PAGE_TRANSITION_TIME = 0.18
 EDGE_ACCENT = rl.color_lerp(PANEL_BG, ACCENT, 0.4)
 EDGE_FADE_HEIGHT = 96
 EDGE_FADE_CLEAR = rl.Color(PANEL_BG.r, PANEL_BG.g, PANEL_BG.b, 0)
-VALUE_SELECTED_BORDER = rl.Color(ACCENT.r, ACCENT.g, ACCENT.b, 100)
-VALUE_DONE_BG = rl.Color(ACCENT.r, ACCENT.g, ACCENT.b, 34)
-DRIVE_MODE_BORDER = rl.Color(108, 102, 122, 255)
+VALUE_SELECTED_BORDER = rl.Color(ACCENT.r, ACCENT.g, ACCENT.b, 210)
+VALUE_DONE_BG = rl.Color(ACCENT.r, ACCENT.g, ACCENT.b, 64)
+DRIVE_MODE_BORDER = rl.Color(122, 102, 105, 255)
 
 
 def _confirmation(row: FeatureRow) -> bool:
@@ -211,9 +211,9 @@ class FeatureSettingsView:
                 self.fonts.draw(description, FontRole.NORMAL, 24, button.x + 22, button.y + 79, TEXT_SECONDARY if color == TEXT_PRIMARY else TEXT_MUTED)
                 if selected:
                   rl.draw_line_ex(rl.Vector2(button.x + button.width - 47, button.y + 32),
-                                  rl.Vector2(button.x + button.width - 38, button.y + 41), 3, ACCENT)
+                                  rl.Vector2(button.x + button.width - 38, button.y + 41), 3, ACCENT_INK)
                   rl.draw_line_ex(rl.Vector2(button.x + button.width - 38, button.y + 41),
-                                  rl.Vector2(button.x + button.width - 22, button.y + 22), 3, ACCENT)
+                                  rl.Vector2(button.x + button.width - 22, button.y + 22), 3, ACCENT_INK)
               else:
                 self._center(self._elide(text, FontRole.MEDIUM, DETAIL_SIZE, button.width - 24), DETAIL_SIZE, button, color)
           elif row.page and value is None:
@@ -311,8 +311,8 @@ class FeatureSettingsView:
       self._center(self._elide(value, FontRole.MEDIUM, DETAIL_SIZE, chip.width - 96), DETAIL_SIZE,
                    rl.Rectangle(chip.x + 12, chip.y, chip.width - 72, chip.height))
       cx, cy = chip.x + chip.width - 40, chip.y + chip.height / 2
-      rl.draw_line_ex(rl.Vector2(cx - 11, cy - 5), rl.Vector2(cx, cy + 6), 3, ACCENT)
-      rl.draw_line_ex(rl.Vector2(cx, cy + 6), rl.Vector2(cx + 11, cy - 5), 3, ACCENT)
+      rl.draw_line_ex(rl.Vector2(cx - 11, cy - 5), rl.Vector2(cx, cy + 6), 3, ACCENT_INK)
+      rl.draw_line_ex(rl.Vector2(cx, cy + 6), rl.Vector2(cx + 11, cy - 5), 3, ACCENT_INK)
 
   def _value_summary(self, row, y, left) -> None:
     value = value_text(row)
@@ -348,7 +348,7 @@ class FeatureSettingsView:
     value_width = editor.width - 464
     value_size = min(140, 140 * value_width / max(value_width, self.fonts.measure(value, FontRole.SEMI_BOLD, 140).width))
     self._center(value, value_size, rl.Rectangle(editor.x + 232, buttons[0][1][1], value_width, buttons[0][1][3]),
-                 ACCENT if row.available else TEXT_MUTED, role=FontRole.SEMI_BOLD)
+                 ACCENT_INK if row.available else TEXT_MUTED, role=FontRole.SEMI_BOLD)
     self._center(state.save_hint if row.available else "Editing unavailable", 32,
                  rl.Rectangle(editor.x, editor.y + 580, editor.width, 44), TEXT_SECONDARY, role=FontRole.NORMAL)
     for index, (value, bounds, enabled) in enumerate(buttons):

@@ -196,7 +196,7 @@ class PulseWriter:
     # 500 ms maximum, 200 ms target, refill before playing: the phone's stream stalls up to ~90 ms at a time.
     attr = BufferAttr(96000, 38400, 0xffffffff, 3840, 0xffffffff)
     error = C.c_int()
-    self.stream = self.lib.pa_simple_new(server.encode(), b'StarPilot phone', 1, backend.SINK_NAME.encode(), b'Phone music',
+    self.stream = self.lib.pa_simple_new(server.encode(), b'SoulPilot phone', 1, backend.SINK_NAME.encode(), b'Phone music',
                                            C.byref(spec), None, C.byref(attr), C.byref(error))
     if not self.stream:
       raise RuntimeError(f'Phone audio output unavailable ({error.value})')

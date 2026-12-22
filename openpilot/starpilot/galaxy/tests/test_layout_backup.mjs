@@ -84,7 +84,7 @@ assert.equal(tolerant.document.widgetOrder.large.length, Object.keys(data.metada
 assert.deepEqual(tolerant.unknown, ["retired_widget"])
 assert.deepEqual(tolerant.misfit, [data.metadata.profiles.large.widgets[firstLarge].label])
 assert.deepEqual(tolerant.missing, [data.metadata.profiles.large.widgets[secondLarge].label])
-assert.match(importWarning(tolerant), /Not in this file, left off: .*Not in this StarPilot version, skipped: retired_widget\. Position or size no longer fits/)
+assert.match(importWarning(tolerant), /Not in this file, left off: .*Not in this SoulPilot version, skipped: retired_widget\. Position or size no longer fits/)
 assert.equal(importWarning({ missing: [], unknown: [], misfit: [] }), "")
 const partial = copy(largeFile)
 partial.layouts.large[secondLarge].enabled = true

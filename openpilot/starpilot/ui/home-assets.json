@@ -131,6 +131,16 @@
       "file": "icons_mici/chestnut_orange.png",
       "bytes": 13256,
       "sha256": "bf97a6738b294ac0aed9b2d075916cee0b7d3215bcd23381760900ede6a92748"
+    },
+    {
+      "file": "images/soulpilot_wordmark.png",
+      "bytes": 24203,
+      "sha256": "0baf6233fbcc328faaabb459245026c062e188e09c56bba6ffee71ee42815eb0"
+    },
+    {
+      "file": "images/soulpilot_home_glow.png",
+      "bytes": 748204,
+      "sha256": "8aee3b3407e88aa58ec41d80d35742887df668e08d2d89d5f3f87525c284a437"
     }
   ]
 }

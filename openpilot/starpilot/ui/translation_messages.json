@@ -80,7 +80,7 @@
       ]
     },
     {
-      "source": "A compatible connected interceptor must be detected before StarPilot can control it.",
+      "source": "A compatible connected interceptor must be detected before SoulPilot can control it.",
       "refs": [
         "openpilot/starpilot/ui/vehicle_bool.py"
       ]
@@ -533,7 +533,7 @@
       ]
     },
     {
-      "source": "Adjusts speed for curves while StarPilot controls acceleration and braking",
+      "source": "Adjusts speed for curves while SoulPilot controls acceleration and braking",
       "refs": [
         "openpilot/starpilot/ui/feature_settings_owner.py"
       ]
@@ -727,7 +727,7 @@
       ]
     },
     {
-      "source": "Alpha Longitudinal after the next startup? StarPilot will request speed control instead of factory ACC.",
+      "source": "Alpha Longitudinal after the next startup? SoulPilot will request speed control instead of factory ACC.",
       "refs": [
         "openpilot/starpilot/ui/vehicle_bool.py"
       ]
@@ -2625,7 +2625,7 @@
       ]
     },
     {
-      "source": "Choose how StarPilot steers and controls speed.",
+      "source": "Choose how SoulPilot steers and controls speed.",
       "refs": [
         "openpilot/starpilot/galaxy/web/js/driving.js"
       ]
@@ -2746,7 +2746,7 @@
       ]
     },
     {
-      "source": "Choose when to switch between Chill and Experimental. Applies on supported vehicles when StarPilot controls acceleration and braking.",
+      "source": "Choose when to switch between Chill and Experimental. Applies on supported vehicles when SoulPilot controls acceleration and braking.",
       "refs": [
         "openpilot/starpilot/galaxy/web/js/settings.js"
       ]
@@ -4333,7 +4333,7 @@
       ]
     },
     {
-      "source": "Disable StarPilot Speed Control",
+      "source": "Disable SoulPilot Speed Control",
       "refs": [
         "openpilot/starpilot/ui/feature_settings_owner.py"
       ]
@@ -5387,7 +5387,7 @@
       ]
     },
     {
-      "source": "Factory camera not detected. Turn this setting off and restart to restore StarPilot speed control.",
+      "source": "Factory camera not detected. Turn this setting off and restart to restore SoulPilot speed control.",
       "refs": [
         "openpilot/starpilot/ui/feature_settings_owner.py"
       ]
@@ -6143,7 +6143,7 @@
       ]
     },
     {
-      "source": "Google and Android Auto are trademarks of Google LLC. StarPilot is not affiliated with or endorsed by Google or APKPure.",
+      "source": "Google and Android Auto are trademarks of Google LLC. SoulPilot is not affiliated with or endorsed by Google or APKPure.",
       "refs": [
         "openpilot/starpilot/galaxy/web/js/starport.js"
       ]
@@ -10317,7 +10317,7 @@
       ]
     },
     {
-      "source": "Open Android Auto on your car’s screen to return to StarPilot.",
+      "source": "Open Android Auto on your car’s screen to return to SoulPilot.",
       "refs": [
         "openpilot/starpilot/galaxy/web/js/starport.js"
       ]
@@ -12859,7 +12859,7 @@
       ]
     },
     {
-      "source": "Request StarPilot speed control instead of factory ACC. May disable Automatic Emergency Braking.",
+      "source": "Request SoulPilot speed control instead of factory ACC. May disable Automatic Emergency Braking.",
       "refs": [
         "openpilot/starpilot/ui/feature_settings_owner.py"
       ]
@@ -12943,7 +12943,7 @@
       ]
     },
     {
-      "source": "Requests StarPilot speed control instead of factory ACC. May disable Automatic Emergency Braking.",
+      "source": "Requests SoulPilot speed control instead of factory ACC. May disable Automatic Emergency Braking.",
       "refs": [
         "openpilot/starpilot/galaxy/setting_descriptions.py"
       ]
@@ -12973,13 +12973,13 @@
       ]
     },
     {
-      "source": "Requires StarPilot cruise speed control",
+      "source": "Requires SoulPilot cruise speed control",
       "refs": [
         "openpilot/starpilot/ui/feature_settings_owner.py"
       ]
     },
     {
-      "source": "Requires StarPilot speed control and applies after the next startup",
+      "source": "Requires SoulPilot speed control and applies after the next startup",
       "refs": [
         "openpilot/starpilot/ui/feature_settings_owner.py"
       ]
@@ -13199,7 +13199,7 @@
       ]
     },
     {
-      "source": "Reset to stock StarPilot",
+      "source": "Reset to stock SoulPilot",
       "refs": [
         "openpilot/starpilot/galaxy/web/js/onroad-layout-template.js"
       ]
@@ -13556,7 +13556,7 @@
       ]
     },
     {
-      "source": "Review saved settings that differ from this vehicle’s StarPilot defaults.",
+      "source": "Review saved settings that differ from this vehicle’s SoulPilot defaults.",
       "refs": [
         "openpilot/starpilot/galaxy/web/js/settings-recovery.js"
       ]
@@ -15646,7 +15646,7 @@
       ]
     },
     {
-      "source": "Show the StarPilot driving view on your car’s screen. Choose your device, follow the setup steps, then connect.",
+      "source": "Show the SoulPilot driving view on your car’s screen. Choose your device, follow the setup steps, then connect.",
       "refs": [
         "openpilot/starpilot/galaxy/web/js/starport.js"
       ]
@@ -15658,7 +15658,7 @@
       ]
     },
     {
-      "source": "Showing StarPilot on your car’s screen.",
+      "source": "Showing SoulPilot on your car’s screen.",
       "refs": [
         "openpilot/starpilot/galaxy/web/js/starport.js"
       ]
@@ -16224,7 +16224,7 @@
       ]
     },
     {
-      "source": "Spotify asks that each person download Soloist from Spotify and use their own API key, so StarPilot can’t include it. Your comma checks that the file you upload is exactly what Spotify is offering before installing it.",
+      "source": "Spotify asks that each person download Soloist from Spotify and use their own API key, so SoulPilot can’t include it. Your comma checks that the file you upload is exactly what Spotify is offering before installing it.",
       "refs": [
         "openpilot/starpilot/galaxy/web/js/spotify.js"
       ]
@@ -16254,7 +16254,7 @@
       ]
     },
     {
-      "source": "Spotify is a trademark of Spotify AB. StarPilot is not affiliated with or endorsed by Spotify.",
+      "source": "Spotify is a trademark of Spotify AB. SoulPilot is not affiliated with or endorsed by Spotify.",
       "refs": [
         "openpilot/starpilot/galaxy/web/js/spotify.js"
       ]
@@ -16345,7 +16345,7 @@
       ]
     },
     {
-      "source": "StarPilot Auto keeps a 50% baseline and follows ambient sound",
+      "source": "SoulPilot Auto keeps a 50% baseline and follows ambient sound",
       "refs": [
         "openpilot/starpilot/ui/sounds_owner.py"
       ]
@@ -16363,13 +16363,13 @@
       ]
     },
     {
-      "source": "StarPilot Default",
+      "source": "SoulPilot Default",
       "refs": [
         "openpilot/starpilot/ui/long_profile_feature.py"
       ]
     },
     {
-      "source": "StarPilot Default keeps native cruise braking. Lead and stop braking retain priority.",
+      "source": "SoulPilot Default keeps native cruise braking. Lead and stop braking retain priority.",
       "refs": [
         "openpilot/starpilot/ui/long_profile_feature.py"
       ]
@@ -16387,7 +16387,7 @@
       ]
     },
     {
-      "source": "StarPilot Troubleshoot",
+      "source": "SoulPilot Troubleshoot",
       "refs": [
         "openpilot/starpilot/galaxy/web/js/diagnostic-tools.js"
       ]
@@ -16399,37 +16399,37 @@
       ]
     },
     {
-      "source": "StarPilot does not control speed in this mode. Steering remains available after the next startup",
+      "source": "SoulPilot does not control speed in this mode. Steering remains available after the next startup",
       "refs": [
         "openpilot/starpilot/ui/feature_settings_owner.py"
       ]
     },
     {
-      "source": "StarPilot driver-nudged behavior",
+      "source": "SoulPilot driver-nudged behavior",
       "refs": [
         "openpilot/starpilot/ui/lane_change_feature.py"
       ]
     },
     {
-      "source": "StarPilot is restarting after an update. Galaxy is waiting for your device to come online and will reconnect automatically.",
+      "source": "SoulPilot is restarting after an update. Galaxy is waiting for your device to come online and will reconnect automatically.",
       "refs": [
         "openpilot/starpilot/galaxy/web/js/update-restart.js"
       ]
     },
     {
-      "source": "StarPilot is showing on your screen. You’re ready to drive.",
+      "source": "SoulPilot is showing on your screen. You’re ready to drive.",
       "refs": [
         "openpilot/starpilot/galaxy/web/js/starport.js"
       ]
     },
     {
-      "source": "StarPilot speed control after the next startup? Steering stays unchanged.",
+      "source": "SoulPilot speed control after the next startup? Steering stays unchanged.",
       "refs": [
         "openpilot/starpilot/ui/vehicle_bool.py"
       ]
     },
     {
-      "source": "StarPilot speed control is off in this configuration",
+      "source": "SoulPilot speed control is off in this configuration",
       "refs": [
         "openpilot/starpilot/ui/feature_settings_owner.py"
       ]
@@ -16441,7 +16441,7 @@
       ]
     },
     {
-      "source": "StarPilot, fixed logo",
+      "source": "SoulPilot, fixed logo",
       "refs": [
         "openpilot/starpilot/galaxy/web/js/onroad-layout-template.js"
       ]
@@ -16811,7 +16811,7 @@
       ]
     },
     {
-      "source": "Stock StarPilot colors and both layouts are restored in your draft. Save to apply them.",
+      "source": "Stock SoulPilot colors and both layouts are restored in your draft. Save to apply them.",
       "refs": [
         "openpilot/starpilot/galaxy/web/js/onroad-layout.js"
       ]
@@ -17141,7 +17141,7 @@
       ]
     },
     {
-      "source": "Tap Connect to bring StarPilot to your dashboard.",
+      "source": "Tap Connect to bring SoulPilot to your dashboard.",
       "refs": [
         "openpilot/starpilot/galaxy/web/js/starport.js"
       ]
@@ -17659,7 +17659,7 @@
       ]
     },
     {
-      "source": "This StarPilot build is missing Spotify’s audio component.",
+      "source": "This SoulPilot build is missing Spotify’s audio component.",
       "refs": [
         "openpilot/starpilot/galaxy/web/js/spotify.js"
       ]
@@ -18228,7 +18228,7 @@
       ]
     },
     {
-      "source": "Tune how StarPilot applies steering torque.",
+      "source": "Tune how SoulPilot applies steering torque.",
       "refs": [
         "openpilot/starpilot/galaxy/web/js/settings.js"
       ]
@@ -18489,7 +18489,7 @@
       ]
     },
     {
-      "source": "Turns off StarPilot acceleration and braking control for the supported Bolt configuration.",
+      "source": "Turns off SoulPilot acceleration and braking control for the supported Bolt configuration.",
       "refs": [
         "openpilot/starpilot/galaxy/setting_descriptions.py"
       ]
@@ -19262,7 +19262,7 @@
       ]
     },
     {
-      "source": "Use StarPilot Widgets",
+      "source": "Use SoulPilot Widgets",
       "refs": [
         "openpilot/starpilot/ui/appearance_owner.py"
       ]
@@ -19454,7 +19454,7 @@
       ]
     },
     {
-      "source": "Used when StarPilot controls cruise speed",
+      "source": "Used when SoulPilot controls cruise speed",
       "refs": [
         "openpilot/starpilot/ui/feature_settings_owner.py"
       ]
@@ -19466,13 +19466,13 @@
       ]
     },
     {
-      "source": "Uses StarPilot driving widgets in place of the stock confidence ball.",
+      "source": "Uses SoulPilot driving widgets in place of the stock confidence ball.",
       "refs": [
         "openpilot/starpilot/galaxy/setting_descriptions.py"
       ]
     },
     {
-      "source": "Uses a detected compatible pedal interceptor for StarPilot acceleration control.",
+      "source": "Uses a detected compatible pedal interceptor for SoulPilot acceleration control.",
       "refs": [
         "openpilot/starpilot/galaxy/setting_descriptions.py"
       ]
@@ -20280,7 +20280,7 @@
       ]
     },
     {
-      "source": "Will music cover up StarPilot’s alerts?",
+      "source": "Will music cover up SoulPilot’s alerts?",
       "refs": [
         "openpilot/starpilot/galaxy/web/js/spotify.js"
       ]
@@ -27970,7 +27970,7 @@
       ]
     },
     {
-      "source": "{} Alpha Longitudinal after the next startup? StarPilot will request speed control instead of factory ACC.",
+      "source": "{} Alpha Longitudinal after the next startup? SoulPilot will request speed control instead of factory ACC.",
       "refs": [
         "openpilot/starpilot/ui/vehicle_bool.py"
       ]
@@ -28000,7 +28000,7 @@
       ]
     },
     {
-      "source": "{} StarPilot speed control after the next startup? Steering stays unchanged.",
+      "source": "{} SoulPilot speed control after the next startup? Steering stays unchanged.",
       "refs": [
         "openpilot/starpilot/ui/vehicle_bool.py"
       ]
@@ -30210,7 +30210,7 @@
       ]
     },
     {
-      "source": "An explicit choice overrides it; StarPilot Default keeps vehicle behavior.",
+      "source": "An explicit choice overrides it; SoulPilot Default keeps vehicle behavior.",
       "refs": [
         "openpilot/starpilot/ui/long_profile_feature.py"
       ]
@@ -30247,7 +30247,7 @@
       ]
     },
     {
-      "source": "Assists automatic resume from a cruise-controlled stop. Requires StarPilot speed control; applies after the next startup",
+      "source": "Assists automatic resume from a cruise-controlled stop. Requires SoulPilot speed control; applies after the next startup",
       "refs": [
         "openpilot/starpilot/ui/feature_settings_owner.py"
       ]
@@ -30398,7 +30398,7 @@
       ]
     },
     {
-      "source": "Comfort/Normal/Sport (m/s²): global 0.6/1.2/2.4; explicit personality 0.5/1.0/2.0. Selected Profile inherits global values. These separate scales preserve existing tuning. StarPilot Default keeps native cruise braking. Lead and stop braking retain priority.",
+      "source": "Comfort/Normal/Sport (m/s²): global 0.6/1.2/2.4; explicit personality 0.5/1.0/2.0. Selected Profile inherits global values. These separate scales preserve existing tuning. SoulPilot Default keeps native cruise braking. Lead and stop braking retain priority.",
       "refs": [
         "openpilot/starpilot/ui/long_profile_feature.py"
       ]
@@ -30422,7 +30422,7 @@
       ]
     },
     {
-      "source": "Connect StarPilot directly to your car screen, customize its layout, save offline maps, and set up Spotify or phone audio",
+      "source": "Connect SoulPilot directly to your car screen, customize its layout, save offline maps, and set up Spotify or phone audio",
       "refs": [
         "openpilot/starpilot/galaxy/web/data/catalog.json"
       ]
@@ -30830,7 +30830,7 @@
       ]
     },
     {
-      "source": "Limits acceleration by speed. Comfort is gentler; Sport and Sport+ allow stronger acceleration. Selected Profile follows the global choice. An explicit choice overrides it; StarPilot Default keeps vehicle behavior.",
+      "source": "Limits acceleration by speed. Comfort is gentler; Sport and Sport+ allow stronger acceleration. Selected Profile follows the global choice. An explicit choice overrides it; SoulPilot Default keeps vehicle behavior.",
       "refs": [
         "openpilot/starpilot/ui/long_profile_feature.py"
       ]
@@ -31088,25 +31088,25 @@
       ]
     },
     {
-      "source": "Request StarPilot speed control instead of factory ACC. May disable Automatic Emergency Braking. Applies after the next startup; exact vehicle takeover checks remain required.",
+      "source": "Request SoulPilot speed control instead of factory ACC. May disable Automatic Emergency Braking. Applies after the next startup; exact vehicle takeover checks remain required.",
       "refs": [
         "openpilot/starpilot/ui/feature_settings_owner.py"
       ]
     },
     {
-      "source": "Requests StarPilot speed control instead of factory ACC. May disable Automatic Emergency Braking. Applies after the next startup; exact vehicle takeover checks remain required.",
+      "source": "Requests SoulPilot speed control instead of factory ACC. May disable Automatic Emergency Braking. Applies after the next startup; exact vehicle takeover checks remain required.",
       "refs": [
         "openpilot/starpilot/galaxy/setting_descriptions.py"
       ]
     },
     {
-      "source": "Requires StarPilot longitudinal control. Applies next drive; radar faults and safety checks remain active.",
+      "source": "Requires SoulPilot longitudinal control. Applies next drive; radar faults and safety checks remain active.",
       "refs": [
         "openpilot/starpilot/galaxy/setting_descriptions.py"
       ]
     },
     {
-      "source": "Requires StarPilot speed control; applies after the next startup",
+      "source": "Requires SoulPilot speed control; applies after the next startup",
       "refs": [
         "openpilot/starpilot/ui/feature_settings_owner.py"
       ]
@@ -31397,13 +31397,13 @@
       ]
     },
     {
-      "source": "StarPilot Auto keeps a 50% baseline; ramps to full volume",
+      "source": "SoulPilot Auto keeps a 50% baseline; ramps to full volume",
       "refs": [
         "openpilot/starpilot/ui/sounds_owner.py"
       ]
     },
     {
-      "source": "StarPilot speed control is unavailable; check the vehicle and longitudinal settings",
+      "source": "SoulPilot speed control is unavailable; check the vehicle and longitudinal settings",
       "refs": [
         "openpilot/starpilot/ui/feature_settings_owner.py"
       ]
@@ -31457,7 +31457,7 @@
       ]
     },
     {
-      "source": "Temporarily reduces following time during a lane change when the lane and lead gap are clear; requires StarPilot speed control",
+      "source": "Temporarily reduces following time during a lane change when the lane and lead gap are clear; requires SoulPilot speed control",
       "refs": [
         "openpilot/starpilot/ui/lane_change_feature.py"
       ]
@@ -31583,7 +31583,7 @@
       ]
     },
     {
-      "source": "Use vision-only adaptive cruise control instead of radar-assisted lead detection. Requires StarPilot longitudinal control. Applies next drive; radar faults and safety checks remain active.",
+      "source": "Use vision-only adaptive cruise control instead of radar-assisted lead detection. Requires SoulPilot longitudinal control. Applies next drive; radar faults and safety checks remain active.",
       "refs": [
         "openpilot/starpilot/galaxy/setting_descriptions.py"
       ]
@@ -31667,7 +31667,7 @@
       ]
     },
     {
-      "source": "With cruise main on and cruise disengaged, slows and holds when you lift off the accelerator in Low or single-pedal mode. Requires StarPilot speed control; applies after the next startup",
+      "source": "With cruise main on and cruise disengaged, slows and holds when you lift off the accelerator in Low or single-pedal mode. Requires SoulPilot speed control; applies after the next startup",
       "refs": [
         "openpilot/starpilot/ui/feature_settings_owner.py"
       ]

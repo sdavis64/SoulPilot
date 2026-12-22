@@ -130,8 +130,8 @@ msgid "A combined log archive is unavailable. Download individual log files abov
 msgstr "无法提供合并的日志压缩包，请在上方逐个下载日志文件。"
 
 #: openpilot/starpilot/ui/vehicle_bool.py
-msgid "A compatible connected interceptor must be detected before StarPilot can control it."
-msgstr "必须先检测到兼容的已连接拦截器，StarPilot 才能控制它。"
+msgid "A compatible connected interceptor must be detected before SoulPilot can control it."
+msgstr "必须先检测到兼容的已连接拦截器，SoulPilot 才能控制它。"
 
 #: openpilot/starpilot/galaxy/web/js/models.js
 msgid "A different verified model is chosen each start."
@@ -519,8 +519,8 @@ msgid "Adjusts cruise speed for curves ahead using available learned cornering p
 msgstr "利用已有的过弯偏好学习数据，按前方弯道调整巡航速度。"
 
 #: openpilot/starpilot/ui/feature_settings_owner.py
-msgid "Adjusts speed for curves while StarPilot controls acceleration and braking"
-msgstr "StarPilot 控制加速和刹车时，调整弯道速度"
+msgid "Adjusts speed for curves while SoulPilot controls acceleration and braking"
+msgstr "SoulPilot 控制加速和刹车时，调整弯道速度"
 
 #: openpilot/starpilot/galaxy/setting_descriptions.py
 msgid "Adjusts the set speed to accepted speed limits using your source priority and offsets."
@@ -677,8 +677,8 @@ msgid "Alpha Longitudinal"
 msgstr "Alpha 纵向控制"
 
 #: openpilot/starpilot/ui/vehicle_bool.py
-msgid "Alpha Longitudinal after the next startup? StarPilot will request speed control instead of factory ACC."
-msgstr "下次启动后开启 Alpha 纵向控制？StarPilot 将请求速度控制，取代原厂 ACC。"
+msgid "Alpha Longitudinal after the next startup? SoulPilot will request speed control instead of factory ACC."
+msgstr "下次启动后开启 Alpha 纵向控制？SoulPilot 将请求速度控制，取代原厂 ACC。"
 
 #: openpilot/starpilot/galaxy/web/js/bluetooth.js
 msgid "Also remove the comma from the device's Bluetooth list, or it may keep trying to reconnect or fail to pair again later."
@@ -717,8 +717,8 @@ msgid "Always-On Driver Monitoring"
 msgstr "始终启用驾驶员监控"
 
 #: openpilot/starpilot/ui/long_profile_feature.py
-msgid "An explicit choice overrides it; StarPilot Default keeps vehicle behavior."
-msgstr "明确选择会覆盖此项；StarPilot 默认值保持车辆原有表现。"
+msgid "An explicit choice overrides it; SoulPilot Default keeps vehicle behavior."
+msgstr "明确选择会覆盖此项；SoulPilot 默认值保持车辆原有表现。"
 
 #: openpilot/starpilot/galaxy/web/js/models.js
 msgid "An external GPU is not detected. Active Small is used; your Big selection is saved for later."
@@ -1028,8 +1028,8 @@ msgid "Assists automatic resume from a cruise-controlled stop when fresh lead an
 msgstr "在有最新前车和停车信息时，辅助巡航停车后的自动恢复。"
 
 #: openpilot/starpilot/ui/feature_settings_owner.py
-msgid "Assists automatic resume from a cruise-controlled stop. Requires StarPilot speed control; applies after the next startup"
-msgstr "辅助从巡航停车状态自动恢复行驶。需要 StarPilot 速度控制；下次启动后生效"
+msgid "Assists automatic resume from a cruise-controlled stop. Requires SoulPilot speed control; applies after the next startup"
+msgstr "辅助从巡航停车状态自动恢复行驶。需要 SoulPilot 速度控制；下次启动后生效"
 
 #: openpilot/starpilot/ui/vehicle_feature_rows.py
 msgid "Helps factory ACC hold at a standstill. Factory ACC handles resuming. Applies after the next startup."
@@ -2408,8 +2408,8 @@ msgid "Choose developer driving options and cloud services."
 msgstr "选择开发者驾驶选项和云服务。"
 
 #: openpilot/starpilot/galaxy/web/js/driving.js
-msgid "Choose how StarPilot steers and controls speed."
-msgstr "选择 StarPilot 如何转向和控制速度。"
+msgid "Choose how SoulPilot steers and controls speed."
+msgstr "选择 SoulPilot 如何转向和控制速度。"
 
 #: openpilot/starpilot/galaxy/web/js/onroad-layout-template.js
 msgid "Choose how the path is colored. Acceleration colors change with acceleration and braking. Custom color stays one color. Rainbow Road shows a moving rainbow."
@@ -2493,8 +2493,8 @@ msgid "Choose when to switch between Chill and Experimental"
 msgstr "选择何时在安稳模式与实验模式间切换"
 
 #: openpilot/starpilot/galaxy/web/js/settings.js
-msgid "Choose when to switch between Chill and Experimental. Applies on supported vehicles when StarPilot controls acceleration and braking."
-msgstr "选择何时在安稳与实验模式之间切换。在支持的车辆上，StarPilot 控制加速和制动时生效。"
+msgid "Choose when to switch between Chill and Experimental. Applies on supported vehicles when SoulPilot controls acceleration and braking."
+msgstr "选择何时在安稳与实验模式之间切换。在支持的车辆上，SoulPilot 控制加速和制动时生效。"
 
 #: openpilot/starpilot/galaxy/web/js/spotify.js
 msgid "Choose where music plays."
@@ -2759,8 +2759,8 @@ msgid "Comfort/Normal/Sport (m/s²): global 0.6/1.2/2.4; explicit personality 0.
 msgstr "舒适/普通/运动 (m/s²)：全局 0.6/1.2/2.4；指定驾驶风格 0.5/1.0/2.0。所选配置继承全局值。这些独立刻度可保留现有调校。"
 
 #: openpilot/starpilot/ui/long_profile_feature.py
-msgid "Comfort/Normal/Sport (m/s²): global 0.6/1.2/2.4; explicit personality 0.5/1.0/2.0. Selected Profile inherits global values. These separate scales preserve existing tuning. StarPilot Default keeps native cruise braking. Lead and stop braking retain priority."
-msgstr "舒适/普通/运动 (m/s²)：全局 0.6/1.2/2.4；指定驾驶风格 0.5/1.0/2.0。所选配置继承全局值。这些独立刻度可保留现有调校。StarPilot 默认值保持原厂巡航制动。前车和停车制动保持优先。"
+msgid "Comfort/Normal/Sport (m/s²): global 0.6/1.2/2.4; explicit personality 0.5/1.0/2.0. Selected Profile inherits global values. These separate scales preserve existing tuning. SoulPilot Default keeps native cruise braking. Lead and stop braking retain priority."
+msgstr "舒适/普通/运动 (m/s²)：全局 0.6/1.2/2.4；指定驾驶风格 0.5/1.0/2.0。所选配置继承全局值。这些独立刻度可保留现有调校。SoulPilot 默认值保持原厂巡航制动。前车和停车制动保持优先。"
 
 #: openpilot/starpilot/ui/onroad_map.py
 msgid "Comma GPS"
@@ -3001,8 +3001,8 @@ msgid "Connect Spotify"
 msgstr "连接 Spotify"
 
 #: openpilot/starpilot/galaxy/web/data/catalog.json
-msgid "Connect StarPilot directly to your car screen, customize its layout, save offline maps, and set up Spotify or phone audio"
-msgstr "将 StarPilot 直接连接到车机屏幕，自定义布局，保存离线地图，并设置 Spotify 或手机音频"
+msgid "Connect SoulPilot directly to your car screen, customize its layout, save offline maps, and set up Spotify or phone audio"
+msgstr "将 SoulPilot 直接连接到车机屏幕，自定义布局，保存离线地图，并设置 Spotify 或手机音频"
 
 #: openpilot/starpilot/galaxy/web/js/model-laboratory.js
 msgid "Connect a firmware-ready Chestnut to enable a pair"
@@ -3896,8 +3896,8 @@ msgid "Disable Cellular"
 msgstr "禁用蜂窝网络"
 
 #: openpilot/starpilot/ui/feature_settings_owner.py
-msgid "Disable StarPilot Speed Control"
-msgstr "禁用 StarPilot 速度控制"
+msgid "Disable SoulPilot Speed Control"
+msgstr "禁用 SoulPilot 速度控制"
 
 #: openpilot/starpilot/galaxy/web/js/sentry-notifications.js
 msgid "Disable phone alerts"
@@ -5018,8 +5018,8 @@ msgid "FRICTION"
 msgstr "摩擦"
 
 #: openpilot/starpilot/ui/feature_settings_owner.py
-msgid "Factory camera not detected. Turn this setting off and restart to restore StarPilot speed control."
-msgstr "未检测到原厂摄像头。关闭此设置并重启，以恢复 StarPilot 速度控制。"
+msgid "Factory camera not detected. Turn this setting off and restart to restore SoulPilot speed control."
+msgstr "未检测到原厂摄像头。关闭此设置并重启，以恢复 SoulPilot 速度控制。"
 
 #: openpilot/starpilot/ui/wheel_feature.py
 msgid "Factory cruise"
@@ -5676,8 +5676,8 @@ msgid "Google Automotive Link certificate found"
 msgstr "已找到 Google Automotive Link 证书"
 
 #: openpilot/starpilot/galaxy/web/js/starport.js
-msgid "Google and Android Auto are trademarks of Google LLC. StarPilot is not affiliated with or endorsed by Google or APKPure."
-msgstr "Google 和 Android Auto 是 Google LLC 的商标。StarPilot 与 Google 或 APKPure 无关联，也未获其认可。"
+msgid "Google and Android Auto are trademarks of Google LLC. SoulPilot is not affiliated with or endorsed by Google or APKPure."
+msgstr "Google 和 Android Auto 是 Google LLC 的商标。SoulPilot 与 Google 或 APKPure 无关联，也未获其认可。"
 
 #: openpilot/starpilot/galaxy/web/js/models.js
 msgid "Got it"
@@ -7303,8 +7303,8 @@ msgid "Limits acceleration by speed. Comfort is gentler; Sport and Sport+ allow 
 msgstr "按速度限制加速度。舒适较柔和；运动和运动+允许更强的加速。所选配置跟随全局选择。"
 
 #: openpilot/starpilot/ui/long_profile_feature.py
-msgid "Limits acceleration by speed. Comfort is gentler; Sport and Sport+ allow stronger acceleration. Selected Profile follows the global choice. An explicit choice overrides it; StarPilot Default keeps vehicle behavior."
-msgstr "按速度限制加速度。舒适较柔和；运动和运动+允许更强的加速。所选配置跟随全局选择。明确选择会覆盖此项；StarPilot 默认值保持车辆原有表现。"
+msgid "Limits acceleration by speed. Comfort is gentler; Sport and Sport+ allow stronger acceleration. Selected Profile follows the global choice. An explicit choice overrides it; SoulPilot Default keeps vehicle behavior."
+msgstr "按速度限制加速度。舒适较柔和；运动和运动+允许更强的加速。所选配置跟随全局选择。明确选择会覆盖此项；SoulPilot 默认值保持车辆原有表现。"
 
 #: openpilot/starpilot/galaxy/setting_descriptions.py
 msgid "Limits the low-speed steering pause to times when a turn signal is on."
@@ -9104,8 +9104,8 @@ msgid "Open APKMirror"
 msgstr "打开 APKMirror"
 
 #: openpilot/starpilot/galaxy/web/js/starport.js
-msgid "Open Android Auto on your car’s screen to return to StarPilot."
-msgstr "请在车机屏幕上打开 Android Auto 以返回 StarPilot。"
+msgid "Open Android Auto on your car’s screen to return to SoulPilot."
+msgstr "请在车机屏幕上打开 Android Auto 以返回 SoulPilot。"
 
 #: openpilot/starpilot/galaxy/web/js/starport.js
 msgid "Open Bluetooth"
@@ -11277,12 +11277,12 @@ msgid "Reported vehicle"
 msgstr "上报的车辆"
 
 #: openpilot/starpilot/ui/feature_settings_owner.py
-msgid "Request StarPilot speed control instead of factory ACC. May disable Automatic Emergency Braking."
-msgstr "请求 StarPilot 速度控制而非原厂 ACC。可能会禁用自动紧急制动。"
+msgid "Request SoulPilot speed control instead of factory ACC. May disable Automatic Emergency Braking."
+msgstr "请求 SoulPilot 速度控制而非原厂 ACC。可能会禁用自动紧急制动。"
 
 #: openpilot/starpilot/ui/feature_settings_owner.py
-msgid "Request StarPilot speed control instead of factory ACC. May disable Automatic Emergency Braking. Applies after the next startup; exact vehicle takeover checks remain required."
-msgstr "请求 StarPilot 速度控制而非原厂 ACC。可能会禁用自动紧急制动。下次启动后生效；仍须对具体车型逐项核对接管情况。"
+msgid "Request SoulPilot speed control instead of factory ACC. May disable Automatic Emergency Braking. Applies after the next startup; exact vehicle takeover checks remain required."
+msgstr "请求 SoulPilot 速度控制而非原厂 ACC。可能会禁用自动紧急制动。下次启动后生效；仍须对具体车型逐项核对接管情况。"
 
 #: openpilot/starpilot/galaxy/web/js/startup.js
 msgid "Request canceled"
@@ -11341,12 +11341,12 @@ msgid "Requests Experimental when approaching a slower lead vehicle."
 msgstr "接近较慢的前车时，请求实验模式。"
 
 #: openpilot/starpilot/galaxy/setting_descriptions.py
-msgid "Requests StarPilot speed control instead of factory ACC. May disable Automatic Emergency Braking."
-msgstr "请求使用 StarPilot 速度控制代替原厂 ACC。可能会禁用自动紧急制动。"
+msgid "Requests SoulPilot speed control instead of factory ACC. May disable Automatic Emergency Braking."
+msgstr "请求使用 SoulPilot 速度控制代替原厂 ACC。可能会禁用自动紧急制动。"
 
 #: openpilot/starpilot/galaxy/setting_descriptions.py
-msgid "Requests StarPilot speed control instead of factory ACC. May disable Automatic Emergency Braking. Applies after the next startup; exact vehicle takeover checks remain required."
-msgstr "请求使用 StarPilot 速度控制代替原厂 ACC。可能会禁用自动紧急制动。下次启动后生效；仍需通过车辆精确接管检查。"
+msgid "Requests SoulPilot speed control instead of factory ACC. May disable Automatic Emergency Braking. Applies after the next startup; exact vehicle takeover checks remain required."
+msgstr "请求使用 SoulPilot 速度控制代替原厂 ACC。可能会禁用自动紧急制动。下次启动后生效；仍需通过车辆精确接管检查。"
 
 #: openpilot/starpilot/ui/feature_settings_owner.py
 msgid "Requests Stop/Start OFF once while stationary in Park or Neutral after the next startup."
@@ -11365,20 +11365,20 @@ msgid "Required Panda firmware is unavailable."
 msgstr "所需的 panda 固件不可用。"
 
 #: openpilot/starpilot/ui/feature_settings_owner.py
-msgid "Requires StarPilot cruise speed control"
-msgstr "需要 StarPilot 巡航速度控制"
+msgid "Requires SoulPilot cruise speed control"
+msgstr "需要 SoulPilot 巡航速度控制"
 
 #: openpilot/starpilot/galaxy/setting_descriptions.py
-msgid "Requires StarPilot longitudinal control. Applies next drive; radar faults and safety checks remain active."
-msgstr "需要 StarPilot 纵向控制。下次行驶生效；雷达故障和安全检查仍保持启用。"
+msgid "Requires SoulPilot longitudinal control. Applies next drive; radar faults and safety checks remain active."
+msgstr "需要 SoulPilot 纵向控制。下次行驶生效；雷达故障和安全检查仍保持启用。"
 
 #: openpilot/starpilot/ui/feature_settings_owner.py
-msgid "Requires StarPilot speed control and applies after the next startup"
-msgstr "需要 StarPilot 速度控制，下次启动后生效"
+msgid "Requires SoulPilot speed control and applies after the next startup"
+msgstr "需要 SoulPilot 速度控制，下次启动后生效"
 
 #: openpilot/starpilot/ui/feature_settings_owner.py
-msgid "Requires StarPilot speed control; applies after the next startup"
-msgstr "需要 StarPilot 速度控制；下次启动后生效"
+msgid "Requires SoulPilot speed control; applies after the next startup"
+msgstr "需要 SoulPilot 速度控制；下次启动后生效"
 
 #: openpilot/starpilot/ui/feature_settings_owner.py
 msgid "Requires a compatible cruise configuration"
@@ -11541,8 +11541,8 @@ msgid "Reset to defaults"
 msgstr "恢复默认"
 
 #: openpilot/starpilot/galaxy/web/js/onroad-layout-template.js
-msgid "Reset to stock StarPilot"
-msgstr "重置为原厂 StarPilot"
+msgid "Reset to stock SoulPilot"
+msgstr "重置为原厂 SoulPilot"
 
 #: openpilot/starpilot/galaxy/web/js/onroad-layout-template.js
 msgid "Reset widget colors"
@@ -11851,8 +11851,8 @@ msgid "Review saved parked-power limits before enabling."
 msgstr "启用前请检查已保存的驻车电源限制。"
 
 #: openpilot/starpilot/galaxy/web/js/settings-recovery.js
-msgid "Review saved settings that differ from this vehicle’s StarPilot defaults."
-msgstr "查看与此车辆 StarPilot 默认值不同的已保存设置。"
+msgid "Review saved settings that differ from this vehicle’s SoulPilot defaults."
+msgstr "查看与此车辆 SoulPilot 默认值不同的已保存设置。"
 
 #: openpilot/starpilot/ui/gain_feature.py
 msgid "Review steering response"
@@ -13608,16 +13608,16 @@ msgid "Show speed limit signs"
 msgstr "显示限速标志"
 
 #: openpilot/starpilot/galaxy/web/js/starport.js
-msgid "Show the StarPilot driving view on your car’s screen. Choose your device, follow the setup steps, then connect."
-msgstr "在车机屏幕上显示 StarPilot 驾驶画面。请选择您的设备，按设置步骤操作，然后连接。"
+msgid "Show the SoulPilot driving view on your car’s screen. Choose your device, follow the setup steps, then connect."
+msgstr "在车机屏幕上显示 SoulPilot 驾驶画面。请选择您的设备，按设置步骤操作，然后连接。"
 
 #: openpilot/starpilot/galaxy/web/js/navigation-map.js
 msgid "Show whole route"
 msgstr "显示完整路线"
 
 #: openpilot/starpilot/galaxy/web/js/starport.js
-msgid "Showing StarPilot on your car’s screen."
-msgstr "正在车机屏幕上显示 StarPilot。"
+msgid "Showing SoulPilot on your car’s screen."
+msgstr "正在车机屏幕上显示 SoulPilot。"
 
 #: openpilot/starpilot/galaxy/web/js/starport.js
 msgid "Showing on your car’s screen."
@@ -14103,8 +14103,8 @@ msgid "Spotify and Phone Audio"
 msgstr "Spotify 与手机音频"
 
 #: openpilot/starpilot/galaxy/web/js/spotify.js
-msgid "Spotify asks that each person download Soloist from Spotify and use their own API key, so StarPilot can’t include it. Your comma checks that the file you upload is exactly what Spotify is offering before installing it."
-msgstr "Spotify 要求每位用户自行从 Spotify 下载 Soloist 并使用自己的 API 密钥，因此 StarPilot 无法内置。安装之前，您的 comma 会核对您上传的文件是否与 Spotify 当前提供的完全一致。"
+msgid "Spotify asks that each person download Soloist from Spotify and use their own API key, so SoulPilot can’t include it. Your comma checks that the file you upload is exactly what Spotify is offering before installing it."
+msgstr "Spotify 要求每位用户自行从 Spotify 下载 Soloist 并使用自己的 API 密钥，因此 SoulPilot 无法内置。安装之前，您的 comma 会核对您上传的文件是否与 Spotify 当前提供的完全一致。"
 
 #: openpilot/starpilot/galaxy/web/js/spotify.js
 msgid "Spotify couldn’t start."
@@ -14123,8 +14123,8 @@ msgid "Spotify help"
 msgstr "Spotify 帮助"
 
 #: openpilot/starpilot/galaxy/web/js/spotify.js
-msgid "Spotify is a trademark of Spotify AB. StarPilot is not affiliated with or endorsed by Spotify."
-msgstr "Spotify 是 Spotify AB 的商标。StarPilot 与 Spotify 无关联，也未获其认可。"
+msgid "Spotify is a trademark of Spotify AB. SoulPilot is not affiliated with or endorsed by Spotify."
+msgstr "Spotify 是 Spotify AB 的商标。SoulPilot 与 Spotify 无关联，也未获其认可。"
 
 #: openpilot/starpilot/galaxy/web/js/spotify.js
 msgid "Spotify setup is unavailable"
@@ -14188,12 +14188,12 @@ msgid "StarPilot Auto Learn"
 msgstr "StarPilot 自动学习"
 
 #: openpilot/starpilot/ui/sounds_owner.py
-msgid "StarPilot Auto keeps a 50% baseline and follows ambient sound"
-msgstr "StarPilot 自动保持 50% 基准音量并跟随环境噪音"
+msgid "SoulPilot Auto keeps a 50% baseline and follows ambient sound"
+msgstr "SoulPilot 自动保持 50% 基准音量并跟随环境噪音"
 
 #: openpilot/starpilot/ui/sounds_owner.py
-msgid "StarPilot Auto keeps a 50% baseline; ramps to full volume"
-msgstr "StarPilot 自动保持 50% 基准音量；逐步升至最大音量"
+msgid "SoulPilot Auto keeps a 50% baseline; ramps to full volume"
+msgstr "SoulPilot 自动保持 50% 基准音量；逐步升至最大音量"
 
 #: openpilot/starpilot/ui/controller_feature.py
 msgid "StarPilot Controller"
@@ -14204,12 +14204,12 @@ msgid "StarPilot Custom"
 msgstr "StarPilot 自定义"
 
 #: openpilot/starpilot/ui/long_profile_feature.py
-msgid "StarPilot Default"
-msgstr "StarPilot 默认"
+msgid "SoulPilot Default"
+msgstr "SoulPilot 默认"
 
 #: openpilot/starpilot/ui/long_profile_feature.py
-msgid "StarPilot Default keeps native cruise braking. Lead and stop braking retain priority."
-msgstr "StarPilot 默认值保持原厂巡航制动。前车和停车制动保持优先。"
+msgid "SoulPilot Default keeps native cruise braking. Lead and stop braking retain priority."
+msgstr "SoulPilot 默认值保持原厂巡航制动。前车和停车制动保持优先。"
 
 #: openpilot/starpilot/galaxy/web/js/galaxy-setting-row.js
 msgid "StarPilot Discord"
@@ -14220,40 +14220,40 @@ msgid "StarPilot Sounds"
 msgstr "StarPilot 音效"
 
 #: openpilot/starpilot/galaxy/web/js/diagnostic-tools.js
-msgid "StarPilot Troubleshoot"
-msgstr "StarPilot 故障排查"
+msgid "SoulPilot Troubleshoot"
+msgstr "SoulPilot 故障排查"
 
 #: openpilot/starpilot/ui/bluetooth_compact.py
 msgid "StarPilot app + Bluetooth music"
 msgstr "StarPilot App + 蓝牙音乐"
 
 #: openpilot/starpilot/ui/feature_settings_owner.py
-msgid "StarPilot does not control speed in this mode. Steering remains available after the next startup"
-msgstr "此模式下 StarPilot 不控制速度。下次启动后转向仍可使用"
+msgid "SoulPilot does not control speed in this mode. Steering remains available after the next startup"
+msgstr "此模式下 SoulPilot 不控制速度。下次启动后转向仍可使用"
 
 #: openpilot/starpilot/ui/lane_change_feature.py
-msgid "StarPilot driver-nudged behavior"
-msgstr "StarPilot 驾驶员轻推行为"
+msgid "SoulPilot driver-nudged behavior"
+msgstr "SoulPilot 驾驶员轻推行为"
 
 #: openpilot/starpilot/galaxy/web/js/update-restart.js
-msgid "StarPilot is restarting after an update. Galaxy is waiting for your device to come online and will reconnect automatically."
-msgstr "StarPilot 更新后正在重启。Galaxy 正在等待您的设备上线，并会自动重新连接。"
+msgid "SoulPilot is restarting after an update. Galaxy is waiting for your device to come online and will reconnect automatically."
+msgstr "SoulPilot 更新后正在重启。Galaxy 正在等待您的设备上线，并会自动重新连接。"
 
 #: openpilot/starpilot/galaxy/web/js/starport.js
-msgid "StarPilot is showing on your screen. You’re ready to drive."
-msgstr "StarPilot 已显示在您的屏幕上，可以出发了。"
+msgid "SoulPilot is showing on your screen. You’re ready to drive."
+msgstr "SoulPilot 已显示在您的屏幕上，可以出发了。"
 
 #: openpilot/starpilot/ui/vehicle_bool.py
-msgid "StarPilot speed control after the next startup? Steering stays unchanged."
-msgstr "下次启动后开启 StarPilot 速度控制？转向保持不变。"
+msgid "SoulPilot speed control after the next startup? Steering stays unchanged."
+msgstr "下次启动后开启 SoulPilot 速度控制？转向保持不变。"
 
 #: openpilot/starpilot/ui/feature_settings_owner.py
-msgid "StarPilot speed control is off in this configuration"
-msgstr "此配置下 StarPilot 速度控制已关闭"
+msgid "SoulPilot speed control is off in this configuration"
+msgstr "此配置下 SoulPilot 速度控制已关闭"
 
 #: openpilot/starpilot/ui/feature_settings_owner.py
-msgid "StarPilot speed control is unavailable; check the vehicle and longitudinal settings"
-msgstr "StarPilot 速度控制不可用；请检查车辆和纵向设置"
+msgid "SoulPilot speed control is unavailable; check the vehicle and longitudinal settings"
+msgstr "SoulPilot 速度控制不可用；请检查车辆和纵向设置"
 
 #: openpilot/starpilot/ui/controller_feature.py
 msgid "StarPilot's torque controller can provide higher low-speed steering accuracy, but may require additional tuning."
@@ -14264,8 +14264,8 @@ msgid "StarPilot's torque controller can provide higher low-speed steering accur
 msgstr "StarPilot 的扭矩控制器可提高低速转向精度，但可能需要额外调校。加入 StarPilot Discord 并提交调校请求：https://firestar.link/discord"
 
 #: openpilot/starpilot/galaxy/web/js/onroad-layout-template.js
-msgid "StarPilot, fixed logo"
-msgstr "StarPilot，固定标志"
+msgid "SoulPilot, fixed logo"
+msgstr "SoulPilot，固定标志"
 
 #: openpilot/starpilot/galaxy/setting_descriptions.py
 #: openpilot/starpilot/ui/controller_feature.py
@@ -14632,8 +14632,8 @@ msgid "Stock Sounds"
 msgstr "原厂音效"
 
 #: openpilot/starpilot/galaxy/web/js/onroad-layout.js
-msgid "Stock StarPilot colors and both layouts are restored in your draft. Save to apply them."
-msgstr "草稿中已恢复 StarPilot 原厂颜色和两种布局。保存后生效。"
+msgid "Stock SoulPilot colors and both layouts are restored in your draft. Save to apply them."
+msgstr "草稿中已恢复 SoulPilot 原厂颜色和两种布局。保存后生效。"
 
 #: openpilot/starpilot/ui/power_owner.py
 msgid "Stock limits apply until a custom policy is saved"
@@ -14962,8 +14962,8 @@ msgid "Tap Connect here, then tap the WiFi button in Open Headunit."
 msgstr "请在此点按“连接”，然后点按 Open Headunit 中的 WiFi 按钮。"
 
 #: openpilot/starpilot/galaxy/web/js/starport.js
-msgid "Tap Connect to bring StarPilot to your dashboard."
-msgstr "点按“连接”，即可将 StarPilot 带到您的仪表盘。"
+msgid "Tap Connect to bring SoulPilot to your dashboard."
+msgstr "点按“连接”，即可将 SoulPilot 带到您的仪表盘。"
 
 #: openpilot/starpilot/galaxy/web/js/onroad-layout-template.js
 msgid "Tap a widget to edit it."
@@ -15026,8 +15026,8 @@ msgid "Temporarily reduces following time during a lane change when the lane and
 msgstr "变道时，若车道和前车间距无障碍，则暂时缩短跟车时距。"
 
 #: openpilot/starpilot/ui/lane_change_feature.py
-msgid "Temporarily reduces following time during a lane change when the lane and lead gap are clear; requires StarPilot speed control"
-msgstr "车道和前车间距空旷时，变道期间暂时缩短跟车时距；需要 StarPilot 速度控制"
+msgid "Temporarily reduces following time during a lane change when the lane and lead gap are clear; requires SoulPilot speed control"
+msgstr "车道和前车间距空旷时，变道期间暂时缩短跟车时距；需要 SoulPilot 速度控制"
 
 #: openpilot/starpilot/galaxy/setting_descriptions.py
 msgid "Temporarily selects Chill when a tracked lead moves away from a stop and the launch conditions are met."
@@ -15400,8 +15400,8 @@ msgid "This Soloist build has expired. Download the newest one from Spotify."
 msgstr "此 Soloist 版本已过期，请从 Spotify 下载最新版本。"
 
 #: openpilot/starpilot/galaxy/web/js/spotify.js
-msgid "This StarPilot build is missing Spotify’s audio component."
-msgstr "此 StarPilot 版本缺少 Spotify 音频组件。"
+msgid "This SoulPilot build is missing Spotify’s audio component."
+msgstr "此 SoulPilot 版本缺少 Spotify 音频组件。"
 
 #: openpilot/starpilot/galaxy/web/js/home.js
 msgid "This Week"
@@ -15861,8 +15861,8 @@ msgid "Tune acceleration, braking, and following distances"
 msgstr "调校加速、刹车和跟车距离"
 
 #: openpilot/starpilot/galaxy/web/js/settings.js
-msgid "Tune how StarPilot applies steering torque."
-msgstr "调校 StarPilot 施加转向扭矩的方式。"
+msgid "Tune how SoulPilot applies steering torque."
+msgstr "调校 SoulPilot 施加转向扭矩的方式。"
 
 #: openpilot/starpilot/galaxy/web/js/settings.js
 msgid "Tune low-speed following and jerk, blending toward Relaxed at higher speeds."
@@ -16048,8 +16048,8 @@ msgid "Turning on Android Auto, then searching…"
 msgstr "正在开启 Android Auto，然后搜索…"
 
 #: openpilot/starpilot/galaxy/setting_descriptions.py
-msgid "Turns off StarPilot acceleration and braking control for the supported Bolt configuration."
-msgstr "为受支持的 Bolt 配置关闭 StarPilot 加速和刹车控制。"
+msgid "Turns off SoulPilot acceleration and braking control for the supported Bolt configuration."
+msgstr "为受支持的 Bolt 配置关闭 SoulPilot 加速和刹车控制。"
 
 #: openpilot/starpilot/galaxy/setting_descriptions.py
 msgid "Turns off parked motion monitoring and restores its sensitivity and warning persistence defaults."
@@ -16677,8 +16677,8 @@ msgid "Use StarPilot Longitudinal Planner"
 msgstr "使用 StarPilot 纵向规划器"
 
 #: openpilot/starpilot/ui/appearance_owner.py
-msgid "Use StarPilot Widgets"
-msgstr "使用 StarPilot 组件"
+msgid "Use SoulPilot Widgets"
+msgstr "使用 SoulPilot 组件"
 
 #: openpilot/starpilot/galaxy/developer_settings.py
 msgid "Use VOACC"
@@ -16777,8 +16777,8 @@ msgid "Use vision-only adaptive cruise control instead of radar-assisted lead de
 msgstr "使用纯视觉自适应巡航，而不是雷达辅助的前车检测。"
 
 #: openpilot/starpilot/galaxy/setting_descriptions.py
-msgid "Use vision-only adaptive cruise control instead of radar-assisted lead detection. Requires StarPilot longitudinal control. Applies next drive; radar faults and safety checks remain active."
-msgstr "使用纯视觉自适应巡航，而不是雷达辅助的前车检测。需要 StarPilot 纵向控制。下次行驶生效；雷达故障和安全检查仍保持启用。"
+msgid "Use vision-only adaptive cruise control instead of radar-assisted lead detection. Requires SoulPilot longitudinal control. Applies next drive; radar faults and safety checks remain active."
+msgstr "使用纯视觉自适应巡航，而不是雷达辅助的前车检测。需要 SoulPilot 纵向控制。下次行驶生效；雷达故障和安全检查仍保持启用。"
 
 #: openpilot/starpilot/ui/vasm_owner.py
 msgid "Use visual spot monitoring"
@@ -16805,20 +16805,20 @@ msgid "Used for Android Auto"
 msgstr "用于 Android Auto"
 
 #: openpilot/starpilot/ui/feature_settings_owner.py
-msgid "Used when StarPilot controls cruise speed"
-msgstr "StarPilot 控制巡航速度时使用"
+msgid "Used when SoulPilot controls cruise speed"
+msgstr "SoulPilot 控制巡航速度时使用"
 
 #: openpilot/starpilot/galaxy/setting_descriptions.py
 msgid "Uses GM CAN ignition instead of the harness ignition signal."
 msgstr "使用 GM CAN 点火，而非线束点火信号。"
 
 #: openpilot/starpilot/galaxy/setting_descriptions.py
-msgid "Uses StarPilot driving widgets in place of the stock confidence ball."
-msgstr "用 StarPilot 驾驶组件取代原厂置信度小球。"
+msgid "Uses SoulPilot driving widgets in place of the stock confidence ball."
+msgstr "用 SoulPilot 驾驶组件取代原厂置信度小球。"
 
 #: openpilot/starpilot/galaxy/setting_descriptions.py
-msgid "Uses a detected compatible pedal interceptor for StarPilot acceleration control."
-msgstr "使用检测到的兼容踏板拦截器进行 StarPilot 加速控制。"
+msgid "Uses a detected compatible pedal interceptor for SoulPilot acceleration control."
+msgstr "使用检测到的兼容踏板拦截器进行 SoulPilot 加速控制。"
 
 #: openpilot/starpilot/galaxy/setting_descriptions.py
 msgid "Uses a tracked lead vehicle as a condition for automatic mode switching."
@@ -17515,8 +17515,8 @@ msgid "Wiki"
 msgstr "Wiki"
 
 #: openpilot/starpilot/galaxy/web/js/spotify.js
-msgid "Will music cover up StarPilot’s alerts?"
-msgstr "音乐会盖过 StarPilot 的警报吗？"
+msgid "Will music cover up SoulPilot’s alerts?"
+msgstr "音乐会盖过 SoulPilot 的警报吗？"
 
 #: openpilot/starpilot/galaxy/web/js/starport.js
 msgid "Wired AA"
@@ -17559,8 +17559,8 @@ msgid "With cruise main on and cruise disengaged, slows and holds when you lift 
 msgstr "巡航主开关开启且巡航未启用时，在低挡或单踏板模式下松开加速踏板会减速并保持。"
 
 #: openpilot/starpilot/ui/feature_settings_owner.py
-msgid "With cruise main on and cruise disengaged, slows and holds when you lift off the accelerator in Low or single-pedal mode. Requires StarPilot speed control; applies after the next startup"
-msgstr "巡航主开关开启且巡航未启用时，在低挡或单踏板模式下松开加速踏板会减速并保持。需要 StarPilot 速度控制；下次启动后生效"
+msgid "With cruise main on and cruise disengaged, slows and holds when you lift off the accelerator in Low or single-pedal mode. Requires SoulPilot speed control; applies after the next startup"
+msgstr "巡航主开关开启且巡航未启用时，在低挡或单踏板模式下松开加速踏板会减速并保持。需要 SoulPilot 速度控制；下次启动后生效"
 
 #: openpilot/starpilot/ui/tesla_screen_feature.py
 msgid "With screen-tap steering enabled, pressing the brake disarms Always On Lateral."
@@ -23414,8 +23414,8 @@ msgid "{} AVH ON at the next startup? A bounded request runs once in Park with t
 msgstr "{}下次启动时 AVH 开启？将在驻车且发动机运转时执行一次受限请求。"
 
 #: openpilot/starpilot/ui/vehicle_bool.py
-msgid "{} Alpha Longitudinal after the next startup? StarPilot will request speed control instead of factory ACC."
-msgstr "{} Alpha 纵向控制？下次启动后生效。StarPilot 将请求速度控制，取代原厂 ACC。"
+msgid "{} Alpha Longitudinal after the next startup? SoulPilot will request speed control instead of factory ACC."
+msgstr "{} Alpha 纵向控制？下次启动后生效。SoulPilot 将请求速度控制，取代原厂 ACC。"
 
 #: openpilot/starpilot/galaxy/web/js/spotify.js
 msgid "{} Audio waits for {}."
@@ -23454,8 +23454,8 @@ msgid "{} Route downloads require a complete inventory."
 msgstr "{} 路线下载需要完整的文件清单。"
 
 #: openpilot/starpilot/ui/vehicle_bool.py
-msgid "{} StarPilot speed control after the next startup? Steering stays unchanged."
-msgstr "{} StarPilot 速度控制？下次启动后生效。转向保持不变。"
+msgid "{} SoulPilot speed control after the next startup? Steering stays unchanged."
+msgstr "{} SoulPilot 速度控制？下次启动后生效。转向保持不变。"
 
 #: openpilot/starpilot/ui/vehicle_bool.py
 msgid "{} Stop/Start OFF at the next startup? A bounded request runs once while stationary in Park or Neutral."

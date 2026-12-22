@@ -40,13 +40,13 @@ function control(row = numeric) {
 }
 
 for (const [label, choices, fresh, initial] of [
-  ['Selected Acceleration Profile', ['StarPilot Default', 'Normal', 'Comfort', 'Sport', 'Sport+'], 'StarPilot Default', 'StarPilot Default'],
-  ['Selected Deceleration Profile', ['StarPilot Default', 'Normal', 'Comfort', 'Sport'], 'Comfort', 'Comfort'],
+  ['Selected Acceleration Profile', ['SoulPilot Default', 'Normal', 'Comfort', 'Sport', 'Sport+'], 'SoulPilot Default', 'SoulPilot Default'],
+  ['Selected Deceleration Profile', ['SoulPilot Default', 'Normal', 'Comfort', 'Sport'], 'Comfort', 'Comfort'],
 ]) {
   for (const saved of new Set([fresh, ...choices])) {
     const row = { label, choices, value: saved, defaultValue: initial, displayScale: 'selected-profile', available: true, action: true }
     const { vm, commits } = control(row)
-    const expected = saved === 'StarPilot Default' ? 'Normal' : saved
+    const expected = saved === 'SoulPilot Default' ? 'Normal' : saved
     assert.equal(vm.control, 'select')
     assert.equal(vm.currentValue, expected)
     assert.deepEqual(vm.presentedRow.choices, choices.slice(1))
@@ -63,8 +63,8 @@ for (const [label, choices, fresh, initial] of [
   }
 }
 assert.ok(GalaxySettingRow.template.includes('choice in presentedRow.choices'))
-assert.deepEqual(control({ choices: ['StarPilot Default', 'Custom'], value: 'StarPilot Default' }).vm.presentedRow.choices,
-  ['StarPilot Default', 'Custom'], 'personality presets and unrelated selectors are unchanged')
+assert.deepEqual(control({ choices: ['SoulPilot Default', 'Custom'], value: 'SoulPilot Default' }).vm.presentedRow.choices,
+  ['SoulPilot Default', 'Custom'], 'personality presets and unrelated selectors are unchanged')
 
 // Drag previews remain local. Fine mode uses the held value and one fifth of normal travel.
 const fine = control()

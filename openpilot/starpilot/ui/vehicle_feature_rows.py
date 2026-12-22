@@ -15,7 +15,7 @@ def vehicle_rows(self, *, parked, configurable, system_long) -> list[FeatureRow]
     from opendbc.car.honda.cluster_profile import CLUSTER_KEY
     row = self._bool_row(CLUSTER_KEY, "Honda Instrument Cluster",
                          configurable and parked and self.authority("vehicle") and self.authority("parked_preferences"),
-                         "Show StarPilot’s lane lines and lead car on the instrument cluster. Applies after restarting.")
+                         "Show SoulPilot’s lane lines and lead car on the instrument cluster. Applies after restarting.")
     rows.append(replace(row, available=row.available and self._readable(CLUSTER_KEY), capability=cluster_capability))
   from openpilot.starpilot.longitudinal.drive_mode import capable as drive_mode_capable
   if drive_mode_capable(self.vehicle_params()):
@@ -38,7 +38,7 @@ def vehicle_rows(self, *, parked, configurable, system_long) -> list[FeatureRow]
   gap_capability = self._toyota_dash_gap_capability()
   if gap_capability is not None:
     row = self._bool_row("ToyotaDashDistanceSync", "Match Toyota Dash Distance", configurable and parked and self.authority("parked_preferences"),
-                         "Use the factory distance button to select your StarPilot driving personality. Applies after the next startup.")
+                         "Use the factory distance button to select your SoulPilot driving personality. Applies after the next startup.")
     rows.append(replace(row, available=row.available and self._readable("ToyotaDashDistanceSync"), capability=gap_capability))
   bsm_capability = self._enhanced_bsm_capability()
   if bsm_capability is not None:
@@ -56,8 +56,8 @@ def vehicle_rows(self, *, parked, configurable, system_long) -> list[FeatureRow]
   if mqb_cluster is not None:
     row = self._bool_row(MUTE_CLUSTER_TAKEOVER, "Mute Cluster Takeover Chime",
                          configurable and parked and self.authority("vehicle") and self.authority("parked_preferences"),
-                         "Hides StarPilot’s takeover message and chime in the instrument cluster. " +
-                         "StarPilot’s device alerts stay active. Applies after the next startup.")
+                         "Hides SoulPilot’s takeover message and chime in the instrument cluster. " +
+                         "SoulPilot’s device alerts stay active. Applies after the next startup.")
     rows.append(replace(row, available=row.available and self._readable(MUTE_CLUSTER_TAKEOVER), capability=mqb_cluster))
   jeep_capability = self._jeep_hold_capability()
   if jeep_capability is not None:
@@ -134,7 +134,7 @@ def vehicle_rows(self, *, parked, configurable, system_long) -> list[FeatureRow]
     detected = bool(pedal_capability[2] & GMFlags.PEDAL_LONG)
     active = detected and pedal_capability[5] and not (pedal_capability[3] or pedal_capability[4])
     value = "Automatic" if active else "Detected, inactive" if detected else "Not detected"
-    reason = ("StarPilot speed control is off in this configuration" if detected and not active else
+    reason = ("SoulPilot speed control is off in this configuration" if detected and not active else
               "Activates automatically with a supported connected interceptor")
     rows.append(FeatureRow("GMPedalLongitudinal", "Pedal Speed Control", value,
                            available=False, reason=reason,
@@ -142,28 +142,28 @@ def vehicle_rows(self, *, parked, configurable, system_long) -> list[FeatureRow]
   bolt_capability = self._bolt_disable_capability()
   if bolt_capability is not None:
     toyota_factory_acc = bolt_capability[1] == "toyota"
-    row = self._bool_row("DisableOpenpilotLongitudinal", "Use Factory ACC" if toyota_factory_acc else "Disable StarPilot Speed Control",
+    row = self._bool_row("DisableOpenpilotLongitudinal", "Use Factory ACC" if toyota_factory_acc else "Disable SoulPilot Speed Control",
                          parked and self.authority("parked_preferences"),
-                         "Turn this on to use your car's factory adaptive cruise instead of StarPilot's" if toyota_factory_acc else
-                         "StarPilot does not control speed in this mode. Steering remains available after the next startup", level=SettingLevel.ADVANCED)
+                         "Turn this on to use your car's factory adaptive cruise instead of SoulPilot's" if toyota_factory_acc else
+                         "SoulPilot does not control speed in this mode. Steering remains available after the next startup", level=SettingLevel.ADVANCED)
     if self._vw_alpha_off():
       row = replace(row, value="On", available=False,
                     reason="Speed control is off in driving settings. Enable Alpha Longitudinal there to restore it")
     if bolt_capability[-1] == (("noOutput", 0),):
-      row = replace(row, reason="Factory camera not detected. Turn this setting off and restart to restore StarPilot speed control.")
+      row = replace(row, reason="Factory camera not detected. Turn this setting off and restart to restore SoulPilot speed control.")
     rows.append(replace(row, available=row.available and self._readable("DisableOpenpilotLongitudinal"),
                         capability=bolt_capability))
   from openpilot.starpilot.car.hyundai.kona_radar_test import capability as kona_radar_capability
   kona_radar = kona_radar_capability(self)
   if kona_radar is not None:
     row = self._bool_row("KonaRadarTesting", "Radar Testing", parked and self.authority("parked_preferences"),
-                         "Logs radar and cruise traffic after restart. Keep the vehicle parked. StarPilot steering and speed control stay off.")
+                         "Logs radar and cruise traffic after restart. Keep the vehicle parked. SoulPilot steering and speed control stay off.")
     rows.append(replace(row, available=row.available and self._readable("KonaRadarTesting"), capability=kona_radar))
   from openpilot.starpilot.car.hyundai.wind_parked_test import capability as wind_test_capability
   wind_test = wind_test_capability(self)
   if wind_test is not None:
     row = self._bool_row("KonaRadarTesting", "Alpha Long Startup Test", parked and self.authority("parked_preferences"),
-                         "Runs once in Park before READY. StarPilot steering and speed control stay off for this startup.")
+                         "Runs once in Park before READY. SoulPilot steering and speed control stay off for this startup.")
     rows.append(replace(row, available=row.available and self._readable("KonaRadarTesting"),
                         vehicle_fingerprint=wind_test[0], capability=wind_test))
   avh_capability = self._subaru_avh_capability()
@@ -187,13 +187,13 @@ def vehicle_rows(self, *, parked, configurable, system_long) -> list[FeatureRow]
   sng_capability = self._gm_stop_capability("VoltSNG")
   if sng_capability is not None:
     row = self._bool_row("VoltSNG", "Volt Stop-and-Go Assistance", parked and self.authority("parked_preferences"),
-                         "Assists automatic resume from a cruise-controlled stop. Requires StarPilot speed control; applies after the next startup")
+                         "Assists automatic resume from a cruise-controlled stop. Requires SoulPilot speed control; applies after the next startup")
     rows.append(replace(row, available=row.available and self._readable("VoltSNG"), capability=sng_capability))
   one_pedal_capability = self._gm_stop_capability("VoltOnePedalMode")
   if one_pedal_capability is not None:
     row = self._bool_row("VoltOnePedalMode", "Volt One-Pedal Driving", parked and self.authority("parked_preferences"),
                          "With cruise main on and cruise disengaged, slows and holds when you lift off the accelerator in Low or single-pedal mode. " +
-                         "Requires StarPilot speed control; applies after the next startup")
+                         "Requires SoulPilot speed control; applies after the next startup")
     rows.append(replace(row, available=row.available and self._readable("VoltOnePedalMode"), capability=one_pedal_capability))
   gm_hold_capability = self._gm_stop_capability("GMAutoHold")
   if gm_hold_capability is not None:
@@ -201,7 +201,7 @@ def vehicle_rows(self, *, parked, configurable, system_long) -> list[FeatureRow]
     release = "gas" if gm_hold_capability[0] == CAR.BUICK_LACROSSE else "gas or regen paddle"
     row = self._bool_row("GMAutoHold", "Automatic Brake Hold", parked and self.authority("parked_preferences"),
                          f"Holds the brakes at a stop with cruise main on. Press the {release} to release. " +
-                         "Requires StarPilot speed control and applies after the next startup")
+                         "Requires SoulPilot speed control and applies after the next startup")
     rows.append(replace(row, available=row.available and self._readable("GMAutoHold"), capability=gm_hold_capability))
   pitch_capability = self._long_pitch_capability()
   if pitch_capability is not None:

@@ -84,7 +84,7 @@ const STATE_TEXT = {
   missing_package: "Install Spotify Soloist to finish setup.",
   missing_key: "Add your API key to finish setup.",
   no_output: "Choose where music plays.",
-  audio_unavailable: "This StarPilot build is missing Spotify’s audio component.",
+  audio_unavailable: "This SoulPilot build is missing Spotify’s audio component.",
   waiting_output: "Waiting for your speaker to connect.",
   starting: "Starting…",
   connecting: "Starting…",
@@ -590,9 +590,9 @@ export const SpotifyPage = {
             <span class="gx-row__desc">Takes over from the phone or speaker Spotify is playing on now. Music plays through {{ outputName }}. You might need to confirm the switch in the Spotify app.</span>
           </div>
           <button type="button" class="gx-btn gx-btn--tonal" @click="control('activate')">
-            <i class="bi bi-broadcast" aria-hidden="true"></i> Move Spotify to <span translate="no">{{ setup.preferences.deviceName || 'StarPilot' }}</span></button>
+            <i class="bi bi-broadcast" aria-hidden="true"></i> Move Spotify to <span translate="no">{{ setup.preferences.deviceName || 'SoulPilot' }}</span></button>
         </div>
-        <GalaxySettingRow :row="switchRow('Move to ' + (setup.preferences.deviceName || 'StarPilot') + ' While Driving', setup.preferences.pullOnroad, 'While driving, takes Spotify over from your phone or another speaker whenever it is playing somewhere else.')"
+        <GalaxySettingRow :row="switchRow('Move to ' + (setup.preferences.deviceName || 'SoulPilot') + ' While Driving', setup.preferences.pullOnroad, 'While driving, takes Spotify over from your phone or another speaker whenever it is playing somewhere else.')"
           :index="1" :busy="busy" :save-value="(index, value) => feed.post('./api/spotify/preferences', { pullOnroad: value === 'On' })" />
         <GalaxySettingRow :row="switchRow('Spotify', setup.enabled, 'Turn off to stop playing and free up the comma. Your setup stays saved.')"
           :index="0" :busy="busy" :save-value="(index, value) => setEnabled(value === 'On')" />
@@ -722,7 +722,7 @@ export const SpotifyPage = {
       <section class="gx-settings gx-starport-wiki-list" aria-label="Spotify help">
         <h4>Help</h4>
         <details class="gx-starport-wiki"><summary>Why do I download Soloist myself?</summary>
-          <p>Spotify asks that each person download Soloist from Spotify and use their own API key, so StarPilot can’t include it. Your comma checks that the file you upload is exactly what Spotify is offering before installing it.</p>
+          <p>Spotify asks that each person download Soloist from Spotify and use their own API key, so SoulPilot can’t include it. Your comma checks that the file you upload is exactly what Spotify is offering before installing it.</p>
         </details>
         <details class="gx-starport-wiki"><summary>Spotify doesn’t show my comma</summary>
           <ol>
@@ -731,7 +731,7 @@ export const SpotifyPage = {
             <li>For cellular or different networks after pairing, turn off <strong>Local device visibility</strong> in Spotify → Settings → Apps and devices. Both devices need internet access.</li>
             <li>On iPhone, allow Spotify’s <strong>Local Network</strong> permission in iPhone Settings. If your phone’s hotspot blocks initial pairing, pair once on another shared Wi‑Fi network.</li>
             <li>If it still does not appear, turn Spotify off and back on here. This reconnects using your saved account; you do not need to clear the account or cache.</li>
-            <li>In Spotify, tap the device icon and look for <strong><span translate="no">{{ setup?.preferences.deviceName || 'StarPilot' }}</span></strong>.</li>
+            <li>In Spotify, tap the device icon and look for <strong><span translate="no">{{ setup?.preferences.deviceName || 'SoulPilot' }}</span></strong>.</li>
           </ol>
         </details>
         <details class="gx-starport-wiki"><summary>Can I use the comma hotspot or wireless Android Auto?</summary>
@@ -740,11 +740,11 @@ export const SpotifyPage = {
         <details class="gx-starport-wiki"><summary>Does it use my data plan?</summary>
           <p>Yes, when your comma streams over cellular. Music usually uses about 40–150 MB an hour depending on quality. Songs you’ve played recently come from the cache instead.</p>
         </details>
-        <details class="gx-starport-wiki"><summary>Will music cover up StarPilot’s alerts?</summary>
+        <details class="gx-starport-wiki"><summary>Will music cover up SoulPilot’s alerts?</summary>
           <p>Alerts play from the comma’s speaker. With StarPort selected, turn on Comma alerts on car speakers to hear them over the music too. You can set their volume, lower the music during alerts, optionally mute the comma speaker while StarPort is connected, and play a test tone.</p>
         </details>
         <details class="gx-starport-wiki"><summary>Can I use it with Android Auto?</summary>
-          <p>Yes. Under <strong>Send audio to</strong>, choose <strong>Car speakers via StarPort (Android Auto)</strong>, and music plays through the car as Android Auto audio alongside the StarPilot screen. It needs Android Auto to be connected, so if it isn’t, music has nowhere to play.</p>
+          <p>Yes. Under <strong>Send audio to</strong>, choose <strong>Car speakers via StarPort (Android Auto)</strong>, and music plays through the car as Android Auto audio alongside the SoulPilot screen. It needs Android Auto to be connected, so if it isn’t, music has nowhere to play.</p>
         </details>
         <details class="gx-starport-wiki"><summary>More help from Spotify</summary>
           <p><a class="gx-link" :href="setup?.links.help || '#'" target="_blank" rel="noopener noreferrer">Spotify’s Soloist getting-started guide</a></p>
@@ -846,7 +846,7 @@ export const SpotifyPage = {
               </li>
             </ol>
             <div class="gx-stack gx-starport-sheet__footer">
-              <small class="gx-note gx-starport-trademark">Spotify is a trademark of Spotify AB. StarPilot is not affiliated with or endorsed by Spotify.</small>
+              <small class="gx-note gx-starport-trademark">Spotify is a trademark of Spotify AB. SoulPilot is not affiliated with or endorsed by Spotify.</small>
               <small class="gx-note">The uploaded file is deleted after install. Maximum size {{ Math.floor(setup.maxUploadBytes / 1048576) }} MB.</small>
             </div>
           </div>

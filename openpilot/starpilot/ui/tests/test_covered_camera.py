@@ -350,6 +350,6 @@ def test_compact_offroad_panel_only_draws_dim_static_icons(monkeypatch):
   assert bitmap.size == (58, 222)
   for y in (20, 92, 163):
     assert 140 < bitmap.crop((12, y, 46, y + 48)).getchannel('R').getextrema()[1] < 245
-  view._offroad_label.set_text.assert_called_once_with('StarPilot starting')
+  view._offroad_label.set_text.assert_called_once_with('SoulPilot starting')
   view._offroad_sublabel.set_text.assert_called_once_with('system booting')
   view._switch_stream_if_needed.assert_not_called()

@@ -37,7 +37,7 @@ export const ONROAD_LAYOUT_TEMPLATE = `
               <template v-if="state.moreOpen">
                 <div class="gx-layout__menu" role="menu" aria-label="More actions">
                   <button class="gx-layout__menu-item" type="button" role="menuitem" :disabled="!!state.drag || !!state.layerDrag" @click="closeFloating('moreOpen'); requestLeave('reload')"><svg class="gx-layout__action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 7v5h-5M20 12a8 8 0 1 0-2 5"/></svg>Reload saved</button>
-                  <button class="gx-layout__menu-item" type="button" role="menuitem" :disabled="!editAvailable || !stockChanged || !!state.drag || !!state.layerDrag" @click="closeFloating('moreOpen'); resetToStock()"><svg class="gx-layout__action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 11 9-8 9 8M5 10v11h14V10M9 21v-7h6v7"/></svg>Reset to stock StarPilot</button>
+                  <button class="gx-layout__menu-item" type="button" role="menuitem" :disabled="!editAvailable || !stockChanged || !!state.drag || !!state.layerDrag" @click="closeFloating('moreOpen'); resetToStock()"><svg class="gx-layout__action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 11 9-8 9 8M5 10v11h14V10M9 21v-7h6v7"/></svg>Reset to stock SoulPilot</button>
                   <button class="gx-layout__menu-item" type="button" role="menuitem" :disabled="!state.draft || !!state.drag || !!state.layerDrag" @click="closeFloating('moreOpen'); exportLayoutFile()"><svg class="gx-layout__action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 21h16"/></svg>Export layout</button>
                   <button class="gx-layout__menu-item" type="button" role="menuitem" :disabled="!editAvailable || !!state.drag || !!state.layerDrag" @click="closeFloating('moreOpen'); $refs.layoutFile.click()"><svg class="gx-layout__action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3m-5 5 5-5 5 5M4 21h16"/></svg>Import layout</button>
                 </div>
@@ -147,8 +147,8 @@ export const ONROAD_LAYOUT_TEMPLATE = `
                 <g v-if="!projection && state.showFavoriteZones && state.showEditingAids" aria-hidden="true" pointer-events="none">
                   <g v-if="state.profile === 'large'">
                     <g v-for="zone in quickSelectShelves" :key="zone.id">
-                      <rect :x="zone.x" :y="zone.y" :width="zone.width" :height="zone.height" rx="28" fill="#b799ff0a" :stroke="zone.conflicts.length ? '#e2b886' : '#b799ff88'" stroke-width="2" stroke-dasharray="8 6" />
-                      <text :x="zone.x + 16" :y="zone.y + 28" font-size="20" :fill="zone.conflicts.length ? '#e2b886' : '#d8c8ff'">{{ zone.label }}{{ zone.conflicts.length ? ' — speed widget overlap' : '' }}</text>
+                      <rect :x="zone.x" :y="zone.y" :width="zone.width" :height="zone.height" rx="28" fill="#f0a8aa0a" :stroke="zone.conflicts.length ? '#e2b886' : '#f0a8aa88'" stroke-width="2" stroke-dasharray="8 6" />
+                      <text :x="zone.x + 16" :y="zone.y + 28" font-size="20" :fill="zone.conflicts.length ? '#e2b886' : '#f0d0d0'">{{ zone.label }}{{ zone.conflicts.length ? ' — speed widget overlap' : '' }}</text>
                     </g>
                     <g v-for="zone in favoriteZones" :key="zone.id">
                       <defs><mask :id="'favorite-area-' + zone.id" maskUnits="userSpaceOnUse">
@@ -158,14 +158,14 @@ export const ONROAD_LAYOUT_TEMPLATE = `
                         </template>
                       </mask></defs>
                       <g :mask="'url(#favorite-area-' + zone.id + ')'">
-                        <rect :x="zone.x" :y="zone.y" :width="zone.width" :height="zone.height" fill="#b799ff16" stroke="#b799ff88" :stroke-width="state.profile === 'large' ? 3 : 1" stroke-dasharray="5 5" />
-                        <text :x="zone.x + zone.width / 2" :y="zone.y + zone.height - 8" text-anchor="middle" :font-size="state.profile === 'large' ? 20 : 10" fill="#d8c8ff">{{ zone.label }}</text>
+                        <rect :x="zone.x" :y="zone.y" :width="zone.width" :height="zone.height" fill="#f0a8aa16" stroke="#f0a8aa88" :stroke-width="state.profile === 'large' ? 3 : 1" stroke-dasharray="5 5" />
+                        <text :x="zone.x + zone.width / 2" :y="zone.y + zone.height - 8" text-anchor="middle" :font-size="state.profile === 'large' ? 20 : 10" fill="#f0d0d0">{{ zone.label }}</text>
                       </g>
                     </g>
                   </g>
                   <g v-else v-for="zone in profile.inputZones || []" :key="zone.id">
-                    <rect :x="zone.x" :y="zone.y" :width="zone.width" :height="zone.height" fill="#b799ff16" stroke="#b799ff88" :stroke-width="state.profile === 'large' ? 3 : 1" stroke-dasharray="5 5" />
-                    <text :x="zone.x + zone.width / 2" :y="zone.y + zone.height - 8" text-anchor="middle" :font-size="state.profile === 'large' ? 20 : 10" fill="#d8c8ff">{{ zone.label }}</text>
+                    <rect :x="zone.x" :y="zone.y" :width="zone.width" :height="zone.height" fill="#f0a8aa16" stroke="#f0a8aa88" :stroke-width="state.profile === 'large' ? 3 : 1" stroke-dasharray="5 5" />
+                    <text :x="zone.x + zone.width / 2" :y="zone.y + zone.height - 8" text-anchor="middle" :font-size="state.profile === 'large' ? 20 : 10" fill="#f0d0d0">{{ zone.label }}</text>
                   </g>
                 </g>
                 <g v-if="!projection && leadRows.length && !artLoading" class="gx-layout__widget" role="button" tabindex="0" style="cursor: pointer"
@@ -177,11 +177,11 @@ export const ONROAD_LAYOUT_TEMPLATE = `
                   <rect x="-25" y="4" width="50" height="4" rx="2" :fill="leadColor"
                     :opacity="displayValue('HideLeadMarker') === 'On' ? 1 : .45" />
                   <text v-if="leadPreviewLabel" y="20" text-anchor="middle" font-size="12" font-weight="600" fill="white"
-                    stroke="#101014" stroke-width="2" paint-order="stroke">{{ leadPreviewLabel }}</text>
-                  <rect class="gx-layout__selection" x="-29" y="-29" width="58" height="50" rx="4" fill="none" stroke="#b799ff" stroke-dasharray="3 2" />
+                    stroke="#141012" stroke-width="2" paint-order="stroke">{{ leadPreviewLabel }}</text>
+                  <rect class="gx-layout__selection" x="-29" y="-29" width="58" height="50" rx="4" fill="none" stroke="#f0a8aa" stroke-dasharray="3 2" />
                 </g>
                 <text v-if="artLoading" :x="profile.width / 2" :y="profile.height / 2" text-anchor="middle" dominant-baseline="middle"
-                  :font-size="state.profile === 'compact' ? 16 : 40" font-weight="600" fill="#d8c8ff" role="status">Loading Widgets</text>
+                  :font-size="state.profile === 'compact' ? 16 : 40" font-weight="600" fill="#f0d0d0" role="status">Loading Widgets</text>
                 <g v-for="widget in artLoading ? [] : renderWidgets" :key="widget.id" class="gx-layout__widget" :class="{'is-selected': state.drag?.id === widget.id, 'is-armed': state.touchArmed === widget.id, 'is-editing': state.showEditingAids && state.inspectorPanel === 'edit' && state.selected === widget.id}"
                   :transform="'translate(' + previewX(widget.id) + ' ' + layout[widget.id].y + ')'" tabindex="0" role="button"
                   :aria-label="widget.label + ', x ' + previewX(widget.id) + ', y ' + layout[widget.id].y +
@@ -192,26 +192,22 @@ export const ONROAD_LAYOUT_TEMPLATE = `
                   <template v-if="widget.hitBands"><rect v-for="band in widget.hitBands" :key="band.x" class="gx-layout__hit" v-bind="band" fill="transparent" /></template>
                   <rect v-else class="gx-layout__hit" :y="-(widget.visualInsetTop || 0)" :width="widget.width" :height="widget.height + (widget.visualInsetTop || 0) + (widget.visualInsetBottom || 0)" fill="transparent" />
                   <LayoutWidgetPreview :widget="widget" pointer-events="none" :palette="widgetColors(widget.id)" :profile="state.profile" :scene="state.scene" :clock24-hour="!!state.draft.clock24Hour" :native="profile.runtimePreviewWidgets?.includes(widget.id)" :art="layers.art" :transform="railTransform(widget.id)" />
-                  <rect class="gx-layout__selection" v-bind="widget.outline" fill="none" stroke="#b799ff" :stroke-width="state.profile === 'large' ? 5 : 1.5" stroke-dasharray="6 4" />
+                  <rect class="gx-layout__selection" v-bind="widget.outline" fill="none" stroke="#f0a8aa" :stroke-width="state.profile === 'large' ? 5 : 1.5" stroke-dasharray="6 4" />
                   <g v-if="widget.box && state.selected === widget.id && editable" class="gx-layout__resize" role="button" :aria-label="'Resize ' + widget.label"
                     :transform="'translate(' + widget.width + ' ' + widget.height + ')'" @pointerdown="startResize(widget.id, $event)">
-                    <circle r="34" fill="transparent" /><circle r="16" fill="#b799ff" stroke="#16121f" stroke-width="4" />
-                    <path d="M-6 6 L6 -6 M0 6 L6 0" stroke="#16121f" stroke-width="3" stroke-linecap="round" />
+                    <circle r="34" fill="transparent" /><circle r="16" fill="#f0a8aa" stroke="#1c1113" stroke-width="4" />
+                    <path d="M-6 6 L6 -6 M0 6 L6 0" stroke="#1c1113" stroke-width="3" stroke-linecap="round" />
                   </g>
                 </g>
-                <g v-if="projection && !nativeBackdropReady" data-preview-source="fixed-wordmark" role="img" aria-label="StarPilot, fixed logo" pointer-events="none"
-                  :transform="'translate(' + (profile.width - projectionWordmark.right) + ' ' + (profile.height - projectionWordmark.bottom) + ') scale(' + projectionWordmark.scale + ')'">
-                  <svg v-for="(glyph, index) in projectionWordmark.glyphs" :key="index" :x="glyph.offsetX" :y="glyph.offsetY"
-                    :width="glyph.width" :height="glyph.height" :viewBox="[glyph.x, glyph.y, glyph.width, glyph.height].join(' ')" aria-hidden="true">
-                    <image href="./assets/starpilot-wordmark.png" width="1024" height="512" />
-                  </svg>
-                </g>
+                <image v-if="projection && !nativeBackdropReady" data-preview-source="fixed-wordmark" role="img" aria-label="SoulPilot, fixed logo" pointer-events="none"
+                  href="./assets/soulpilot-wordmark.png" :x="profile.width - projectionWordmark.right" :y="profile.height - projectionWordmark.bottom"
+                  :width="projectionWordmark.width" :height="projectionWordmark.height" />
                 <g v-if="state.showEditingAids && state.snapGuides.length" class="gx-layout__guides" aria-hidden="true" pointer-events="none">
                   <line v-for="guide in state.snapGuides" :key="guide.axis + guide.value" :class="'gx-layout__guide gx-layout__guide--' + guide.kind"
                     :x1="guide.axis === 'x' ? guide.value + previewShift(state.drag?.id) : 0" :x2="guide.axis === 'x' ? guide.value + previewShift(state.drag?.id) : profile.width"
                     :y1="guide.axis === 'y' ? guide.value : 0" :y2="guide.axis === 'y' ? guide.value : profile.height" vector-effect="non-scaling-stroke" />
                 </g>
-                <rect v-if="state.showEditingAids && selectionBox && !artLoading" class="gx-layout__outline" :x="selectionBox.x" :y="selectionBox.y" :width="selectionBox.width" :height="selectionBox.height" rx="4" fill="none" stroke="#d4baff" stroke-width="2" vector-effect="non-scaling-stroke" />
+                <rect v-if="state.showEditingAids && selectionBox && !artLoading" class="gx-layout__outline" :x="selectionBox.x" :y="selectionBox.y" :width="selectionBox.width" :height="selectionBox.height" rx="4" fill="none" stroke="#f6cfd0" stroke-width="2" vector-effect="non-scaling-stroke" />
                 </g>
               </svg>
               </div>
@@ -380,7 +376,7 @@ export const ONROAD_LAYOUT_TEMPLATE = `
                 <div v-if="!projection && selectedWidget.kind === 'model_confidence' && displayRow('StockConfidenceBallWidget')" class="gx-layout__favorite-display">
                   <span>Style</span>
                   <div class="gx-segment" role="group" aria-label="Model confidence style">
-                    <button v-for="choice in [['On', 'StarPilot widgets'], ['Off', 'Stock confidence ball']]" :key="choice[0]" class="gx-btn" type="button"
+                    <button v-for="choice in [['On', 'SoulPilot widgets'], ['Off', 'Stock confidence ball']]" :key="choice[0]" class="gx-btn" type="button"
                       :class="displayValue('StockConfidenceBallWidget') === choice[0] ? 'gx-btn--primary' : 'gx-btn--tonal'"
                       :aria-pressed="displayValue('StockConfidenceBallWidget') === choice[0]"
                       :disabled="!editAvailable || !!state.drag || !!state.layerDrag || !displayAvailable(displayRow('StockConfidenceBallWidget'))"

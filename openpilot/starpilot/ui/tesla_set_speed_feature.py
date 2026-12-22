@@ -19,7 +19,7 @@ CABLE_LINKS = (('Buy the cable', 'https://xnor.shop/products/model-3-y-hw3-hw4-v
 CABLE_HELP = ('Adds the right scroll wheel, right stalk and three-finger screen tap as controls, and lets the comma set the ' +
               "speed on the Tesla's dashboard. Model 3 and Model Y, HW3 or HW4. Checked when the car starts.")
 SYNC_LABEL = 'Comma can set speed on Tesla dashboard'
-SYNC_HELP = ("StarPilot keeps its own set speed and scrolls the Tesla's set speed to match, so the dashboard shows the same " +
+SYNC_HELP = ("SoulPilot keeps its own set speed and scrolls the Tesla's set speed to match, so the dashboard shows the same " +
              "speed. The Tesla's can lag a second or two behind. The comma and the Tesla must use the same units. Experimental.")
 
 

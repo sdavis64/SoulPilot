@@ -34,5 +34,6 @@ export const GalaxyPage = {
         </div>
       </li>
     </ol>
+    <p class="gx-note gx-galaxy-credit">SoulPilot’s Galaxy is a modified version of <a class="gx-link" href="https://github.com/StarPilotHQ/StarPilot" target="_blank" rel="noopener noreferrer">Galaxy from StarPilot</a>. SoulPilot is an independent fork and isn’t affiliated with or endorsed by the StarPilot team.</p>
   </div>`,
 }

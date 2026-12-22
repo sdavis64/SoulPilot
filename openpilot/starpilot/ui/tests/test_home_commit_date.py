@@ -25,7 +25,7 @@ class TestHomeCommitDate(unittest.TestCase):
 
   def test_installed_date_keeps_existing_labels_and_icons(self):
     drawn = self.render(self.state)
-    self.assertIn("StarPilot", drawn)
+    self.view._icon.assert_any_call("images/soulpilot_wordmark.png", 376, 64, 6, 14)
     self.assertIn("6.7.7  Dom", drawn)
     self.assertIn(self.state.model_label, drawn)
     date = drawn["Sep 15"]
@@ -52,7 +52,7 @@ class TestHomeCommitDate(unittest.TestCase):
     self.view.fonts.profile = Profile.LARGE
     self.view._label = Mock()
     with patch.multiple("openpilot.starpilot.ui.nightfall", rl=Mock(), _rect=Mock(return_value=SimpleNamespace(y=300, height=150)),
-                        _panel=Mock(), _eclipse=Mock(),
+                        _panel=Mock(), _glow=Mock(), _asset=Mock(),
                         _action=Mock(), _journal_card=Mock(), _status_strip=Mock()):
       for branch in ("StarPilot", "stable", "Dom", "StarPilot-dev", ""):
         with self.subTest(branch=branch):
@@ -71,7 +71,7 @@ class TestHomeCommitDate(unittest.TestCase):
   def test_missing_date_preserves_full_version_row(self):
     state = replace(self.state, commit_date="", branch="a" * 28)
     drawn = self.render(state)
-    self.assertEqual(set(drawn), {"StarPilot", f"{state.version}  {state.branch}", state.model_label})
+    self.assertEqual(set(drawn), {f"{state.version}  {state.branch}", state.model_label})
     self.assertEqual(drawn[f"{state.version}  {state.branch}"][3:5], (6, 98))
 
   def test_long_branch_cannot_truncate_or_overlap_date(self):

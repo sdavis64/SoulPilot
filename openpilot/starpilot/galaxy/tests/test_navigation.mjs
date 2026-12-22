@@ -264,7 +264,7 @@ console.log("Local HTTP search UUID fallback passed")
   let off = true
   const answers = { share: (body) => body.text.includes("!3d") ? response({ ...snapshot("s"), enabled: true, destination: place, shared: place }) :
       body.text === "Atlantis" ? response({ error: "No map location found for Atlantis" }, 400) :
-      response({ error: "Open StarPilot to search for Starbucks", query: "Starbucks" }, 400),
+      response({ error: "Open SoulPilot to search for Starbucks", query: "Starbucks" }, 400),
     configure: () => { off = false; return response({ ...snapshot("c"), enabled: true }) } }
   const client = new NavigationClient({ publish: (state) => states.push(state), later: () => 0, cancelTimer: () => {},
     fetcher: async (url, options) => {

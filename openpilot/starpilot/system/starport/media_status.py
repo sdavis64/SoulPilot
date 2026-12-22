@@ -34,7 +34,7 @@ def status_message(track: dict | None, now_ms: float | None = None) -> bytes:
     return field(1, STATE_STOPPED) + field(2, '') + field(3, 0) + field(4, 0) + field(5, 0) + field(6, 0)
   from openpilot.starpilot.soloist.now_playing import elapsed_ms
   state = STATE_PLAYING if track['status'] == 'playing' else STATE_PAUSED
-  return (field(1, state) + field(2, SOURCE_NAMES.get(track.get('source'), 'StarPilot')) +
+  return (field(1, state) + field(2, SOURCE_NAMES.get(track.get('source'), 'SoulPilot')) +
           field(3, elapsed_ms(track, now_ms) // 1000) + field(4, 0) + field(5, 0) + field(6, 0))
 
 

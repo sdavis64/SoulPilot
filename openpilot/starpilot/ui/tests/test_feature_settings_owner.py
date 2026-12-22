@@ -497,7 +497,7 @@ class FeatureSettingsOwnerTests(FeatureSettingsOwnerFixture):
   def test_readable_presets_keep_saved_tokens_and_numeric_help(self):
     preset = self._row("aggressive/acceleration", "profile:aggressive:acceleration")
     self.assertEqual(preset.value, "Use global preset")
-    self.assertEqual(preset.choices, ("Use global preset", "StarPilot Default", "Normal", "Comfort", "Sport", "Sport+"))
+    self.assertEqual(preset.choices, ("Use global preset", "SoulPilot Default", "Normal", "Comfort", "Sport", "Sport+"))
     self.assertTrue(self.owner.apply(FeatureSettingsRequest(preset.key, preset.source, "Sport+",
                                                           vehicle_fingerprint=preset.vehicle_fingerprint)))
     document = required_document(Path(self.params.get_param_path("LongitudinalPersonalityProfiles")).read_bytes())
@@ -880,7 +880,7 @@ class FeatureSettingsOwnerTests(FeatureSettingsOwnerFixture):
 
   def test_global_braking_saved_choice_is_parked_source_bound_and_preserved_by_profile_edit(self):
     row = self._row("profiles", "profile:global_braking")
-    self.assertEqual((row.value, row.choices), ("Comfort", ("StarPilot Default", "Normal", "Comfort", "Sport")))
+    self.assertEqual((row.value, row.choices), ("Comfort", ("SoulPilot Default", "Normal", "Comfort", "Sport")))
     self.assertFalse(self.params.get_bool("CustomPersonalities"))
     change = required_change(row)
     assert change is not None

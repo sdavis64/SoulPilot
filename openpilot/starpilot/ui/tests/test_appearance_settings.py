@@ -69,7 +69,7 @@ class AppearanceSettingsTests(unittest.TestCase):
     self.assertEqual(self.row("BlindSpotMetrics").value, "On")
     self.assertEqual((self.row("StockConfidenceBallWidget", Profile.COMPACT).label,
                       self.row("StockConfidenceBallWidget", Profile.COMPACT).value),
-                     ("Use StarPilot Widgets", "On"))
+                     ("Use SoulPilot Widgets", "On"))
     self.assertEqual(self.row("HideLeadMarker", Profile.COMPACT).value, "Off")
     self.assertEqual(self.row("CameraView", Profile.COMPACT).value, "Standard")
     self.assertEqual(self.row("DriverCamera", Profile.COMPACT).value, "Off")

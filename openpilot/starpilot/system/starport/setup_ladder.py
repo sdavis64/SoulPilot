@@ -33,7 +33,7 @@ LABELS = {
   "experiments": "Adapter handshake variations",
 }
 DESCRIPTIONS = {
-  "standard": "Answers the way StarPilot normally does.",
+  "standard": "Answers the way SoulPilot normally does.",
   "other_reply": "Answers with the other version reply some receivers expect.",
   "modern_dual": "Answers like a current Android phone and offers both 2.4 and 5 GHz Wi-Fi.",
   "modern_24ghz": "Answers like a current Android phone and asks for 2.4 GHz Wi-Fi only.",

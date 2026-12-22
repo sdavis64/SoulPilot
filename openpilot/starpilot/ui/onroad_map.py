@@ -96,9 +96,10 @@ ROAD_STYLES: dict[int, RoadStyle] = {
 }
 CASING = (0, 0, 0, 200)
 CASING_EXTRA = 2.6
-ROUTE_GLOW = (150, 110, 255, 90)
-ROUTE_CORE = (178, 150, 255, 255)
-ROUTE_DONE = (118, 104, 150, 200)
+# The route is blue: on most maps a red line means traffic or a closed road
+ROUTE_GLOW = (60, 140, 255, 90)
+ROUTE_CORE = (92, 168, 255, 255)
+ROUTE_DONE = (96, 112, 140, 200)
 GLASS = (8, 12, 20, 132)
 SOURCE_LABELS = {"comma": "Comma GPS", "car": "Car GPS", "phone": "Phone GPS"}
 REFERENCE_M_PER_PX = 1.4
@@ -819,13 +820,13 @@ class MapOverlay:
     return 0.5 if self.north_up else CAR_ANCHOR
 
   def _puck(self, x: float, y: float) -> None:
-    rl.draw_circle_v(rl.Vector2(x, y), 26, premultiplied((150, 110, 255, 70)))
+    rl.draw_circle_v(rl.Vector2(x, y), 26, premultiplied((60, 140, 255, 70)))
     turn = math.radians(self._bearing - self._rotation)
     cos, sin = math.cos(turn), math.sin(turn)
     points = [(px * cos - py * sin, px * sin + py * cos) for px, py in ((0, -19), (-14, 15), (0, 7), (14, 15))]
     outline = [rl.Vector2(x + px * 1.25, y + py * 1.25) for px, py in points]
     body = [rl.Vector2(x + px, y + py) for px, py in points]
-    for shape, color in ((outline, premultiplied((96, 70, 210))), (body, premultiplied((255, 255, 255)))):
+    for shape, color in ((outline, premultiplied((24, 84, 190))), (body, premultiplied((255, 255, 255)))):
       rl.draw_triangle(shape[0], shape[1], shape[2], color)
       rl.draw_triangle(shape[0], shape[2], shape[3], color)
 
@@ -1038,8 +1039,8 @@ class MapOverlay:
     pad = size * 0.55
     pill = rl.Rectangle(rect.x + (rect.width - text_width) / 2 - pad, rect.y + rect.height * self._anchor + 38,
                         text_width + pad * 2, size * 1.55)
-    rl.draw_rectangle_rounded(pill, 0.5, 8, rl.Color(15, 13, 23, 255))
-    rl.draw_rectangle_rounded_lines_ex(pill, 0.5, 8, 1.5, rl.Color(150, 140, 200, 255))
+    rl.draw_rectangle_rounded(pill, 0.5, 8, rl.Color(19, 13, 15, 255))
+    rl.draw_rectangle_rounded_lines_ex(pill, 0.5, 8, 1.5, rl.Color(150, 118, 122, 255))
     fonts.draw(text, FontRole.MEDIUM, size, pill.x + pad, pill.y + size * 0.27, rl.Color(240, 242, 250, 255))
 
   def _draw_attribution(self, rect: rl.Rectangle) -> None:
@@ -1078,8 +1079,8 @@ class MapOverlay:
     chip = rl.Rectangle(rect.x + rect.width - inset - 13 - 8 * scale - width, rect.y + inset - height / 2, width, height)
     if chip.x < rect.x + 4:
       return
-    rl.draw_rectangle_rounded(chip, 1.0, 10, rl.Color(15, 13, 23, 255))
-    rl.draw_rectangle_rounded_lines_ex(chip, 1.0, 10, 1.5, rl.Color(150, 140, 200, 255))
+    rl.draw_rectangle_rounded(chip, 1.0, 10, rl.Color(19, 13, 15, 255))
+    rl.draw_rectangle_rounded_lines_ex(chip, 1.0, 10, 1.5, rl.Color(150, 118, 122, 255))
     self.fonts.draw(label, FontRole.SEMI_BOLD, size, chip.x + pad_x, chip.y + (height - measured.height) / 2, rl.Color(240, 242, 250, 255))
 
   def _draw_starting_navigation(self, rect: rl.Rectangle) -> None:
@@ -1102,7 +1103,7 @@ class MapOverlay:
                          for text, role, size in rows))
     height = (len(rows) * 32 + 22) * scale
     card = rl.Rectangle(rect.x + inset, rect.y + rect.height - inset - height, width, height)
-    rl.draw_rectangle_rounded(card, .2, 8, rl.Color(15, 13, 23, 255))
+    rl.draw_rectangle_rounded(card, .2, 8, rl.Color(19, 13, 15, 255))
     y = card.y + 10 * scale
     for text, role, size in rows:
       measured = self.fonts.measure(text, role, size * scale)
@@ -1129,7 +1130,7 @@ class MapOverlay:
                          for text, role, size in rows))
     height = (len(rows) * 30 + 30) * scale
     card = rl.Rectangle(rect.x + inset, rect.y + rect.height - inset - height, width, height)
-    rl.draw_rectangle_rounded(card, .2, 8, rl.Color(15, 13, 23, 235))
+    rl.draw_rectangle_rounded(card, .2, 8, rl.Color(19, 13, 15, 235))
     y = card.y + 10 * scale
     for text, role, size in rows:
       measured = self.fonts.measure(text, role, size * scale)
@@ -1137,9 +1138,9 @@ class MapOverlay:
                       rl.Color(225, 228, 238, 255))
       y += 30 * scale
     track = rl.Rectangle(card.x + padding, y + 2 * scale, card.width - 2 * padding, 6 * scale)
-    rl.draw_rectangle_rounded(track, 1, 8, rl.Color(66, 58, 82, 255))
+    rl.draw_rectangle_rounded(track, 1, 8, rl.Color(74, 58, 61, 255))
     fill = rl.Rectangle(track.x, track.y, max(track.height, track.width * acquisition_progress(data.satellites)), track.height)
-    rl.draw_rectangle_rounded(fill, 1, 8, rl.Color(199, 174, 247, 255))
+    rl.draw_rectangle_rounded(fill, 1, 8, rl.Color(240, 208, 208, 255))
 
   def close(self) -> None:
     self.reader.close()

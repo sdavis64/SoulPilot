@@ -28,7 +28,7 @@
   align-items: center;
   justify-content: center;
   background: var(--surface-container-high);
-  color: var(--primary);
+  color: var(--primary-ink);
   font-size: 1.15rem;
 }
 .gx-log-help__tab--active .gx-log-help__tab-icon { background: var(--primary); color: var(--on-primary); }
@@ -48,7 +48,7 @@
   border: 1px solid var(--glass-border);
   background: var(--surface-container);
 }
-.gx-log-help__callout > i { color: var(--primary); font-size: 1.1rem; margin-top: 2px; }
+.gx-log-help__callout > i { color: var(--primary-ink); font-size: 1.1rem; margin-top: 2px; }
 .gx-log-help__callout p { margin: 0; line-height: 1.5; overflow-wrap: anywhere; }
 .gx-log-help__group { display: grid; gap: var(--sp-2); min-width: 0; }
 .gx-log-help__group .gx-field { width: 100%; box-sizing: border-box; }
@@ -87,7 +87,7 @@
 .gx-log-help__sessions-body { padding-top: var(--sp-3); }
 .gx-log-help__discord { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-4); flex-wrap: wrap; }
 .gx-log-help__discord-copy { display: flex; align-items: flex-start; gap: var(--sp-3); flex: 1 1 16rem; min-width: 0; }
-.gx-log-help__discord-copy > i { color: var(--primary); font-size: 1.35rem; flex: none; margin-top: 2px; }
+.gx-log-help__discord-copy > i { color: var(--primary-ink); font-size: 1.35rem; flex: none; margin-top: 2px; }
 .gx-log-help__discord-copy h3 { margin: 0 0 4px; font-size: var(--fs-base); }
 .gx-log-help__discord-copy p { margin: 0; overflow-wrap: anywhere; }
 @media (max-width: 560px) {

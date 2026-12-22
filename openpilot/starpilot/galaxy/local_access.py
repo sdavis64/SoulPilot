@@ -300,7 +300,7 @@ def _service_capture(run, unit, pattern, label):
 
 
 def connection_capture(addresses, *, configuration_allowed=None, run=subprocess.run, hotspot=_hotspot_state, netwatch=_netwatch_state):
-  lines = ['StarPilot connection capture', 'Capture schema: 3',
+  lines = ['SoulPilot connection capture', 'Capture schema: 3',
            f'Captured at (UTC): {datetime.now(UTC).isoformat(timespec="seconds")}',
            'Galaxy endpoint: HTTP port 8082', 'Bonjour service: _sp-galaxy._tcp.local.']
   try:

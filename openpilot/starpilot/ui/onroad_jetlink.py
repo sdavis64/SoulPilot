@@ -16,10 +16,10 @@ from openpilot.starpilot.ui.presentation import FontRole
 
 GREEN = rl.Color(70, 200, 110, 255)
 ORANGE = rl.Color(255, 150, 60, 255)
-ACCENT = rl.Color(199, 174, 247, 255)
-GRAY = rl.Color(140, 136, 152, 255)
+ACCENT = rl.Color(240, 208, 208, 255)
+GRAY = rl.Color(148, 136, 138, 255)
 TEXT = rl.Color(245, 242, 252, 255)
-MUTED = rl.Color(214, 210, 224, 255)
+MUTED = rl.Color(224, 212, 213, 255)
 BIG, SMALL = 'Big model', 'Small model'
 # 20 Hz frames: a host this close to 50 ms is about to fall behind
 SLOW_MS = 40.
@@ -175,7 +175,7 @@ class JetlinkStatusWidget:
     small, big = (self.small, self.big) if (self.small or self.big) else self.models()
     card = big_model_card(self.status, self.gpu, self.chestnut, small=small, big=big)
     rect = rl.Rectangle(placed['x'], placed['y'], *JETLINK_SIZE)
-    rl.draw_rectangle_rounded(rect, 1.0, 16, rl.Color(15, 13, 23, round(235 * placed.get('opacity', 85) / 100)))
+    rl.draw_rectangle_rounded(rect, 1.0, 16, rl.Color(19, 13, 15, round(235 * placed.get('opacity', 85) / 100)))
     rl.draw_circle_v(rl.Vector2(rect.x + 40, rect.y + 30), 7.5, card.dot)
     right = rect.x + rect.width - 32
     if card.latency_ms is not None:

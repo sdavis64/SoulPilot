@@ -107,7 +107,7 @@ prepare_manager_start(p, Path(sys.argv[1]), dry_run=True)
                                    vehicle_fingerprint=lambda cp=cp: cp.carFingerprint, vehicle_params=lambda cp=cp: cp)
       view = owner.snapshot('vehicle', parked=False, system_long=True, lateral_context=True, metric=False)
       row = next(row for row in view.rows if row.key == 'DisableOpenpilotLongitudinal')
-      self.assertEqual(row.label, 'Disable StarPilot Speed Control')
+      self.assertEqual(row.label, 'Disable SoulPilot Speed Control')
       self.assertFalse(row.available)
       capability = owner._bolt_disable_capability()
       request = FeatureSettingsRequest('DisableOpenpilotLongitudinal', None, 'On', confirmation=True,

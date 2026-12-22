@@ -22,7 +22,7 @@ LABELS = {
   "HidePersonalityAlerts": "Hide Personality Alerts",
   "ShowBrakeStatus": "Wheel brake and acceleration colors",
   "DriverCamera": "Driver Camera on Reverse",
-  "StockConfidenceBallWidget": "Use StarPilot Widgets",
+  "StockConfidenceBallWidget": "Use SoulPilot Widgets",
   "HideLeadMarker": "Lead Indicator",
   "LeadInfo": "Lead Info",
   "SignalMetrics": "C4 turn signal animation",

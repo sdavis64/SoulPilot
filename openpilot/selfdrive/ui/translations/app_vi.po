@@ -1548,8 +1548,8 @@ msgid "A combined log archive is unavailable. Download individual log files abov
 msgstr "Không có kho lưu trữ nhật ký tổng hợp. Tải từng tệp nhật ký ở trên."
 
 #: openpilot/starpilot/ui/vehicle_bool.py
-msgid "A compatible connected interceptor must be detected before StarPilot can control it."
-msgstr "Phải phát hiện bộ can thiệp tương thích đã kết nối trước khi StarPilot có thể điều khiển nó."
+msgid "A compatible connected interceptor must be detected before SoulPilot can control it."
+msgstr "Phải phát hiện bộ can thiệp tương thích đã kết nối trước khi SoulPilot có thể điều khiển nó."
 
 #: openpilot/starpilot/galaxy/web/js/models.js
 msgid "A different verified model is chosen each start."
@@ -1857,8 +1857,8 @@ msgid "Adjusts cruise speed for curves ahead using available learned cornering p
 msgstr "Điều chỉnh tốc độ hành trình cho đường cong phía trước bằng tùy chọn vào cua đã học khả dụng."
 
 #: openpilot/starpilot/ui/feature_settings_owner.py
-msgid "Adjusts speed for curves while StarPilot controls acceleration and braking"
-msgstr "Điều chỉnh tốc độ khi vào cua trong lúc StarPilot điều khiển tăng tốc và phanh"
+msgid "Adjusts speed for curves while SoulPilot controls acceleration and braking"
+msgstr "Điều chỉnh tốc độ khi vào cua trong lúc SoulPilot điều khiển tăng tốc và phanh"
 
 #: openpilot/starpilot/galaxy/setting_descriptions.py
 msgid "Adjusts the set speed to accepted speed limits using your source priority and offsets."
@@ -1987,8 +1987,8 @@ msgid "Alpha Longitudinal"
 msgstr "Điều khiển dọc Alpha"
 
 #: openpilot/starpilot/ui/vehicle_bool.py
-msgid "Alpha Longitudinal after the next startup? StarPilot will request speed control instead of factory ACC."
-msgstr "Bật điều khiển dọc Alpha sau lần khởi động tiếp theo? StarPilot sẽ yêu cầu điều khiển tốc độ thay cho ACC nguyên bản."
+msgid "Alpha Longitudinal after the next startup? SoulPilot will request speed control instead of factory ACC."
+msgstr "Bật điều khiển dọc Alpha sau lần khởi động tiếp theo? SoulPilot sẽ yêu cầu điều khiển tốc độ thay cho ACC nguyên bản."
 
 #: openpilot/starpilot/galaxy/web/js/bluetooth.js
 msgid "Also remove the comma from the device's Bluetooth list, or it may keep trying to reconnect or fail to pair again later."
@@ -3263,8 +3263,8 @@ msgid "Choose developer driving options and cloud services."
 msgstr "Chọn tùy chọn lái cho nhà phát triển và dịch vụ đám mây."
 
 #: openpilot/starpilot/galaxy/web/js/driving.js
-msgid "Choose how StarPilot steers and controls speed."
-msgstr "Chọn cách StarPilot điều khiển lái và tốc độ."
+msgid "Choose how SoulPilot steers and controls speed."
+msgstr "Chọn cách SoulPilot điều khiển lái và tốc độ."
 
 #: openpilot/starpilot/galaxy/web/js/onroad-layout-template.js
 msgid "Choose how the path is colored. Acceleration colors change with acceleration and braking. Custom color stays one color. Rainbow Road shows a moving rainbow."
@@ -3344,8 +3344,8 @@ msgid "Choose when to switch between Chill and Experimental"
 msgstr "Chọn khi nào chuyển giữa Thư thái và Thử nghiệm"
 
 #: openpilot/starpilot/galaxy/web/js/settings.js
-msgid "Choose when to switch between Chill and Experimental. Applies on supported vehicles when StarPilot controls acceleration and braking."
-msgstr "Chọn khi nào chuyển giữa Thư thái và Thử nghiệm. Áp dụng trên xe được hỗ trợ khi StarPilot điều khiển tăng tốc và phanh."
+msgid "Choose when to switch between Chill and Experimental. Applies on supported vehicles when SoulPilot controls acceleration and braking."
+msgstr "Chọn khi nào chuyển giữa Thư thái và Thử nghiệm. Áp dụng trên xe được hỗ trợ khi SoulPilot điều khiển tăng tốc và phanh."
 
 #: openpilot/starpilot/galaxy/web/js/spotify.js
 msgid "Choose where music plays."
@@ -4402,8 +4402,8 @@ msgid "Disable"
 msgstr "Tắt"
 
 #: openpilot/starpilot/ui/feature_settings_owner.py
-msgid "Disable StarPilot Speed Control"
-msgstr "Tắt điều khiển tốc độ StarPilot"
+msgid "Disable SoulPilot Speed Control"
+msgstr "Tắt điều khiển tốc độ SoulPilot"
 
 #: openpilot/starpilot/galaxy/web/js/sentry-notifications.js
 msgid "Disable phone alerts"
@@ -5110,8 +5110,8 @@ msgid "FRICTION"
 msgstr "MA SÁT"
 
 #: openpilot/starpilot/ui/feature_settings_owner.py
-msgid "Factory camera not detected. Turn this setting off and restart to restore StarPilot speed control."
-msgstr "Không phát hiện camera nguyên bản. Tắt cài đặt này và khởi động lại để khôi phục điều khiển tốc độ StarPilot."
+msgid "Factory camera not detected. Turn this setting off and restart to restore SoulPilot speed control."
+msgstr "Không phát hiện camera nguyên bản. Tắt cài đặt này và khởi động lại để khôi phục điều khiển tốc độ SoulPilot."
 
 #: openpilot/starpilot/ui/wheel_feature.py
 msgid "Factory cruise"
@@ -5618,8 +5618,8 @@ msgid "Google Automotive Link certificate found"
 msgstr "Đã tìm thấy chứng chỉ Google Automotive Link"
 
 #: openpilot/starpilot/galaxy/web/js/starport.js
-msgid "Google and Android Auto are trademarks of Google LLC. StarPilot is not affiliated with or endorsed by Google or APKPure."
-msgstr "Google và Android Auto là nhãn hiệu của Google LLC. StarPilot không liên kết với hoặc được Google hay APKPure chứng thực."
+msgid "Google and Android Auto are trademarks of Google LLC. SoulPilot is not affiliated with or endorsed by Google or APKPure."
+msgstr "Google và Android Auto là nhãn hiệu của Google LLC. SoulPilot không liên kết với hoặc được Google hay APKPure chứng thực."
 
 #: openpilot/starpilot/galaxy/web/js/models.js
 msgid "Got it"
@@ -8435,8 +8435,8 @@ msgid "Open APKMirror"
 msgstr "Mở APKMirror"
 
 #: openpilot/starpilot/galaxy/web/js/starport.js
-msgid "Open Android Auto on your car’s screen to return to StarPilot."
-msgstr "Mở Android Auto trên màn hình xe để trở về StarPilot."
+msgid "Open Android Auto on your car’s screen to return to SoulPilot."
+msgstr "Mở Android Auto trên màn hình xe để trở về SoulPilot."
 
 #: openpilot/starpilot/galaxy/web/js/starport.js
 msgid "Open Bluetooth"
@@ -10139,8 +10139,8 @@ msgid "Reported vehicle"
 msgstr "Xe được báo cáo"
 
 #: openpilot/starpilot/ui/feature_settings_owner.py
-msgid "Request StarPilot speed control instead of factory ACC. May disable Automatic Emergency Braking."
-msgstr "Yêu cầu điều khiển tốc độ StarPilot thay cho ACC nguyên bản. Có thể tắt Phanh khẩn cấp tự động."
+msgid "Request SoulPilot speed control instead of factory ACC. May disable Automatic Emergency Braking."
+msgstr "Yêu cầu điều khiển tốc độ SoulPilot thay cho ACC nguyên bản. Có thể tắt Phanh khẩn cấp tự động."
 
 #: openpilot/starpilot/galaxy/web/js/startup.js
 msgid "Request canceled"
@@ -10195,8 +10195,8 @@ msgid "Requests Experimental when approaching a slower lead vehicle."
 msgstr "Yêu cầu Thử nghiệm khi tiếp cận xe phía trước chậm hơn."
 
 #: openpilot/starpilot/galaxy/setting_descriptions.py
-msgid "Requests StarPilot speed control instead of factory ACC. May disable Automatic Emergency Braking."
-msgstr "Yêu cầu điều khiển tốc độ StarPilot thay cho ACC nguyên bản. Có thể tắt Phanh khẩn cấp tự động."
+msgid "Requests SoulPilot speed control instead of factory ACC. May disable Automatic Emergency Braking."
+msgstr "Yêu cầu điều khiển tốc độ SoulPilot thay cho ACC nguyên bản. Có thể tắt Phanh khẩn cấp tự động."
 
 #: openpilot/starpilot/ui/feature_settings_owner.py
 msgid "Requests Stop/Start OFF once while stationary in Park or Neutral after the next startup."
@@ -10215,12 +10215,12 @@ msgid "Required Panda firmware is unavailable."
 msgstr "Firmware Panda cần thiết không khả dụng."
 
 #: openpilot/starpilot/ui/feature_settings_owner.py
-msgid "Requires StarPilot cruise speed control"
-msgstr "Cần điều khiển tốc độ hành trình StarPilot"
+msgid "Requires SoulPilot cruise speed control"
+msgstr "Cần điều khiển tốc độ hành trình SoulPilot"
 
 #: openpilot/starpilot/ui/feature_settings_owner.py
-msgid "Requires StarPilot speed control and applies after the next startup"
-msgstr "Cần điều khiển tốc độ StarPilot và áp dụng sau lần khởi động tiếp theo"
+msgid "Requires SoulPilot speed control and applies after the next startup"
+msgstr "Cần điều khiển tốc độ SoulPilot và áp dụng sau lần khởi động tiếp theo"
 
 #: openpilot/starpilot/ui/feature_settings_owner.py
 msgid "Requires a compatible cruise configuration"
@@ -10367,8 +10367,8 @@ msgid "Reset to configure friction"
 msgstr "Đặt lại để cấu hình ma sát"
 
 #: openpilot/starpilot/galaxy/web/js/onroad-layout-template.js
-msgid "Reset to stock StarPilot"
-msgstr "Đặt lại về StarPilot nguyên bản"
+msgid "Reset to stock SoulPilot"
+msgstr "Đặt lại về SoulPilot nguyên bản"
 
 #: openpilot/starpilot/galaxy/web/js/onroad-layout-template.js
 msgid "Reset widget colors"
@@ -10606,8 +10606,8 @@ msgid "Review saved parked-power limits before enabling."
 msgstr "Xem lại giới hạn nguồn khi đỗ đã lưu trước khi bật."
 
 #: openpilot/starpilot/galaxy/web/js/settings-recovery.js
-msgid "Review saved settings that differ from this vehicle’s StarPilot defaults."
-msgstr "Xem lại cài đặt đã lưu khác mặc định StarPilot của xe này."
+msgid "Review saved settings that differ from this vehicle’s SoulPilot defaults."
+msgstr "Xem lại cài đặt đã lưu khác mặc định SoulPilot của xe này."
 
 #: openpilot/starpilot/ui/gain_feature.py
 msgid "Review steering response"
@@ -12018,16 +12018,16 @@ msgid "Show speed limit signs"
 msgstr "Hiện biển giới hạn tốc độ"
 
 #: openpilot/starpilot/galaxy/web/js/starport.js
-msgid "Show the StarPilot driving view on your car’s screen. Choose your device, follow the setup steps, then connect."
-msgstr "Hiện màn hình lái StarPilot trên màn hình xe. Chọn thiết bị, làm theo bước thiết lập rồi kết nối."
+msgid "Show the SoulPilot driving view on your car’s screen. Choose your device, follow the setup steps, then connect."
+msgstr "Hiện màn hình lái SoulPilot trên màn hình xe. Chọn thiết bị, làm theo bước thiết lập rồi kết nối."
 
 #: openpilot/starpilot/galaxy/web/js/navigation-map.js
 msgid "Show whole route"
 msgstr "Hiện toàn bộ tuyến đường"
 
 #: openpilot/starpilot/galaxy/web/js/starport.js
-msgid "Showing StarPilot on your car’s screen."
-msgstr "Đang hiển thị StarPilot trên màn hình xe."
+msgid "Showing SoulPilot on your car’s screen."
+msgstr "Đang hiển thị SoulPilot trên màn hình xe."
 
 #: openpilot/starpilot/galaxy/web/js/starport.js
 msgid "Showing on your car’s screen."
@@ -12413,8 +12413,8 @@ msgid "Spotify and Phone Audio"
 msgstr "Spotify và âm thanh điện thoại"
 
 #: openpilot/starpilot/galaxy/web/js/spotify.js
-msgid "Spotify asks that each person download Soloist from Spotify and use their own API key, so StarPilot can’t include it. Your comma checks that the file you upload is exactly what Spotify is offering before installing it."
-msgstr "Spotify yêu cầu mỗi người tải Soloist từ Spotify và dùng khóa API riêng, nên StarPilot không thể kèm sẵn. Comma kiểm tra tệp tải lên khớp chính xác bản Spotify cung cấp trước khi cài."
+msgid "Spotify asks that each person download Soloist from Spotify and use their own API key, so SoulPilot can’t include it. Your comma checks that the file you upload is exactly what Spotify is offering before installing it."
+msgstr "Spotify yêu cầu mỗi người tải Soloist từ Spotify và dùng khóa API riêng, nên SoulPilot không thể kèm sẵn. Comma kiểm tra tệp tải lên khớp chính xác bản Spotify cung cấp trước khi cài."
 
 #: openpilot/starpilot/galaxy/web/js/spotify.js
 msgid "Spotify couldn’t start."
@@ -12433,8 +12433,8 @@ msgid "Spotify help"
 msgstr "Trợ giúp Spotify"
 
 #: openpilot/starpilot/galaxy/web/js/spotify.js
-msgid "Spotify is a trademark of Spotify AB. StarPilot is not affiliated with or endorsed by Spotify."
-msgstr "Spotify là nhãn hiệu của Spotify AB. StarPilot không liên kết với hoặc được Spotify chứng thực."
+msgid "Spotify is a trademark of Spotify AB. SoulPilot is not affiliated with or endorsed by Spotify."
+msgstr "Spotify là nhãn hiệu của Spotify AB. SoulPilot không liên kết với hoặc được Spotify chứng thực."
 
 #: openpilot/starpilot/galaxy/web/js/spotify.js
 msgid "Spotify setup is unavailable"
@@ -12494,8 +12494,8 @@ msgid "StarPilot Auto Learn"
 msgstr "Tự học StarPilot"
 
 #: openpilot/starpilot/ui/sounds_owner.py
-msgid "StarPilot Auto keeps a 50% baseline and follows ambient sound"
-msgstr "StarPilot Tự động giữ đường cơ sở 50% và theo âm thanh môi trường"
+msgid "SoulPilot Auto keeps a 50% baseline and follows ambient sound"
+msgstr "SoulPilot Tự động giữ đường cơ sở 50% và theo âm thanh môi trường"
 
 #: openpilot/starpilot/ui/controller_feature.py
 msgid "StarPilot Controller"
@@ -12506,12 +12506,12 @@ msgid "StarPilot Custom"
 msgstr "StarPilot tùy chỉnh"
 
 #: openpilot/starpilot/ui/long_profile_feature.py
-msgid "StarPilot Default"
-msgstr "StarPilot mặc định"
+msgid "SoulPilot Default"
+msgstr "SoulPilot mặc định"
 
 #: openpilot/starpilot/ui/long_profile_feature.py
-msgid "StarPilot Default keeps native cruise braking. Lead and stop braking retain priority."
-msgstr "StarPilot mặc định giữ phanh hành trình nguyên bản. Phanh theo xe và dừng vẫn được ưu tiên."
+msgid "SoulPilot Default keeps native cruise braking. Lead and stop braking retain priority."
+msgstr "SoulPilot mặc định giữ phanh hành trình nguyên bản. Phanh theo xe và dừng vẫn được ưu tiên."
 
 #: openpilot/starpilot/galaxy/web/js/galaxy-setting-row.js
 msgid "StarPilot Discord"
@@ -12522,44 +12522,44 @@ msgid "StarPilot Sounds"
 msgstr "Âm thanh StarPilot"
 
 #: openpilot/starpilot/galaxy/web/js/diagnostic-tools.js
-msgid "StarPilot Troubleshoot"
-msgstr "Khắc phục sự cố StarPilot"
+msgid "SoulPilot Troubleshoot"
+msgstr "Khắc phục sự cố SoulPilot"
 
 #: openpilot/starpilot/ui/bluetooth_compact.py
 msgid "StarPilot app + Bluetooth music"
 msgstr "Ứng dụng StarPilot + nhạc Bluetooth"
 
 #: openpilot/starpilot/ui/feature_settings_owner.py
-msgid "StarPilot does not control speed in this mode. Steering remains available after the next startup"
-msgstr "StarPilot không điều khiển tốc độ trong chế độ này. Hỗ trợ lái vẫn khả dụng sau lần khởi động tiếp theo"
+msgid "SoulPilot does not control speed in this mode. Steering remains available after the next startup"
+msgstr "SoulPilot không điều khiển tốc độ trong chế độ này. Hỗ trợ lái vẫn khả dụng sau lần khởi động tiếp theo"
 
 #: openpilot/starpilot/ui/lane_change_feature.py
-msgid "StarPilot driver-nudged behavior"
-msgstr "Hành vi nhích vô-lăng của người lái StarPilot"
+msgid "SoulPilot driver-nudged behavior"
+msgstr "Hành vi nhích vô-lăng của người lái SoulPilot"
 
 #: openpilot/starpilot/galaxy/web/js/update-restart.js
-msgid "StarPilot is restarting after an update. Galaxy is waiting for your device to come online and will reconnect automatically."
-msgstr "StarPilot đang khởi động lại sau cập nhật. Galaxy đang chờ thiết bị trực tuyến và sẽ tự động kết nối lại."
+msgid "SoulPilot is restarting after an update. Galaxy is waiting for your device to come online and will reconnect automatically."
+msgstr "SoulPilot đang khởi động lại sau cập nhật. Galaxy đang chờ thiết bị trực tuyến và sẽ tự động kết nối lại."
 
 #: openpilot/starpilot/galaxy/web/js/starport.js
-msgid "StarPilot is showing on your screen. You’re ready to drive."
-msgstr "StarPilot đang hiển thị trên màn hình của bạn. Bạn đã sẵn sàng lái."
+msgid "SoulPilot is showing on your screen. You’re ready to drive."
+msgstr "SoulPilot đang hiển thị trên màn hình của bạn. Bạn đã sẵn sàng lái."
 
 #: openpilot/starpilot/ui/vehicle_bool.py
-msgid "StarPilot speed control after the next startup? Steering stays unchanged."
-msgstr "Bật điều khiển tốc độ StarPilot sau lần khởi động tiếp theo? Hỗ trợ lái giữ nguyên."
+msgid "SoulPilot speed control after the next startup? Steering stays unchanged."
+msgstr "Bật điều khiển tốc độ SoulPilot sau lần khởi động tiếp theo? Hỗ trợ lái giữ nguyên."
 
 #: openpilot/starpilot/ui/feature_settings_owner.py
-msgid "StarPilot speed control is off in this configuration"
-msgstr "Điều khiển tốc độ StarPilot đang tắt trong cấu hình này"
+msgid "SoulPilot speed control is off in this configuration"
+msgstr "Điều khiển tốc độ SoulPilot đang tắt trong cấu hình này"
 
 #: openpilot/starpilot/ui/controller_feature.py
 msgid "StarPilot's torque controller can provide higher low-speed steering accuracy, but may require additional tuning."
 msgstr "Bộ điều khiển mô-men xoắn StarPilot có thể cung cấp độ chính xác lái tốc độ thấp cao hơn, nhưng có thể cần tinh chỉnh thêm."
 
 #: openpilot/starpilot/galaxy/web/js/onroad-layout-template.js
-msgid "StarPilot, fixed logo"
-msgstr "StarPilot, logo cố định"
+msgid "SoulPilot, fixed logo"
+msgstr "SoulPilot, logo cố định"
 
 #: openpilot/starpilot/galaxy/setting_descriptions.py
 #: openpilot/starpilot/ui/controller_feature.py
@@ -12806,8 +12806,8 @@ msgid "Stock Sounds"
 msgstr "Âm thanh nguyên bản"
 
 #: openpilot/starpilot/galaxy/web/js/onroad-layout.js
-msgid "Stock StarPilot colors and both layouts are restored in your draft. Save to apply them."
-msgstr "Đã khôi phục màu StarPilot nguyên bản và cả hai bố cục trong bản nháp. Lưu để áp dụng."
+msgid "Stock SoulPilot colors and both layouts are restored in your draft. Save to apply them."
+msgstr "Đã khôi phục màu SoulPilot nguyên bản và cả hai bố cục trong bản nháp. Lưu để áp dụng."
 
 #: openpilot/starpilot/ui/power_owner.py
 msgid "Stock limits apply until a custom policy is saved"
@@ -13028,8 +13028,8 @@ msgid "Tap Connect here, then tap the WiFi button in Open Headunit."
 msgstr "Chạm Kết nối tại đây rồi chạm nút WiFi trong Open Headunit."
 
 #: openpilot/starpilot/galaxy/web/js/starport.js
-msgid "Tap Connect to bring StarPilot to your dashboard."
-msgstr "Chạm Kết nối để đưa StarPilot lên bảng điều khiển."
+msgid "Tap Connect to bring SoulPilot to your dashboard."
+msgstr "Chạm Kết nối để đưa SoulPilot lên bảng điều khiển."
 
 #: openpilot/starpilot/galaxy/web/js/onroad-layout-template.js
 msgid "Tap a widget to edit it."
@@ -13378,8 +13378,8 @@ msgid "This Soloist build has expired. Download the newest one from Spotify."
 msgstr "Bản dựng Soloist này đã hết hạn. Tải bản mới nhất từ Spotify."
 
 #: openpilot/starpilot/galaxy/web/js/spotify.js
-msgid "This StarPilot build is missing Spotify’s audio component."
-msgstr "Bản dựng StarPilot này thiếu thành phần âm thanh Spotify."
+msgid "This SoulPilot build is missing Spotify’s audio component."
+msgstr "Bản dựng SoulPilot này thiếu thành phần âm thanh Spotify."
 
 #: openpilot/starpilot/galaxy/web/js/home.js
 msgid "This Week"
@@ -13763,8 +13763,8 @@ msgid "Tune acceleration, braking, and following distances"
 msgstr "Tinh chỉnh tăng tốc, phanh và khoảng cách theo xe"
 
 #: openpilot/starpilot/galaxy/web/js/settings.js
-msgid "Tune how StarPilot applies steering torque."
-msgstr "Tinh chỉnh cách StarPilot áp dụng mô-men xoắn lái."
+msgid "Tune how SoulPilot applies steering torque."
+msgstr "Tinh chỉnh cách SoulPilot áp dụng mô-men xoắn lái."
 
 #: openpilot/starpilot/galaxy/web/js/settings.js
 msgid "Tune low-speed following and jerk, blending toward Relaxed at higher speeds."
@@ -13938,8 +13938,8 @@ msgid "Turning on Android Auto, then searching…"
 msgstr "Đang bật Android Auto rồi tìm kiếm…"
 
 #: openpilot/starpilot/galaxy/setting_descriptions.py
-msgid "Turns off StarPilot acceleration and braking control for the supported Bolt configuration."
-msgstr "Tắt điều khiển tăng tốc và phanh StarPilot cho cấu hình Bolt được hỗ trợ."
+msgid "Turns off SoulPilot acceleration and braking control for the supported Bolt configuration."
+msgstr "Tắt điều khiển tăng tốc và phanh SoulPilot cho cấu hình Bolt được hỗ trợ."
 
 #: openpilot/starpilot/galaxy/setting_descriptions.py
 msgid "Turns off parked motion monitoring and restores its sensitivity and warning persistence defaults."
@@ -14455,8 +14455,8 @@ msgid "Use StarPilot Longitudinal Planner"
 msgstr "Dùng bộ lập kế hoạch dọc StarPilot"
 
 #: openpilot/starpilot/ui/appearance_owner.py
-msgid "Use StarPilot Widgets"
-msgstr "Dùng tiện ích StarPilot"
+msgid "Use SoulPilot Widgets"
+msgstr "Dùng tiện ích SoulPilot"
 
 #: openpilot/starpilot/galaxy/developer_settings.py
 msgid "Use VOACC"
@@ -14583,20 +14583,20 @@ msgid "Used for Android Auto"
 msgstr "Dùng cho Android Auto"
 
 #: openpilot/starpilot/ui/feature_settings_owner.py
-msgid "Used when StarPilot controls cruise speed"
-msgstr "Dùng khi StarPilot điều khiển tốc độ hành trình"
+msgid "Used when SoulPilot controls cruise speed"
+msgstr "Dùng khi SoulPilot điều khiển tốc độ hành trình"
 
 #: openpilot/starpilot/galaxy/setting_descriptions.py
 msgid "Uses GM CAN ignition instead of the harness ignition signal."
 msgstr "Dùng tín hiệu đánh lửa GM CAN thay tín hiệu đánh lửa từ bộ dây."
 
 #: openpilot/starpilot/galaxy/setting_descriptions.py
-msgid "Uses StarPilot driving widgets in place of the stock confidence ball."
-msgstr "Dùng tiện ích lái StarPilot thay hình cầu độ tin cậy nguyên bản."
+msgid "Uses SoulPilot driving widgets in place of the stock confidence ball."
+msgstr "Dùng tiện ích lái SoulPilot thay hình cầu độ tin cậy nguyên bản."
 
 #: openpilot/starpilot/galaxy/setting_descriptions.py
-msgid "Uses a detected compatible pedal interceptor for StarPilot acceleration control."
-msgstr "Dùng bộ can thiệp bàn đạp tương thích được phát hiện để StarPilot điều khiển tăng tốc."
+msgid "Uses a detected compatible pedal interceptor for SoulPilot acceleration control."
+msgstr "Dùng bộ can thiệp bàn đạp tương thích được phát hiện để SoulPilot điều khiển tăng tốc."
 
 #: openpilot/starpilot/galaxy/setting_descriptions.py
 msgid "Uses a tracked lead vehicle as a condition for automatic mode switching."
@@ -15145,8 +15145,8 @@ msgid "Wiki"
 msgstr "Wiki"
 
 #: openpilot/starpilot/galaxy/web/js/spotify.js
-msgid "Will music cover up StarPilot’s alerts?"
-msgstr "Nhạc có lấn át cảnh báo StarPilot không?"
+msgid "Will music cover up SoulPilot’s alerts?"
+msgstr "Nhạc có lấn át cảnh báo SoulPilot không?"
 
 #: openpilot/starpilot/galaxy/web/js/starport.js
 msgid "Wired AA"
@@ -20703,8 +20703,8 @@ msgid "{} AVH ON at the next startup? A bounded request runs once in Park with t
 msgstr "{} BẬT AVH vào lần khởi động tiếp theo? Yêu cầu có giới hạn chạy một lần ở số P khi động cơ hoạt động."
 
 #: openpilot/starpilot/ui/vehicle_bool.py
-msgid "{} Alpha Longitudinal after the next startup? StarPilot will request speed control instead of factory ACC."
-msgstr "{} Điều khiển dọc Alpha sau lần khởi động tiếp theo? StarPilot sẽ yêu cầu điều khiển tốc độ thay ACC nguyên bản."
+msgid "{} Alpha Longitudinal after the next startup? SoulPilot will request speed control instead of factory ACC."
+msgstr "{} Điều khiển dọc Alpha sau lần khởi động tiếp theo? SoulPilot sẽ yêu cầu điều khiển tốc độ thay ACC nguyên bản."
 
 #: openpilot/starpilot/galaxy/web/js/spotify.js
 msgid "{} Audio waits for {}."
@@ -20723,8 +20723,8 @@ msgid "{} Pedal Speed Control after the next startup?"
 msgstr "{} Điều khiển tốc độ bằng bàn đạp sau lần khởi động tiếp theo?"
 
 #: openpilot/starpilot/ui/vehicle_bool.py
-msgid "{} StarPilot speed control after the next startup? Steering stays unchanged."
-msgstr "{} điều khiển tốc độ StarPilot sau lần khởi động tiếp theo? Hỗ trợ lái giữ nguyên."
+msgid "{} SoulPilot speed control after the next startup? Steering stays unchanged."
+msgstr "{} điều khiển tốc độ SoulPilot sau lần khởi động tiếp theo? Hỗ trợ lái giữ nguyên."
 
 #: openpilot/starpilot/ui/vehicle_bool.py
 msgid "{} Stop/Start OFF at the next startup? A bounded request runs once while stationary in Park or Neutral."
@@ -22199,8 +22199,8 @@ msgid "Always above other widgets"
 msgstr "Luôn nằm trên tiện ích khác"
 
 #: openpilot/starpilot/ui/long_profile_feature.py
-msgid "An explicit choice overrides it; StarPilot Default keeps vehicle behavior."
-msgstr "Lựa chọn rõ ràng ghi đè nó; StarPilot mặc định giữ hành vi xe."
+msgid "An explicit choice overrides it; SoulPilot Default keeps vehicle behavior."
+msgstr "Lựa chọn rõ ràng ghi đè nó; SoulPilot mặc định giữ hành vi xe."
 
 #: openpilot/starpilot/galaxy/web/js/models.js
 msgid "An external GPU is not detected. Active Small is used; your Big selection is saved for later."
@@ -22224,8 +22224,8 @@ msgid "Assigning a shortcut does not activate it. Each control keeps its usual a
 msgstr "Gán phím tắt không kích hoạt nó. Mỗi điều khiển giữ điều kiện khả dụng thông thường; một số cài đặt chỉ đổi được khi đỗ."
 
 #: openpilot/starpilot/ui/feature_settings_owner.py
-msgid "Assists automatic resume from a cruise-controlled stop. Requires StarPilot speed control; applies after the next startup"
-msgstr "Hỗ trợ tự động tiếp tục từ trạng thái dừng do điều khiển hành trình. Cần điều khiển tốc độ StarPilot; áp dụng sau lần khởi động tiếp theo"
+msgid "Assists automatic resume from a cruise-controlled stop. Requires SoulPilot speed control; applies after the next startup"
+msgstr "Hỗ trợ tự động tiếp tục từ trạng thái dừng do điều khiển hành trình. Cần điều khiển tốc độ SoulPilot; áp dụng sau lần khởi động tiếp theo"
 
 #: openpilot/starpilot/ui/vehicle_bool.py
 msgid "Automatic Emergency Braking may be disabled; exact startup checks still apply."
@@ -22325,8 +22325,8 @@ msgid "Comfort/Normal/Sport (m/s²): global 0.6/1.2/2.4; explicit personality 0.
 msgstr "Thoải mái/Bình thường/Thể thao (m/s²): chung 0.6/1.2/2.4; phong cách rõ ràng 0.5/1.0/2.0. Cấu hình đã chọn kế thừa giá trị chung. Hệ số riêng này giữ tinh chỉnh hiện có."
 
 #: openpilot/starpilot/ui/long_profile_feature.py
-msgid "Comfort/Normal/Sport (m/s²): global 0.6/1.2/2.4; explicit personality 0.5/1.0/2.0. Selected Profile inherits global values. These separate scales preserve existing tuning. StarPilot Default keeps native cruise braking. Lead and stop braking retain priority."
-msgstr "Thoải mái/Bình thường/Thể thao (m/s²): chung 0.6/1.2/2.4; phong cách rõ ràng 0.5/1.0/2.0. Cấu hình đã chọn kế thừa giá trị chung. Hệ số riêng này giữ tinh chỉnh hiện có. StarPilot mặc định giữ phanh hành trình nguyên bản. Phanh theo xe và dừng vẫn được ưu tiên."
+msgid "Comfort/Normal/Sport (m/s²): global 0.6/1.2/2.4; explicit personality 0.5/1.0/2.0. Selected Profile inherits global values. These separate scales preserve existing tuning. SoulPilot Default keeps native cruise braking. Lead and stop braking retain priority."
+msgstr "Thoải mái/Bình thường/Thể thao (m/s²): chung 0.6/1.2/2.4; phong cách rõ ràng 0.5/1.0/2.0. Cấu hình đã chọn kế thừa giá trị chung. Hệ số riêng này giữ tinh chỉnh hiện có. SoulPilot mặc định giữ phanh hành trình nguyên bản. Phanh theo xe và dừng vẫn được ưu tiên."
 
 #: openpilot/starpilot/ui/feature_settings_owner.py
 msgid "Commit to detected model stops; press the accelerator to continue"
@@ -22345,8 +22345,8 @@ msgid "Configure navigation and Mapbox"
 msgstr "Cấu hình dẫn đường và Mapbox"
 
 #: openpilot/starpilot/galaxy/web/data/catalog.json
-msgid "Connect StarPilot directly to your car screen, customize its layout, save offline maps, and set up Spotify or phone audio"
-msgstr "Kết nối StarPilot trực tiếp màn hình xe, tùy chỉnh bố cục, lưu bản đồ ngoại tuyến và thiết lập Spotify hoặc âm thanh điện thoại"
+msgid "Connect SoulPilot directly to your car screen, customize its layout, save offline maps, and set up Spotify or phone audio"
+msgstr "Kết nối SoulPilot trực tiếp màn hình xe, tùy chỉnh bố cục, lưu bản đồ ngoại tuyến và thiết lập Spotify hoặc âm thanh điện thoại"
 
 #: openpilot/selfdrive/selfdrived/events.py
 msgid "Contact comma.ai/support"
@@ -22617,8 +22617,8 @@ msgid "Limits acceleration by speed. Comfort is gentler; Sport and Sport+ allow 
 msgstr "Giới hạn gia tốc theo tốc độ. Thoải mái nhẹ hơn; Thể thao và Thể thao+ cho phép tăng tốc mạnh hơn. Cấu hình đã chọn theo lựa chọn chung."
 
 #: openpilot/starpilot/ui/long_profile_feature.py
-msgid "Limits acceleration by speed. Comfort is gentler; Sport and Sport+ allow stronger acceleration. Selected Profile follows the global choice. An explicit choice overrides it; StarPilot Default keeps vehicle behavior."
-msgstr "Giới hạn gia tốc theo tốc độ. Thoải mái nhẹ hơn; Thể thao và Thể thao+ cho phép tăng tốc mạnh hơn. Cấu hình đã chọn theo lựa chọn chung. Lựa chọn rõ ràng ghi đè nó; StarPilot mặc định giữ hành vi xe."
+msgid "Limits acceleration by speed. Comfort is gentler; Sport and Sport+ allow stronger acceleration. Selected Profile follows the global choice. An explicit choice overrides it; SoulPilot Default keeps vehicle behavior."
+msgstr "Giới hạn gia tốc theo tốc độ. Thoải mái nhẹ hơn; Thể thao và Thể thao+ cho phép tăng tốc mạnh hơn. Cấu hình đã chọn theo lựa chọn chung. Lựa chọn rõ ràng ghi đè nó; SoulPilot mặc định giữ hành vi xe."
 
 #: openpilot/starpilot/galaxy/web/data/catalog.json
 msgid "Live cabin previews, Side Camera, Sentry motion, and V-ASM settings"
@@ -22789,20 +22789,20 @@ msgid "Replay timeline: green Chill; cyan AOL; orange Experimental; red alerts; 
 msgstr "Dòng thời gian phát lại: xanh lá Thư thái; xanh lơ AOL; cam Thử nghiệm; đỏ cảnh báo; vàng dấu trang."
 
 #: openpilot/starpilot/ui/feature_settings_owner.py
-msgid "Request StarPilot speed control instead of factory ACC. May disable Automatic Emergency Braking. Applies after the next startup; exact vehicle takeover checks remain required."
-msgstr "Yêu cầu điều khiển tốc độ StarPilot thay ACC nguyên bản. Có thể tắt Phanh khẩn cấp tự động. Áp dụng sau lần khởi động tiếp theo; vẫn cần kiểm tra tiếp quản xe cụ thể."
+msgid "Request SoulPilot speed control instead of factory ACC. May disable Automatic Emergency Braking. Applies after the next startup; exact vehicle takeover checks remain required."
+msgstr "Yêu cầu điều khiển tốc độ SoulPilot thay ACC nguyên bản. Có thể tắt Phanh khẩn cấp tự động. Áp dụng sau lần khởi động tiếp theo; vẫn cần kiểm tra tiếp quản xe cụ thể."
 
 #: openpilot/starpilot/galaxy/setting_descriptions.py
-msgid "Requests StarPilot speed control instead of factory ACC. May disable Automatic Emergency Braking. Applies after the next startup; exact vehicle takeover checks remain required."
-msgstr "Yêu cầu điều khiển tốc độ StarPilot thay ACC nguyên bản. Có thể tắt Phanh khẩn cấp tự động. Áp dụng sau lần khởi động tiếp theo; vẫn cần kiểm tra tiếp quản xe cụ thể."
+msgid "Requests SoulPilot speed control instead of factory ACC. May disable Automatic Emergency Braking. Applies after the next startup; exact vehicle takeover checks remain required."
+msgstr "Yêu cầu điều khiển tốc độ SoulPilot thay ACC nguyên bản. Có thể tắt Phanh khẩn cấp tự động. Áp dụng sau lần khởi động tiếp theo; vẫn cần kiểm tra tiếp quản xe cụ thể."
 
 #: openpilot/starpilot/galaxy/setting_descriptions.py
-msgid "Requires StarPilot longitudinal control. Applies next drive; radar faults and safety checks remain active."
-msgstr "Cần điều khiển dọc StarPilot. Áp dụng chuyến đi tiếp theo; lỗi radar và kiểm tra an toàn vẫn hoạt động."
+msgid "Requires SoulPilot longitudinal control. Applies next drive; radar faults and safety checks remain active."
+msgstr "Cần điều khiển dọc SoulPilot. Áp dụng chuyến đi tiếp theo; lỗi radar và kiểm tra an toàn vẫn hoạt động."
 
 #: openpilot/starpilot/ui/feature_settings_owner.py
-msgid "Requires StarPilot speed control; applies after the next startup"
-msgstr "Cần điều khiển tốc độ StarPilot; áp dụng sau lần khởi động tiếp theo"
+msgid "Requires SoulPilot speed control; applies after the next startup"
+msgstr "Cần điều khiển tốc độ SoulPilot; áp dụng sau lần khởi động tiếp theo"
 
 #: openpilot/starpilot/ui/pip_owner.py
 msgid "Requires confirmation; old bytes stay until you reset"
@@ -22996,12 +22996,12 @@ msgid "Sound pack download"
 msgstr "Tải gói âm thanh"
 
 #: openpilot/starpilot/ui/sounds_owner.py
-msgid "StarPilot Auto keeps a 50% baseline; ramps to full volume"
-msgstr "StarPilot Tự động giữ đường cơ sở 50%; tăng lên âm lượng tối đa"
+msgid "SoulPilot Auto keeps a 50% baseline; ramps to full volume"
+msgstr "SoulPilot Tự động giữ đường cơ sở 50%; tăng lên âm lượng tối đa"
 
 #: openpilot/starpilot/ui/feature_settings_owner.py
-msgid "StarPilot speed control is unavailable; check the vehicle and longitudinal settings"
-msgstr "Điều khiển tốc độ StarPilot không khả dụng; kiểm tra xe và cài đặt điều khiển dọc"
+msgid "SoulPilot speed control is unavailable; check the vehicle and longitudinal settings"
+msgstr "Điều khiển tốc độ SoulPilot không khả dụng; kiểm tra xe và cài đặt điều khiển dọc"
 
 #: openpilot/starpilot/ui/controller_feature.py
 msgid "StarPilot's torque controller can provide higher low-speed steering accuracy, but may require additional tuning. Join the StarPilot Discord and open a tuning request: https://firestar.link/discord"
@@ -23036,8 +23036,8 @@ msgid "Target / measured · m/s² · {}; measured from {}"
 msgstr "Mục tiêu / đo được · m/s² · {}; đo từ {}"
 
 #: openpilot/starpilot/ui/lane_change_feature.py
-msgid "Temporarily reduces following time during a lane change when the lane and lead gap are clear; requires StarPilot speed control"
-msgstr "Tạm giảm thời gian theo xe khi chuyển làn lúc làn và khoảng cách xe trước thông thoáng; cần điều khiển tốc độ StarPilot"
+msgid "Temporarily reduces following time during a lane change when the lane and lead gap are clear; requires SoulPilot speed control"
+msgstr "Tạm giảm thời gian theo xe khi chuyển làn lúc làn và khoảng cách xe trước thông thoáng; cần điều khiển tốc độ SoulPilot"
 
 #: openpilot/starpilot/galaxy/web/js/spotify.js
 msgid "That’s the unpacked player. Upload the .tar.gz file exactly as it downloaded."
@@ -23120,8 +23120,8 @@ msgid "Where SLC gets speed limits. SLC always uses the newest limit from any so
 msgstr "Nơi SLC lấy giới hạn tốc độ. SLC luôn dùng giới hạn mới nhất từ bất kỳ nguồn nào. Nếu hai giới hạn đến cùng lúc, nguồn này được ưu tiên."
 
 #: openpilot/starpilot/galaxy/setting_descriptions.py
-msgid "Use vision-only adaptive cruise control instead of radar-assisted lead detection. Requires StarPilot longitudinal control. Applies next drive; radar faults and safety checks remain active."
-msgstr "Dùng hành trình thích ứng chỉ thị giác thay phát hiện xe trước có radar hỗ trợ. Cần điều khiển dọc StarPilot. Áp dụng chuyến đi tiếp theo; lỗi radar và kiểm tra an toàn vẫn hoạt động."
+msgid "Use vision-only adaptive cruise control instead of radar-assisted lead detection. Requires SoulPilot longitudinal control. Applies next drive; radar faults and safety checks remain active."
+msgstr "Dùng hành trình thích ứng chỉ thị giác thay phát hiện xe trước có radar hỗ trợ. Cần điều khiển dọc SoulPilot. Áp dụng chuyến đi tiếp theo; lỗi radar và kiểm tra an toàn vẫn hoạt động."
 
 #: openpilot/starpilot/galaxy/web/js/navigation.js
 msgid "Using your last saved location to plan routes. Route planning requires Internet; offline map downloads aren't required. Live guidance starts when GPS is available."
@@ -23176,8 +23176,8 @@ msgid "With Custom Driving Profiles On, blends toward saved Relaxed values; othe
 msgstr "Khi Cấu hình lái tùy chỉnh Bật, chuyển dần sang giá trị Thư giãn đã lưu; nếu không áp dụng mặc định"
 
 #: openpilot/starpilot/ui/feature_settings_owner.py
-msgid "With cruise main on and cruise disengaged, slows and holds when you lift off the accelerator in Low or single-pedal mode. Requires StarPilot speed control; applies after the next startup"
-msgstr "Với công tắc chính hành trình bật và hành trình chưa kích hoạt, giảm tốc và giữ khi nhả ga ở số Low hoặc chế độ một bàn đạp. Cần điều khiển tốc độ StarPilot; áp dụng sau lần khởi động tiếp theo"
+msgid "With cruise main on and cruise disengaged, slows and holds when you lift off the accelerator in Low or single-pedal mode. Requires SoulPilot speed control; applies after the next startup"
+msgstr "Với công tắc chính hành trình bật và hành trình chưa kích hoạt, giảm tốc và giữ khi nhả ga ở số Low hoặc chế độ một bàn đạp. Cần điều khiển tốc độ SoulPilot; áp dụng sau lần khởi động tiếp theo"
 
 #: openpilot/starpilot/galaxy/web/js/spotify.js
 msgid "Your browser unpacked the download. Download it again and keep the .tar.gz file as it is."

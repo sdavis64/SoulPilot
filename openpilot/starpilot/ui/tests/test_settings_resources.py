@@ -29,7 +29,7 @@ class TestSettingsResources(unittest.TestCase):
     self.assertEqual(header[:8], b"\x89PNG\r\n\x1a\n")
     self.assertEqual(tuple(int.from_bytes(header[offset:offset + 4], "big") for offset in (16, 20)), (256, 195))
     self.assertEqual(hashlib.sha256(icon.read_bytes()).hexdigest(),
-                     "817d30f1d18084ffa81567c70a1797982b7cdc404aa078a231484f50fc113dd6")
+                     "eb8d6704e6b71ccad2c1f38841830c46a32e0c0be0945ea1de9eec4c808e9666")
     self.assertEqual(record["sha256"], hashlib.sha256(icon.read_bytes()).hexdigest())
 
   def test_menu_images_keep_native_proportions_at_both_pixel_scales(self):

@@ -36,16 +36,16 @@ export const SaveMe = {
   },
   template: `
     <div class="gx-maintenance__group gx-save-me">
-      <MaintenanceGroup title="Danger zone" description="Erase StarPilot data and restart. Wi-Fi and installed software are kept.">
+      <MaintenanceGroup title="Danger zone" description="Erase SoulPilot data and restart. Wi-Fi and installed software are kept.">
         <button type="button" class="gx-btn gx-btn--danger" :disabled="requested" @click="review">
           <i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i> Save Me
         </button>
       </MaintenanceGroup>
       <GxNotice v-if="requested" tone="danger">Save Me requested. Galaxy will disconnect during cleanup and restart.</GxNotice>
       <GxDialog v-if="confirmOpen" labelledby="gx-save-me-title" :alert="true" @close="!busy && (confirmOpen=false)">
-        <h3 id="gx-save-me-title">Erase StarPilot data?</h3>
+        <h3 id="gx-save-me-title">Erase SoulPilot data?</h3>
         <p>This permanently erases settings, calibration, driving routes, downloaded maps and models, themes, backups, and Galaxy pairing. Back up anything you need first.</p>
-        <p>Park before continuing. Wi-Fi, AGNOS, and installed StarPilot stay in place. You will need to pair Galaxy again.</p>
+        <p>Park before continuing. Wi-Fi, AGNOS, and installed SoulPilot stay in place. You will need to pair Galaxy again.</p>
         <label for="gx-erase-starpilot">Type ERASE STARPILOT DATA to continue</label>
         <input id="gx-erase-starpilot" class="gx-field" v-model="typed" autocomplete="off" autocapitalize="off" spellcheck="false" :disabled="busy">
         <GxNotice v-if="error" tone="danger">{{ error }}</GxNotice>

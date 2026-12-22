@@ -245,8 +245,11 @@ for (const base of ["https://example.test/", "https://example.test/device-slug/"
 }
 const icon = readFileSync(new URL("../web/assets/galaxy-icon.svg", import.meta.url), "utf8")
 assert.match(icon, /fill="#fff"/)
-assert.match(icon, /fill="#6f42a6"/)
+assert.match(icon, /stop-color="#a6161e"/)
 assert.doesNotMatch(icon, /<image|<script/)
+// SoulPilot credits the original without implying the StarPilot team worked on or endorsed it.
+assert.match(readFileSync(new URL("../web/index.html", import.meta.url), "utf8"), /Based on Galaxy from StarPilot/)
+assert.match(readFileSync(new URL("../web/js/galaxy.js", import.meta.url), "utf8"), /github\.com\/StarPilotHQ\/StarPilot.*isn’t affiliated with or endorsed by the StarPilot team/)
 console.log("Galaxy Home source, lifecycle, and route checks passed")
 
 assert.doesNotMatch(Home.template, /drive analysis failure|failure.reason|analysisError/)

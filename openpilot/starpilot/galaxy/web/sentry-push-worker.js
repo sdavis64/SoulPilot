@@ -4,7 +4,7 @@ self.addEventListener("push", event => {
     try { value = event.data.json() } catch { value = {} }
     const id = typeof value?.eventId === "string" && /^[0-9a-f]{32}$/.test(value.eventId) ? value.eventId : "sentry"
     const body = typeof value?.body === "string" ? value.body.slice(0, 256) : "Parked motion detected."
-    await self.registration.showNotification("StarPilot Sentry Mode", { body, tag: id,
+    await self.registration.showNotification("SoulPilot Sentry Mode", { body, tag: id,
       data: { url: new URL("./#/cameras/events", self.registration.scope).href } })
   })())
 })

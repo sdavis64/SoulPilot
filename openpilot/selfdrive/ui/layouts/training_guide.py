@@ -414,8 +414,8 @@ class TrainingGuide(Widget):
     nxt = self._next
     self._loader = loader = TextureLoader()
 
-    welcome = HeroStep("bg_welcome", tr_noop("Welcome to StarPilot"),
-                       tr_noop("Let's review the functionality and limitations of StarPilot before getting started."),
+    welcome = HeroStep("bg_welcome", tr_noop("Welcome to SoulPilot"),
+                       tr_noop("Let's review the functionality and limitations of SoulPilot before getting started."),
                        loader)
     welcome.add_control(GuideButton(tr_noop("Begin Training"), nxt, rl.WHITE), BEGIN_RECT)
 
@@ -428,7 +428,7 @@ class TrainingGuide(Widget):
     dm_record.add_control(GuideButton(tr_noop("No"), lambda: self._record_front(False), _shade(TEAL[0], -0.55), rl.WHITE), DM_NO_RECT)
     dm_record.add_control(GuideButton(tr_noop("Yes"), lambda: self._record_front(True), rl.WHITE), DM_YES_RECT)
 
-    finish = HeroStep("bg_finish", tr_noop("Congratulations! You have completed StarPilot training."),
+    finish = HeroStep("bg_finish", tr_noop("Congratulations! You have completed SoulPilot training."),
                       (
                         tr_noop("This guide can be replayed at any time from the device settings."),
                         tr_noop("See the StarPilot wiki for features and supported vehicles."),
@@ -439,12 +439,12 @@ class TrainingGuide(Widget):
 
     self._steps: list[Step] = [
       welcome,
-      SectionStep(1, tr_noop("What is StarPilot?"), (
-        tr_noop("StarPilot is an advanced driver assistance system."),
+      SectionStep(1, tr_noop("What is SoulPilot?"), (
+        tr_noop("SoulPilot is an advanced driver assistance system."),
         Span(tr_noop("A driver assistance system is not a self-driving car."), underline=True),
         (
-          tr_noop("This means StarPilot is designed to work with you, not without you."),
-          tr_noop("Your attention is required at all times to drive with StarPilot."),
+          tr_noop("This means SoulPilot is designed to work with you, not without you."),
+          tr_noop("Your attention is required at all times to drive with SoulPilot."),
         ),
       ), NAVY, nxt),
       ChecklistStep(tr_noop("Before we continue, please confirm the following:"), (
@@ -453,81 +453,81 @@ class TrainingGuide(Widget):
         tr_noop("I will keep control of my vehicle."),
       ), "check", GREEN, nxt),
       PhotoStep("path", tr_noop("The Driving Path"), (
-        tr_noop("StarPilot uses the road-facing camera to plan the best path to drive."),
+        tr_noop("SoulPilot uses the road-facing camera to plan the best path to drive."),
         tr_noop("Alongside this path, lane lines are displayed in white and road edges are displayed in red."),
       ), tr_noop("Tap the driving path to continue"), "path", NAVY, loader, PATH_RECT, nxt),
       PhotoStep("lead", tr_noop("The Lead Car Indicator"), ((
         tr_noop("The lead car indicator is displayed as a triangle under the lead car."),
-        tr_noop("StarPilot can detect 2 cars simultaneously. The second triangle will appear when a cut-in is detected."),
-        tr_noop("If no triangle is present, your car may be using its stock ACC system, and some StarPilot features may not be available."),
+        tr_noop("SoulPilot can detect 2 cars simultaneously. The second triangle will appear when a cut-in is detected."),
+        tr_noop("If no triangle is present, your car may be using its stock ACC system, and some SoulPilot features may not be available."),
         "–",
         Span(tr_noop("Tap the lead car indicator"), bold=True),
       ),), None, "lead", NAVY, loader, LEAD_RECT, nxt),
-      SectionStep(2, tr_noop("How to engage and control StarPilot"), (
+      SectionStep(2, tr_noop("How to engage and control SoulPilot"), (
         (
-          tr_noop("StarPilot is controlled using your car's cruise control inputs."),
+          tr_noop("SoulPilot is controlled using your car's cruise control inputs."),
           tr_noop("These are usually located on the steering wheel or on a control lever near the steering column."),
         ),
       ), TEAL, nxt),
-      PhotoStep("engage", tr_noop("Engage StarPilot"), (
+      PhotoStep("engage", tr_noop("Engage SoulPilot"), (
         (
-          tr_noop("When you are ready to engage StarPilot at a comfortable speed, engage the cruise control system and press “SET” to begin."),
-          tr_noop("A green border shows combined control while cruising. An orange border can show why StarPilot is slowing."),
+          tr_noop("When you are ready to engage SoulPilot at a comfortable speed, engage the cruise control system and press “SET” to begin."),
+          tr_noop("A green border shows combined control while cruising. An orange border can show why SoulPilot is slowing."),
         ),
       ), tr_noop("Tap “SET” in the image to continue"), "set", TEAL, loader, SET_RECT, nxt),
       PhotoStep("driver", tr_noop("Driver Monitoring"), (
         (
-          tr_noop("StarPilot monitors your awareness through the device's driver-facing camera."),
-          tr_noop("If StarPilot senses that your eyes aren't on the road, the system will go through a series of alerts and actions."),
+          tr_noop("SoulPilot monitors your awareness through the device's driver-facing camera."),
+          tr_noop("If SoulPilot senses that your eyes aren't on the road, the system will go through a series of alerts and actions."),
         ),
       ), tr_noop("Tap the driver to continue"), "driver", TEAL, loader, DRIVER_RECT, nxt),
       PhotoStep("distracted", tr_noop("Distracted Driving"), (
         (
           tr_noop("You must pay attention at all times."),
-          tr_noop("If you are distracted, StarPilot will show alerts of increasing severity, and you will be locked out from engaging."),
-          tr_noop("When StarPilot controls speed, it can slow the car as alerts escalate."),
+          tr_noop("If you are distracted, SoulPilot will show alerts of increasing severity, and you will be locked out from engaging."),
+          tr_noop("When SoulPilot controls speed, it can slow the car as alerts escalate."),
         ),
       ), tr_noop("Tap the alert to continue"), "alert", TEAL, loader, ALERT_RECT, nxt, draw_distracted_screen),
       dm_record,
       PhotoStep("max_speed", tr_noop("Adjust the Max Speed"), (
         tr_noop("Press + or - on your cruise control inputs to adjust the max speed shown in the upper left corner."),
-        tr_noop("This is only a maximum, not a set speed. StarPilot may drive slower for curves, the road scene, red lights, and stop signs."),
+        tr_noop("This is only a maximum, not a set speed. SoulPilot may drive slower for curves, the road scene, red lights, and stop signs."),
       ), tr_noop("Tap the max speed to continue"), "max_speed", TEAL, loader, MAX_SPEED_RECT, nxt),
-      SectionStep(3, tr_noop("How to change lanes with StarPilot"), (
+      SectionStep(3, tr_noop("How to change lanes with SoulPilot"), (
         (
-          tr_noop("If you are traveling above 20 mph (32 km/h), StarPilot can perform a lane change."),
+          tr_noop("If you are traveling above 20 mph (32 km/h), SoulPilot can perform a lane change."),
           tr_noop("Keep in mind that it is not capable of checking if a lane change is safe. This is your job."),
-          tr_noop("Once initiated, StarPilot will change lanes regardless if another vehicle is present."),
+          tr_noop("Once initiated, SoulPilot will change lanes regardless if another vehicle is present."),
         ),
       ), GRAY, nxt),
       PhotoStep("lane_change", tr_noop("Perform Lane Change"), (
         (
-          tr_noop("With StarPilot engaged, turn on your signal and check your surroundings."),
+          tr_noop("With SoulPilot engaged, turn on your signal and check your surroundings."),
           tr_noop("When it's safe, gently nudge the steering wheel towards your desired lane."),
-          tr_noop("The sequence of turn signal and wheel nudge will prompt StarPilot to change lanes."),
+          tr_noop("The sequence of turn signal and wheel nudge will prompt SoulPilot to change lanes."),
         ),
       ), tr_noop("Tap the steering wheel to continue"), "wheel", GRAY, loader, WHEEL_RECT, nxt),
-      SectionStep(4, tr_noop("How to disengage StarPilot"), (
+      SectionStep(4, tr_noop("How to disengage SoulPilot"), (
         tr_noop("Press the brake pedal to disengage speed control. Take over steering as needed."),
       ), BLUE, nxt),
       SectionStep("limited", tr_noop("Limited Features"), (
-        tr_noop("Keep in mind that StarPilot will not recognize certain scenarios including construction zones, close cut-ins, or pedestrians."),
+        tr_noop("Keep in mind that SoulPilot will not recognize certain scenarios including construction zones, close cut-ins, or pedestrians."),
         tr_noop("You must stay alert and be ready to retake control of the vehicle at all times."),
         tr_noop("Read more at docs.comma.ai/limitations."),
       ), BLUE, nxt, BODY_GAP),
-      PhotoStep("disengage", tr_noop("Disengage StarPilot"), (
+      PhotoStep("disengage", tr_noop("Disengage SoulPilot"), (
         (
-          tr_noop("While StarPilot is engaged, you may keep your hands on the wheel to override steering controls."),
+          tr_noop("While SoulPilot is engaged, you may keep your hands on the wheel to override steering controls."),
           tr_noop("If Always-On Lateral is armed, steering assist can continue after braking. Use the steering assist control to turn it off."),
         ),
       ), tr_noop("Tap the brake pedal to continue"), "pedal", BLUE, loader, PEDAL_RECT, nxt),
-      ChecklistStep(tr_noop("Let's review. StarPilot can:"), (
+      ChecklistStep(tr_noop("Let's review. SoulPilot can:"), (
         tr_noop("Determine a path to drive."),
         tr_noop("Maintain a maximum speed."),
         tr_noop("Maintain a safe distance from a lead car."),
         tr_noop("Change lanes with driver assistance."),
       ), "check", GREEN, nxt),
-      ChecklistStep(tr_noop("StarPilot cannot:"), (
+      ChecklistStep(tr_noop("SoulPilot cannot:"), (
         tr_noop("Replace your attention or readiness to take over."),
         tr_noop("See other cars during a lane change."),
         tr_noop("Avoid construction barriers, cones, or pedestrians."),

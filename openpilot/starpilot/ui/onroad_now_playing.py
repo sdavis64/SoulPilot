@@ -18,19 +18,19 @@ from openpilot.starpilot.system.starport.projection_layout import NOW_PLAYING_WI
 from openpilot.starpilot.ui import clip
 from openpilot.starpilot.ui.presentation import FontRole, TextSize
 
-PRIMARY = rl.Color(157, 114, 255, 255)
+PRIMARY = rl.Color(166, 22, 30, 255)
 BT_BLUE = rl.Color(96, 165, 250, 255)
-ACCENT = rl.Color(199, 174, 247, 255)
-INK = rl.Color(15, 13, 23, 255)
-TEXT = rl.Color(245, 242, 252, 255)
-MUTED = rl.Color(214, 210, 224, 255)
-TIMES = rl.Color(184, 178, 200, 255)
-DIM = rl.Color(214, 210, 224, 77)
+ACCENT = rl.Color(240, 208, 208, 255)
+INK = rl.Color(19, 13, 15, 255)
+TEXT = rl.Color(250, 245, 245, 255)
+MUTED = rl.Color(224, 212, 213, 255)
+TIMES = rl.Color(196, 180, 182, 255)
+DIM = rl.Color(224, 212, 213, 77)
 DISC = rl.Color(255, 255, 255, 36)
 CHIP = rl.Color(0, 0, 0, 89)
 BORDER = rl.Color(255, 255, 255, 31)
-WASH = (27, 20, 56)
-COVER_TINT = (80, 78, 92)
+WASH = (44, 14, 18)
+COVER_TINT = (88, 78, 80)
 
 CONTROLS = ('shuffle', 'previous', 'play_pause', 'next', 'repeat')
 REPEAT_NEXT = {'off': 'context', 'context': 'track', 'track': 'off'}
@@ -437,7 +437,7 @@ class NowPlayingWidget:
       self._big(rect, buttons, track, opacity, now)
 
   def _source_label(self, track):
-    return 'Phone' if track.get('source') == 'phone' else nfc(track.get('device') or 'StarPilot')
+    return 'Phone' if track.get('source') == 'phone' else nfc(track.get('device') or 'SoulPilot')
 
   def _chip(self, x, cy, track):
     label = self._source_label(track)
@@ -517,7 +517,7 @@ class NowPlayingWidget:
     _source_glyph(rl.Vector2(rect.x + rect.width - 20 - 22, rect.y + h / 2), 1.3, track.get('source'))
 
   def _elsewhere(self, rect, button, track, opacity, now, big):
-    name = nfc(track.get('device') or 'StarPilot')
+    name = nfc(track.get('device') or 'SoulPilot')
     busy = self._busy(track, now)
     pressed = self._pressed('play_here', now)
     if not big:

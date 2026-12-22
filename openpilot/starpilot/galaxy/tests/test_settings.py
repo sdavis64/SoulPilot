@@ -1006,7 +1006,7 @@ class SettingsGatewayTest(SettingsGatewayFixture):
     page = self.page("profiles")
     index = next(i for i, row in enumerate(page["rows"]) if row["label"] == "Selected Deceleration Profile")
     self.assertEqual(page["rows"][index]["value"], "Comfort")
-    self.assertEqual(page["rows"][index]["choices"], ["StarPilot Default", "Normal", "Comfort", "Sport"])
+    self.assertEqual(page["rows"][index]["choices"], ["SoulPilot Default", "Normal", "Comfort", "Sport"])
     intent = self.gateway.preview(page["view"], index, 0, self.session, self.generation, value="Sport")
     self.assertEqual(intent["proposed"], "Sport")
     self.assertIn("Use global preset", intent["question"])
@@ -1043,7 +1043,7 @@ class SettingsGatewayTest(SettingsGatewayFixture):
 
     fresh = self.page("profiles")
     rows = {row["label"]: row for row in fresh["rows"]}
-    self.assertEqual(rows["Selected Acceleration Profile"]["value"], "StarPilot Default")
+    self.assertEqual(rows["Selected Acceleration Profile"]["value"], "SoulPilot Default")
     self.assertEqual(rows["Selected Deceleration Profile"]["value"], "Comfort")
     for name in ("Selected Acceleration Profile", "Selected Deceleration Profile"):
       self.assertEqual(rows[name]["displayScale"], "selected-profile")

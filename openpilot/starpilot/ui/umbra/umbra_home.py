@@ -5,11 +5,10 @@ from openpilot.starpilot.ui.presentation import FontRole
 from openpilot.starpilot.ui.raylib import rl
 from openpilot.system.ui.lib.application import gui_app
 from .umbra_motion import layers, END
-from .menu_theme import skin, SECONDARY, INK
+from .menu_theme import skin, SECONDARY, INK, ICON_PURPLE
 
-ICON_PURPLE = rl.Color(201, 174, 255, 255)
-BUILD_INK = rl.Color(185, 172, 207, 255)
-DIVIDER = rl.Color(76, 61, 94, 255)
+BUILD_INK = rl.Color(202, 180, 183, 255)
+DIVIDER = rl.Color(94, 61, 66, 255)
 
 
 def drive_label(started, parked, effective):
@@ -48,8 +47,7 @@ def install_home():
     else:
       rl.draw_rectangle(0, 0, 536, 240, rl.BLACK)
       if logo:
-        drift = 12 * (1 - logo / 255)
-        image(skin('flash-eclipse'), 267.5 + drift, -87.5, 455, 227.5, rl.Color(255, 255, 255, logo))
+        rl.draw_texture_ex(skin('umbra-rest'), rl.Vector2(0, 0), 0, 1, rl.Color(255, 255, 255, logo))
 
     def fit_size(text, size, width, role=FontRole.MEDIUM):
       while size > 15 and self._measure(text, role, size).width > width:
@@ -66,12 +64,13 @@ def install_home():
       return self._measure(text, role, size).width
 
     brand_y = 7
-    self._text('StarPilot', FontRole.BRAND, 26, 22, brand_y, ICON_PURPLE)
+    baseline = brand_y + self.fonts.vertical_ink('SP', FontRole.BRAND, 26)[1]
+    # The letters stand 0.96 of the way down the name image.
+    image(gui_app.texture('images/soulpilot_wordmark.png', 294, 50), 21, baseline - 24 * 0.96, 141, 24, rl.WHITE)
     branch = state.branch.lower() if state.branch.lower() in ('testing', 'stable') else state.branch
     version = ' · '.join(value for value in (state.version, branch) if value)
     if version:
       version, size = fit_size(version, 23, 205)
-      baseline = brand_y + self.fonts.vertical_ink('SP', FontRole.BRAND, 26)[1]
       version_y = baseline - self.fonts.vertical_ink('17', FontRole.MEDIUM, size)[1]
       self._text(version, FontRole.MEDIUM, size, 180, version_y, INK)
 

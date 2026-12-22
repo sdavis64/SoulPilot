@@ -42,7 +42,13 @@ class FakeGraphics:
   def draw_rectangle_rounded_lines_ex(*_): pass
 
   @staticmethod
+  def Vector2(*values): return values
+
+  @staticmethod
   def draw_texture(*_): pass
+
+  @staticmethod
+  def draw_texture_pro(*_): pass
 
   @staticmethod
   def unload_texture(*_): pass
@@ -228,6 +234,7 @@ class TestProjectionOnroad(unittest.TestCase):
         events.append(('fonts', profile, headless_context))
 
       def draw(self, *_): events.append('draw')
+      def measure(self, text, _role, size): return SimpleNamespace(width=len(text) * size / 2, height=size)
       def close(self): events.append('fonts_closed')
 
     class Camera:
@@ -284,25 +291,49 @@ class TestProjectionOnroad(unittest.TestCase):
     self.assertEqual(events[-3:], ['view_closed', 'camera_closed', 'fonts_closed'])
     self.assertEqual(native.ui_state._offroad_transition_callbacks, [])
 
-  def test_standby_logo_loads_once_and_is_freed_on_close(self):
+  def logo_view(self):
     native, _ = self.dependencies()
-    logo = SimpleNamespace(width=300, height=250)
-    heights, drawn, unloaded = [], [], []
-    native.standby_logo = lambda height: heights.append(height) or logo
+    loads, drawn, unloaded = [], [], []
+
+    def load(name, height):
+      loads.append((name, height))
+      return SimpleNamespace(name=name, width=height * (6 if name == 'wordmark' else 2), height=height)
+
+    native.logo_texture = load
     native.rl = SimpleNamespace(**{name: getattr(FakeGraphics, name) for name in dir(FakeGraphics) if not name.startswith('_')})
-    native.rl.draw_texture = lambda texture, *_: drawn.append(texture)
-    native.rl.unload_texture = unloaded.append
-    view = projection.ProjectionOnroad(dependencies=native)
+    native.rl.draw_texture = lambda texture, x, y, _color: drawn.append((texture.name, x, y, x + texture.width, y + texture.height))
+    native.rl.draw_texture_pro = lambda texture, _source, target, *_: drawn.append((texture.name, *target))
+    native.rl.unload_texture = lambda texture: unloaded.append(texture.name)
+    return projection.ProjectionOnroad(dependencies=native), loads, drawn, unloaded
+
+  def test_standby_draws_the_glow_and_name_once_loaded_and_frees_them_on_close(self):
+    for path in projection.LOGO_IMAGES.values():
+      self.assertTrue(path.is_file())
+    view, loads, drawn, unloaded = self.logo_view()
     view.render()
     view.render()
-    self.assertEqual(heights, [576])
-    self.assertEqual(drawn, [logo, logo])
+    self.assertEqual([name for name, _ in loads], ['home_glow', 'wordmark'])
+    self.assertEqual([row[0] for row in drawn], ['home_glow', 'wordmark'] * 2)
+    self.assertEqual(drawn[0][1:], (0, 0, view.width, view.height))
+    _, left, top, right, bottom = drawn[1]
+    self.assertTrue(0 < left < right < view.width and 0 < top < bottom <= view.height / 2)
+    self.assertLessEqual(abs(left - (view.width - right)), 1)
     view.close()
-    self.assertEqual(unloaded, [logo])
+    self.assertCountEqual(unloaded, ['home_glow', 'wordmark'])
+
+  def test_corner_name_loads_once_and_stays_on_screen(self):
+    view, loads, drawn, unloaded = self.logo_view()
+    view._draw_wordmark()
+    view._draw_wordmark()
+    self.assertEqual(loads, [('wordmark', 30)])
+    _, _, _, right, bottom = drawn[0]
+    self.assertTrue(right <= view.width and bottom <= view.height)
+    view.close()
+    self.assertEqual(unloaded, ['wordmark'])
 
   def test_standby_without_logo_still_draws_text(self):
     native, events = self.dependencies()
-    native.standby_logo = lambda _height: None
+    native.logo_texture = lambda _name, _height: None
     view = projection.ProjectionOnroad(dependencies=native)
     self.addCleanup(view.close)
     view.render()

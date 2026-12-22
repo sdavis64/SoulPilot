@@ -18,7 +18,7 @@ from openpilot.starpilot.ui.feature_settings_state import (FEATURE_ROW_HEIGHT, F
 from openpilot.starpilot.ui.onroad_customization import read_customization
 from openpilot.starpilot.ui.presentation import FontRole, Profile
 from openpilot.starpilot.replay.timeline import LEGEND, TimelineHistory
-from openpilot.starpilot.ui.settings_geometry import (ACCENT, CONTROL_BG, CONTROL_BORDER, CONTROL_PRESSED_BG,
+from openpilot.starpilot.ui.settings_geometry import (ACCENT, ACCENT_INK, CONTROL_BG, CONTROL_BORDER, CONTROL_PRESSED_BG,
                                                      PANEL_BG, ROW_SEPARATOR, TEXT_MUTED, TEXT_PRIMARY, TEXT_SECONDARY, draw_rounded_fill,
                                                      draw_rounded_stroke, draw_settings_header, elide_text)
 from openpilot.system.ui.lib.application import FontWeight, gui_app
@@ -819,7 +819,7 @@ class ReplayPage(Widget):
     if not large and not scrubbing:
       draw_rounded_fill(rl.Rectangle(8, 8, 94, 28), rl.Color(8, 8, 10, 235))
     if large or not scrubbing:
-      self.fonts.draw('REPLAY', FontRole.SEMI_BOLD, 36 if large else 18, 30 if large else 12, 30 if large else 12, ACCENT)
+      self.fonts.draw('REPLAY', FontRole.SEMI_BOLD, 36 if large else 18, 30 if large else 12, 30 if large else 12, ACCENT_INK)
     if not self.controls:
       self._button('Stop', self._collapsed_stop_bounds(), not owner.busy)
       self._render_loading()

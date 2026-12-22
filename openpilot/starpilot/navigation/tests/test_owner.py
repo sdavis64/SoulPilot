@@ -321,7 +321,7 @@ def test_share_geocodes_place_links_without_coordinates(keyed):
 def test_share_without_a_map_place_asks_for_a_search(keyed):
   revision = keyed.read()['revision']
   with geocoded({}) as provider:
-    with pytest.raises(ValidationError, match='Open StarPilot to search for Starbucks') as error:
+    with pytest.raises(ValidationError, match='Open SoulPilot to search for Starbucks') as error:
       keyed.share('Starbucks', revision, True)
     assert error.value.query == 'Starbucks'
     with pytest.raises(ValidationError) as error:

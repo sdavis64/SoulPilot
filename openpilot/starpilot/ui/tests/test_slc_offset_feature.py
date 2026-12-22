@@ -123,7 +123,7 @@ class SlcOffsetFeatureTests(unittest.TestCase):
     self.assertIn("Select or connect", self.row("SpeedLimitController").reason)
     self.cp = cp
     cp.openpilotLongitudinalControl = False
-    self.assertIn("StarPilot speed control is unavailable", self.row("SpeedLimitController").reason)
+    self.assertIn("SoulPilot speed control is unavailable", self.row("SpeedLimitController").reason)
     cp.openpilotLongitudinalControl = True
     self.parked = False
     self.assertIn("settings context is unavailable", self.row("SpeedLimitController").reason)

@@ -24,7 +24,7 @@ HFP_VERSION = 0x0107
 INDICATORS = ",".join(('("call",(0,1))', '("callsetup",(0-3))', '("service",(0-1))', '("signal",(0-5))',
                        '("roam",(0,1))', '("battchg",(0-5))', '("callheld",(0-2))'))
 INDICATOR_VALUES = "0,0,1,5,0,5,0"
-OPERATOR = "StarPilot"
+OPERATOR = "SoulPilot"
 MAX_LINE = 512
 
 

@@ -110,7 +110,7 @@ class TeslaSettings(unittest.TestCase):
   def test_the_help_says_what_the_switch_does_now(self):
     assert 'startup' not in SYNC_HELP and 'restart' not in SYNC_HELP, 'it applies at once'
     assert 'lag a second or two' in SYNC_HELP and 'must use the same units' in SYNC_HELP
-    assert SYNC_HELP.startswith('StarPilot keeps its own set speed') and SYNC_HELP.endswith('Experimental.')
+    assert SYNC_HELP.startswith('SoulPilot keeps its own set speed') and SYNC_HELP.endswith('Experimental.')
     assert len(SYNC_HELP) < 240 and len(CABLE_HELP) < 220, 'short enough to read at a glance'
     assert RESTART_NEEDED == 'Available after the next startup'
 

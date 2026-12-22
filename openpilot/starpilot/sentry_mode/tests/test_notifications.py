@@ -109,7 +109,7 @@ def test_real_http_contracts_and_independent_channels(tmp_path):
       owner.tick()
     assert len(received) == 4
     paths = {path: (headers, body) for path, headers, body in received}
-    assert json.loads(paths['/discord'][1])['content'].startswith('StarPilot Sentry Mode:')
+    assert json.loads(paths['/discord'][1])['content'].startswith('SoulPilot Sentry Mode:')
     assert json.loads(parse_qs(paths['/webhook'][1].decode())['event'][0])['kind'] == 'test'
     assert paths['/ntfy'][0]['Priority'] == 'urgent'
     assert paths['/ntfy'][1].startswith(b'This is a test')
@@ -306,9 +306,9 @@ def test_missing_saved_images_send_original_text_contract(tmp_path, monkeypatch,
     sent = calls[0]
     assert not sent.get('files')
     if name == 'discord':
-      assert sent['json']['content'] == 'StarPilot Sentry Mode: Parked motion detected (warning).'
+      assert sent['json']['content'] == 'SoulPilot Sentry Mode: Parked motion detected (warning).'
     else:
-      assert sent['data']['content'] == 'StarPilot Sentry Mode: Parked motion detected (warning).'
+      assert sent['data']['content'] == 'SoulPilot Sentry Mode: Parked motion detected (warning).'
       assert json.loads(sent['data']['event']) == {'eventId': 'a' * 32, 'kind': 'warning', 'systemTimeMs': 1000000}
   finally:
     owner.close()
@@ -414,7 +414,7 @@ def test_battery_job_survives_restart_and_reaches_every_channel_with_voltage(tmp
     for name in ('ntfy', 'discord', 'webhook'):
       owner._send(name, {'token': '', 'url': 'https://example.test'}, None, job, 'key', '')
     assert posts[0]['data'] == text.encode() and posts[0]['headers']['Tags'] == 'battery,car'
-    assert posts[1]['json']['content'] == 'StarPilot Sentry Mode: ' + text
+    assert posts[1]['json']['content'] == 'SoulPilot Sentry Mode: ' + text
     assert json.loads(posts[2]['data']['event'])['voltage'] == 120
     owner._send('appPush', {'url': 'https://relay.example'}, {'token': 't', 'appId': 'com.starpilot.galaxy', 'label': 'Phone'}, job, 'key', '')
     assert posts[3]['json']['kind'] == 'battery' and posts[3]['json']['detail'] == text

@@ -22,7 +22,7 @@ export function validTmux(value) {
 }
 export function troubleshootReport(data) {
   if (!data) return ""
-  return ["StarPilot Troubleshoot", `Device: ${data.device.state || "Unavailable"}`,
+  return ["SoulPilot Troubleshoot", `Device: ${data.device.state || "Unavailable"}`,
     `Vehicle: ${data.vehicle.available ? data.vehicle.fingerprint : "Unavailable"}`,
     `Brand: ${data.vehicle.brand}`, `Longitudinal: ${data.vehicle.longitudinal ? "Available" : "Unavailable"}`, `Steering: ${data.vehicle.steering}`,
     ...data.snapshot.map(row => `${row.label}: ${row.value}`),

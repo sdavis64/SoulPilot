@@ -30,7 +30,11 @@ def test_compact_keeps_both_names_inside_the_model_row():
   # Stop after rendering the header; later sections need unrelated home state.
   class EndHeader(Exception):
     pass
-  view._icon.side_effect = EndHeader
+
+  def icon(name, *_):
+    if name != "images/soulpilot_wordmark.png":  # the name is drawn before the model row
+      raise EndHeader
+  view._icon.side_effect = icon
   try:
     with patch.object(view, "_measure", measure):
       view._compact(cast(HomeState, state))

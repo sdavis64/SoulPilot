@@ -13,7 +13,7 @@ const feed = new SettingsFeed({ publish: state => updates.push(state), later: ()
 async function reply(index, body, status = 200) {
   requests[index].resolve({ ok: status === 200, status, json: async () => body }); await flush()
 }
-const row = { label: "Use StarPilot Widgets", value: "Off", defaultValue: "On", resetAvailable: true,
+const row = { label: "Use SoulPilot Widgets", value: "Off", defaultValue: "On", resetAvailable: true,
   choices: ["Off", "On"], page: "", available: true, action: true, revision: "same-settings" }
 const page = { page: "appearance", parked: true, view: "opaque-view", rows: [row] }
 feed.start("appearance")
@@ -50,7 +50,7 @@ const events = []
 const button = buttons(render(context, [])).find(node => node.children === "Default")
 assert.ok(button, "the button is actually rendered for a setting with a default")
 assert.equal(button.props.disabled, false)
-assert.equal(button.props["aria-label"], "Reset Use StarPilot Widgets to default")
+assert.equal(button.props["aria-label"], "Reset Use SoulPilot Widgets to default")
 button.props.onClick()
 assert.deepEqual(events, [["reset-default", 2]])
 const savingRow = render({ ...context, locked: true, busy: true }, [])

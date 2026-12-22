@@ -59,7 +59,7 @@ export const AppDownloadReminder = {
     class="gx-app-download" @close="dismiss">
     <img class="gx-app-download__icon" src="./assets/galaxy-icon-180.png" width="72" height="72" alt="" />
     <h2 id="gx-app-download-title">Get the Galaxy app</h2>
-    <p id="gx-app-download-description">The most seamless way to connect to your StarPilot via Bluetooth, Wi-Fi, or over the network.</p>
+    <p id="gx-app-download-description">The most seamless way to connect to your SoulPilot via Bluetooth, Wi-Fi, or over the network.</p>
     <a class="gx-btn gx-app-download__get" :href="download.href" target="_blank" rel="noopener noreferrer" @click="dismiss">
       <i class="bi" :class="download.icon" aria-hidden="true"></i>{{ download.label }}</a>
     <div class="gx-app-download__actions">

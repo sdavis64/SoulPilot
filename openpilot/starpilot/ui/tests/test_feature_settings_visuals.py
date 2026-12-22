@@ -205,7 +205,7 @@ class FeatureVisualTests(unittest.TestCase):
           self.assertEqual("10%" in text, minimum == 0)
           saved = next(call for call in fonts.draw.call_args_list if call.args[1] == FontRole.SEMI_BOLD)
           self.assertEqual(saved.args[2], 140)
-          self.assertEqual(saved.args[-1], geometry.ACCENT)
+          self.assertEqual(saved.args[-1], geometry.ACCENT_INK)
           self.assertIn("Done", text)
           self.assertNotIn("Back", text)
           self.assertNotIn("Next", text)
@@ -669,11 +669,11 @@ class FeatureVisualTests(unittest.TestCase):
     self.drawing()
     for expanded in (True, False):
       for title, parent, back, expected in (
-        ("Driving Model", "StarPilot", True, ["< Back", "Driving Model"]),
+        ("Driving Model", "SoulPilot", True, ["< Back", "Driving Model"]),
         ("Device", "Settings", True, ["< Back", "Device"]),
         ("Lane Centering", "Driving Controls", True, ["< Back", "Driving Controls > ", "Lane Centering"]),
         ("Aggressive", "Long Planner", True, ["< Back", "Long Planner > ", "Aggressive"]),
-        ("StarPilot", "", False, ["StarPilot"]),
+        ("SoulPilot", "", False, ["SoulPilot"]),
       ):
         with self.subTest(expanded=expanded, title=title):
           fonts = fake_fonts()

@@ -88,7 +88,7 @@ def install():
     from PIL import Image, ImageDraw
 
     im = Image.new('RGBA', (size, size))
-    ImageDraw.Draw(im).rounded_rectangle((0, 0, size - 1, size - 1), radius=6, fill=(33, 26, 53))
+    ImageDraw.Draw(im).rounded_rectangle((0, 0, size - 1, size - 1), radius=6, fill=(46, 24, 28))
     return upload_image(im)
 
   for cls in (Key, IconKey):
@@ -102,7 +102,7 @@ def install():
       color = SECONDARY if isinstance(self, IconKey) else ICON_PURPLE
       alpha = max(0, min(255, round(255 * self._alpha_filter.x)))
       rl.draw_texture(keycap(round(size)), round(cx - size / 2), round(cy - size / 2), rl.WHITE if alpha == 255 else rl.Color(255, 255, 255, alpha))
-      self._color = rl.Color(color.r, color.g, color.b, alpha) if isinstance(self, IconKey) else rl.Color(246, 243, 251, alpha)
+      self._color = rl.Color(color.r, color.g, color.b, alpha) if isinstance(self, IconKey) else rl.Color(250, 245, 245, alpha)
       paint(self, rect)
 
     cls._render = key

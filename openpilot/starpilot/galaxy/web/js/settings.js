@@ -422,7 +422,7 @@ export const SettingsPage = {
         main.entries = main.entries.filter(entry => !jerk.includes(entry) && !follow.includes(entry))
         const preset = "profile:" + page + ":following"
         const following = cards.find(card => card.entries.some(({ row }) => row.id === preset))
-        if (following?.entries.find(({ row }) => row.id === preset)?.row.value === "StarPilot Default") {
+        if (following?.entries.find(({ row }) => row.id === preset)?.row.value === "SoulPilot Default") {
           following.entries.push(...follow)
         }
         if (this.state.jerkOpen) return [{ title: "Jerk settings", key: "jerk", entries: jerk, open: true }]
@@ -600,11 +600,11 @@ export const SettingsPage = {
       <p class="gx-page-description" v-else-if="(state.data?.page || initialPage) === 'sounds'">Adjust alert and chime volumes. Test alert plays on your comma while offroad; Auto previews a quiet-cabin starting level. Immediate warnings keep their safety volume ramp.</p>
       <p class="gx-page-description" v-else-if="(state.data?.page || initialPage) === 'display'">Brightness, screen sleep, and interaction timing.</p>
       <p class="gx-page-description" v-else-if="initialPage === 'lane_change'">Configure lane-change assistance, signal timing, steering pace and following gap.</p>
-      <p class="gx-page-description" v-else-if="state.data?.page === 'conditional' || state.data?.page.startsWith('conditional/')">Choose when to switch between Chill and End to End. Applies on supported vehicles when StarPilot controls acceleration and braking.</p>
+      <p class="gx-page-description" v-else-if="state.data?.page === 'conditional' || state.data?.page.startsWith('conditional/')">Choose when to switch between Chill and End to End. Applies on supported vehicles when SoulPilot controls acceleration and braking.</p>
       <p class="gx-page-description" v-else-if="state.data?.page === 'profiles'">Adjust acceleration, braking and following for each driving personality.</p>
       <p class="gx-page-description" v-else-if="state.data?.page === 'traffic'">Tune low-speed following and jerk, blending toward Aggressive at higher speeds.</p>
       <p class="gx-page-description" v-else-if="state.data?.page === 'aol'">Keep steering assistance active independently of cruise control.</p>
-      <p class="gx-page-description" v-else-if="state.data?.page === 'torque'">Tune how StarPilot applies steering torque.</p>
+      <p class="gx-page-description" v-else-if="state.data?.page === 'torque'">Tune how SoulPilot applies steering torque.</p>
       <p class="gx-page-description" v-else-if="state.data?.page === 'torque/developer'">Adjust supported steering parameters.</p>
       <p class="gx-page-description" v-else-if="state.data?.page === 'lane'">Choose lane-centering behavior and alerts.</p>
       <p class="gx-page-description" v-else-if="state.data?.page === 'curve'">Set how the vehicle slows for curves ahead.</p>

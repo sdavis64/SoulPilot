@@ -4,7 +4,7 @@ from openpilot.starpilot.saved_source import read_saved
 
 KEY = "UseVOACC"
 DESCRIPTION = ("Use vision-only adaptive cruise control instead of radar-assisted lead detection. " +
-               "Requires StarPilot longitudinal control. Applies next drive; radar faults and safety checks remain active.")
+               "Requires SoulPilot longitudinal control. Applies next drive; radar faults and safety checks remain active.")
 
 
 def selected(params, cp) -> bool:

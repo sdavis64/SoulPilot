@@ -189,7 +189,7 @@
       "name": "StarPort",
       "path": "/starport",
       "icon": "bi-phone",
-      "description": "Connect StarPilot directly to your car screen, customize its layout, save offline maps, and set up Spotify or phone audio",
+      "description": "Connect SoulPilot directly to your car screen, customize its layout, save offline maps, and set up Spotify or phone audio",
       "availability": "local-only",
       "visibility": "authenticated",
       "children": [

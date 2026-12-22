@@ -129,12 +129,15 @@ def test_stalled_renderer_output_is_captured_before_restart(tmp_path):
 def test_unavailable_frame_draws_the_logo():
   from openpilot.starpilot.system.starport.supervisor import Supervisor
   req = request()
-  frame = Supervisor._unavailable_frame(req, 'Starting StarPilot')
+  frame = Supervisor._unavailable_frame(req, 'Starting up')
   assert len(frame) == req.width * req.height * 4
-  # The logo is purple; without it the frame is only the dark background and white text.
+  # "Soul" is red and "Pilot" is white; without the images the frame is only black and light gray text.
   pixels = memoryview(frame).cast('B')
-  purple = sum(1 for i in range(0, len(frame), 4 * 97) if pixels[i + 2] > 120 and pixels[i + 2] > pixels[i + 1] + 60)
-  assert purple > 100
+  red = sum(1 for i in range(0, len(frame), 4 * 97) if pixels[i] > 150 and pixels[i] > pixels[i + 1] + 60)
+  white = sum(1 for i in range(0, len(frame), 4 * 97) if min(pixels[i:i + 3]) > 245)
+  assert red > 10 and white > 10
+  # The corner glow
+  assert pixels[4 * (req.width - 1)] > 100 and pixels[0] < 10
 
 
 @pytest.mark.parametrize('cold_start_seconds', [26.0, 40.0, 59.0])
@@ -188,11 +191,11 @@ def test_cold_start_timeout_still_exhausts_restart_budget(tmp_path):
 
 
 def drawn_rows(frame, width):
-  """Rows that differ from the card's dark background."""
+  """Rows with the logo or text on them, which are brighter than the corner glow."""
   rows = set()
   for row in range(len(frame) // (width * 4)):
     line = frame[row * width * 4:(row + 1) * width * 4]
-    if any(line[i] > 40 for i in range(0, len(line), 4)):
+    if any(line[i] > 180 for i in range(0, len(line), 4)):
       rows.add(row)
   return rows
 
@@ -201,7 +204,7 @@ def test_unavailable_card_stays_inside_a_top_aligned_visible_area():
   from openpilot.starpilot.system.starport.supervisor import Supervisor
   # The 2023 Polestar 2: 720x1280 with all 541 margin rows at the bottom, so it shows only the top 739 rows.
   req = FrameRequest(720, 1280, 0, 541, 33333, content_left=0, content_top=0)
-  rows = drawn_rows(Supervisor._unavailable_frame(req, 'Starting StarPilot'), req.width)
+  rows = drawn_rows(Supervisor._unavailable_frame(req, 'Starting up'), req.width)
   assert rows and max(rows) < 1280 - 541
   assert abs((min(rows) + max(rows)) / 2 - (1280 - 541) / 2) < 30  # centered in what the car shows
 
@@ -211,4 +214,4 @@ def test_unavailable_card_is_unchanged_for_centered_margins(content_top):
   from openpilot.starpilot.system.starport.supervisor import Supervisor
   base = FrameRequest(720, 1280, 0, 541, 33333)
   req = FrameRequest(720, 1280, 0, 541, 33333, content_left=0 if content_top is not None else None, content_top=content_top)
-  assert Supervisor._unavailable_frame(req, 'Starting StarPilot') == Supervisor._unavailable_frame(base, 'Starting StarPilot')
+  assert Supervisor._unavailable_frame(req, 'Starting up') == Supervisor._unavailable_frame(base, 'Starting up')

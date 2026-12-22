@@ -236,7 +236,7 @@ class BluezPhone:
       return
     # AutoConnect stays off: BlueZ would otherwise open this link to every
     # device with a hands-free role (headsets, other gadgets) when it connects.
-    options = {"Name": ("s", "StarPilot Hands-Free Gateway"), "RequireAuthentication": ("b", True),
+    options = {"Name": ("s", "SoulPilot Hands-Free Gateway"), "RequireAuthentication": ("b", True),
                "RequireAuthorization": ("b", False), "AutoConnect": ("b", False),
                "Version": ("q", hfp.HFP_VERSION), "Features": ("q", hfp.SDP_FEATURES)}
     try:

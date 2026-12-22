@@ -19,19 +19,19 @@ def confirmation_question(request):
   if request.key == "KonaRadarTesting":
     if request.vehicle_fingerprint == "KIA_EV6_2025":
       return f"{verb} the parked Alpha Long startup test? Keep the car in Park and out of READY until the test finishes."
-    return f"{verb} Radar Testing after restart? StarPilot steering and speed control will be off for the entire drive."
+    return f"{verb} Radar Testing after restart? SoulPilot steering and speed control will be off for the entire drive."
   if request.key == "AlphaLongitudinalEnabled":
-    return (f"{verb} Alpha Longitudinal after the next startup? StarPilot will request speed control instead of factory ACC. " +
+    return (f"{verb} Alpha Longitudinal after the next startup? SoulPilot will request speed control instead of factory ACC. " +
             "Automatic Emergency Braking may be disabled; exact startup checks still apply.")
   if request.key == MUTE_CLUSTER_TAKEOVER:
     return ("Mute the cluster takeover chime and message after the next startup?" if request.value == "On" else
             "Restore the cluster takeover chime and message after the next startup?")
   if request.key == "GMPedalLongitudinal":
     return (f"{verb} Pedal Speed Control after the next startup? " +
-            "A compatible connected interceptor must be detected before StarPilot can control it.")
+            "A compatible connected interceptor must be detected before SoulPilot can control it.")
   if request.key == "DisableOpenpilotLongitudinal":
     verb = "Turn off" if request.value == "On" else "Turn on"
-    return f"{verb} StarPilot speed control after the next startup? Steering stays unchanged."
+    return f"{verb} SoulPilot speed control after the next startup? Steering stays unchanged."
   if request.key == "SubaruAvhStartup":
     return f"{verb} AVH ON at the next startup? A bounded request runs once in Park with the engine running."
   if request.key == "SubaruStopStartOff":
@@ -45,7 +45,7 @@ def confirmation_question(request):
   if request.key == "SubaruRedneckCruise":
     return f"{verb} software cruise after the next startup? Stock ACC keeps pedal control."
   if request.key == "ToyotaDashDistanceSync":
-    return f"{verb} matching StarPilot personality to the Toyota dash distance after the next startup?"
+    return f"{verb} matching SoulPilot personality to the Toyota dash distance after the next startup?"
   if request.key == "ToyotaEnhancedBsm":
     return f"{verb} Enhanced Blind Spot Monitoring after the next startup?"
   if request.key == "SNGHack":
@@ -67,6 +67,6 @@ def confirmation_question(request):
   if request.key == "TeslaParkOffroad":
     return f"{verb} Go Offroad in Park?"
   if request.key == "TeslaSpeedSync":
-    return (f"{verb} Comma can set speed on Tesla dashboard? While it is on, StarPilot keeps its own set speed and scrolls the " +
+    return (f"{verb} Comma can set speed on Tesla dashboard? While it is on, SoulPilot keeps its own set speed and scrolls the " +
             "Tesla's set speed to match it.")
   raise ValueError("Unsupported vehicle preference")

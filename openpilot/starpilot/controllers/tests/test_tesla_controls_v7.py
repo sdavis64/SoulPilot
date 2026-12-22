@@ -86,7 +86,7 @@ def test_rows_are_the_scroll_information_then_the_controls_in_order(tmp_path, mo
   assert [row.value for row in rows[:4]] == ['Increase set speed'] * 2 + ['Decrease set speed'] * 2
   assert not any(row.available or row.choices for row in rows[:4]), 'the scroll is never assignable'
   down, up = rows[8], rows[9]
-  assert (down.value, down.available, up.value, up.available) == ('Engage StarPilot', False, 'Disengage StarPilot', False)
+  assert (down.value, down.available, up.value, up.available) == ('Engage SoulPilot', False, 'Disengage SoulPilot', False)
   hold = rig.row(PREFIX + STALK_HOLD)
   assert (hold.value, hold.available) == ('Resume Speed Limit + Offset', False)
   half = rig.row(PREFIX + STALK_TAP)

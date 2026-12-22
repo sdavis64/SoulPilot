@@ -181,7 +181,7 @@ const projection = JSON.parse(execFileSync(process.env.PYTHON || 'python3', ['-c
         }
         const more = page.getByRole('button', {name:'More actions', exact:true})
         await more.click()
-        for (const name of ['Reload saved', 'Reset to stock StarPilot'])
+        for (const name of ['Reload saved', 'Reset to stock SoulPilot'])
           assert.equal(await page.getByRole('menuitem', {name, exact:true}).isVisible(), true)
         await more.click()
         const saveButton = page.getByRole('button', {name:'Save changes', exact:true})

@@ -99,7 +99,7 @@ export async function decodeLayoutBackup(text, cryptoSource = globalThis.crypto)
   if (!object(parsed) || Object.keys(parsed).join(",") !== "format,version,screen,document,sha256" ||
       parsed.format !== FORMAT || parsed.version !== VERSION || !Object.hasOwn(LAYOUT_SCREENS, parsed.screen) ||
       !/^[0-9a-f]{64}$/.test(parsed.sha256) || text.trimEnd() !== JSON.stringify(parsed)) {
-    throw new Error("Choose a StarPilot layout file.")
+    throw new Error("Choose a SoulPilot layout file.")
   }
   const content = body(parsed.screen, parsed.document)
   if (await sha256(JSON.stringify(content), cryptoSource) !== parsed.sha256) {
@@ -201,6 +201,6 @@ export function importLayout(draft, defaults, screen, metadata, file) {
 
 export function importWarning({ missing, unknown, misfit }) {
   return [missing.length ? "Not in this file, left off: " + missing.join(", ") + "." : "",
-    unknown.length ? "Not in this StarPilot version, skipped: " + unknown.join(", ") + "." : "",
+    unknown.length ? "Not in this SoulPilot version, skipped: " + unknown.join(", ") + "." : "",
     misfit.length ? "Position or size no longer fits, left off: " + misfit.join(", ") + "." : ""].filter(Boolean).join(" ")
 }

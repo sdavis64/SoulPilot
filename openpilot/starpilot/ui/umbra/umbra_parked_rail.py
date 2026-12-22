@@ -10,7 +10,7 @@ def rail():
   scale = 4
   image = Image.new('RGBA', (58 * scale, 222 * scale))
   draw = ImageDraw.Draw(image)
-  ink = (185, 183, 207, 255)
+  ink = (204, 186, 189, 255)
 
   def box(coords):
     return tuple(round(v * scale) for v in coords)
@@ -21,9 +21,9 @@ def rail():
     for x, y in (points[0], points[-1]):
       draw.ellipse(box((x - radius, y - radius, x + radius, y + radius)), fill=ink)
 
-  draw.rounded_rectangle(box((1, 0, 57, 222)), radius=22 * scale, fill=(20, 18, 30), outline=(38, 35, 49), width=1 * scale)
+  draw.rounded_rectangle(box((1, 0, 57, 222)), radius=22 * scale, fill=(26, 17, 19), outline=(50, 36, 39), width=1 * scale)
   for y in (75, 147):
-    draw.line(box((21, y, 37, y)), fill=(52, 47, 66), width=scale)
+    draw.line(box((21, y, 37, y)), fill=(68, 48, 52), width=scale)
   # A face above open shoulders reads as driver monitoring at the native 36px size.
   draw.ellipse(box((23, 25, 35, 38)), outline=ink, width=3 * scale)
   draw.arc(box((16, 40, 42, 59)), 188, 352, fill=ink, width=3 * scale)

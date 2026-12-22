@@ -24,7 +24,7 @@ def cruise_rows(owner: FeatureSettingsOwner, configurable: bool) -> list[Feature
   unit_value, unit_raw, unit_valid = owner._value("IsMetric")
   unit_valid = unit_valid and unit_value in ("0", "1") and owner._readable("IsMetric")
   unit = "km/h" if unit_value == "1" else "mph"
-  reason = "Requires StarPilot cruise speed control" if capability is None else "Requires a compatible cruise configuration"
+  reason = "Requires SoulPilot cruise speed control" if capability is None else "Requires a compatible cruise configuration"
   rows = []
   if toyota_capability is not None:
     value, raw, valid = owner._value("ReverseCruise")
@@ -45,7 +45,7 @@ def cruise_rows(owner: FeatureSettingsOwner, configurable: bool) -> list[Feature
                            step=1.0 if valid else 0.0, minimum=1.0, maximum=150.0 if unit_value == "1" else 99.0,
                            unit=unit if unit_valid else "", available=allowed and valid and unit_valid,
                            reason="Invalid saved value or units" if not valid or not unit_valid else
-                                  "Used when StarPilot controls cruise speed" if allowed else reason,
+                                  "Used when SoulPilot controls cruise speed" if allowed else reason,
                            capability=capability, dependencies=(("IsMetric", unit_raw),),
                            display_unit=unit if unit_valid else "", default_value=str(default)))
   return rows

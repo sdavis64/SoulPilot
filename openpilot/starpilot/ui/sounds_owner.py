@@ -44,12 +44,12 @@ class SoundsOwner:
       saved = read_volume(self.params, key)
       numeric = saved.valid and saved.value != AUTO
       value = "Auto" if saved.value == AUTO else str(saved.value) if saved.valid else "Invalid saved level"
-      reason = (("StarPilot Auto keeps a 50% baseline and follows ambient sound" if selected == DEFAULT_PACK else
+      reason = (("SoulPilot Auto keeps a 50% baseline and follows ambient sound" if selected == DEFAULT_PACK else
                   "Follows ambient sound") if saved.value == AUTO else
                 "Fixed saved level" if saved.valid else
                 "Saved level cannot be read" if not saved.readable else "Choose Auto to repair")
       if key in ("WarningImmediateVolume", "WarningSoftVolume") and saved.valid:
-        reason = (("StarPilot Auto keeps a 50% baseline; ramps to full volume" if selected == DEFAULT_PACK else
+        reason = (("SoulPilot Auto keeps a 50% baseline; ramps to full volume" if selected == DEFAULT_PACK else
                    "Follows ambient sound; ramps to full volume") if saved.value == AUTO else
                   "Minimum starting level; still ramps to full volume")
       rows.append(FeatureRow(key, label, value, source=saved.raw, choices=("Auto",) if numeric else choices(key),

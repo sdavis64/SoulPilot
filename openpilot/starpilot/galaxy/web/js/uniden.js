@@ -41,8 +41,8 @@ export const EDGE_PARTS = {
 }
 // Ka and laser are what police radar and lidar use, so learning them asks first.
 export const LEARN_WARNINGS = {
-  KA: { title: 'Learn Ka lockouts automatically?', body: 'Ka is the band most police radar uses. A learned Ka lockout keeps that signal quiet at that place on later drives, so a real radar set up there could go unannounced. StarPilot learns a Ka source only after five separate passes, and a signal stronger than any seen there still alerts.' },
-  LASER: { title: 'Learn laser lockouts automatically?', body: 'Laser is almost always police lidar aimed at you, and by the time it alerts the reading is usually taken. A learned laser lockout keeps laser quiet at that place on later drives. StarPilot learns a laser source only after five separate passes.' },
+  KA: { title: 'Learn Ka lockouts automatically?', body: 'Ka is the band most police radar uses. A learned Ka lockout keeps that signal quiet at that place on later drives, so a real radar set up there could go unannounced. SoulPilot learns a Ka source only after five separate passes, and a signal stronger than any seen there still alerts.' },
+  LASER: { title: 'Learn laser lockouts automatically?', body: 'Laser is almost always police lidar aimed at you, and by the time it alerts the reading is usually taken. A learned laser lockout keeps laser quiet at that place on later drives. SoulPilot learns a laser source only after five separate passes.' },
 }
 const BAND_SCENARIO = { K: 'k-ahead', KA: 'ka-strong', LASER: 'laser' }
 const BANDS = { X: 'X', K: 'K', KA: 'Ka', LASER: 'Laser' }
@@ -404,7 +404,7 @@ export const UnidenPanel = {
               <div class="gx-uniden__rule-footer"><div><p class="gx-note">{{ ruleRange(rule) }}</p><p class="gx-note">Keep tolerance at 0 unless the reading drifts.</p></div>
                 <button class="gx-btn gx-btn--tonal" type="button" @click="config.frequency_rules.splice(index, 1)" :aria-label="'Remove rule ' + (index + 1)">Remove</button></div>
             </fieldset>
-            <p v-if="config.frequency_rules.length" class="gx-note">Another source at the same frequency will also match. These rules are saved in StarPilot, not the detector’s lockout memory.</p>
+            <p v-if="config.frequency_rules.length" class="gx-note">Another source at the same frequency will also match. These rules are saved in SoulPilot, not the detector’s lockout memory.</p>
           </div>
         </section>
         <GxDialog v-if="confirmLearn" class="gx-layout__leave-dialog" labelledby="gx-uniden-learn-title" describedby="gx-uniden-learn-body" alert @close="confirmLearn = null">

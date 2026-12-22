@@ -587,7 +587,7 @@ export const SoftwarePage = {
       if (this.selectedVersion?.hash === this.downloadedCommit) return this.operations?.history?.downloadedReleaseNotes
       return null
     },
-    commitsUrl() { return this.data?.installed.branch ? `https://github.com/StarPilotHQ/StarPilot/commits/${encodeURIComponent(this.data.installed.branch)}/` : "" },
+    commitsUrl() { return this.data?.installed.branch ? `https://github.com/sdavis64/SoulPilot/commits/${encodeURIComponent(this.data.installed.branch)}/` : "" },
   },
   methods: {
     switchRow,

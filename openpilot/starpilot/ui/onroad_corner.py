@@ -7,12 +7,12 @@ import math
 from openpilot.starpilot.ui.raylib import rl
 
 
-def _aether_color(t: float, alpha: int) -> rl.Color:
+def _glow_color(t: float, alpha: int) -> rl.Color:
   if t <= 0.5:
     w = t * 2.0
-    return rl.Color(int(196 - 24 * w), int(158 - 33 * w), 255, alpha)
+    return rl.Color(int(240 - 37 * w), int(95 - 36 * w), int(100 - 35 * w), alpha)
   w = (t - 0.5) * 2.0
-  return rl.Color(int(172 - 84 * w), int(125 - 75 * w), int(255 - 97 * w), alpha)
+  return rl.Color(int(203 - 113 * w), int(59 - 47 * w), int(65 - 49 * w), alpha)
 
 
 @lru_cache(maxsize=4)
@@ -29,9 +29,9 @@ def _commands(x: float, y: float, width: float, height: float) -> tuple:
   for index in range(steps):
     t = (index + 0.5) * inverse
     base_alpha = int(160 * (1 - t) ** 1.40)
-    purple_alpha = int(105 * (1 - t) ** 1.75)
-    for color in (rl.Color(8, 6, 18, base_alpha) if base_alpha > 0 else None,
-                  _aether_color(t, purple_alpha) if purple_alpha > 0 else None):
+    glow_alpha = int(105 * (1 - t) ** 1.75)
+    for color in (rl.Color(18, 6, 8, base_alpha) if base_alpha > 0 else None,
+                  _glow_color(t, glow_alpha) if glow_alpha > 0 else None):
       if color is None:
         continue
       if index == 0:
@@ -50,8 +50,8 @@ def _commands(x: float, y: float, width: float, height: float) -> tuple:
   line_width = 4.6 * scale
   offset = 1.6 * scale
   shifted = tuple(rl.Vector2(point.x + offset, point.y + offset) for point in (tail, tip, wing1, wing2))
-  layers = ((shifted[0], shifted[1], shifted[2], shifted[3], line_width + 2 * scale, rl.Color(8, 6, 16, 105)),
-            (tail, tip, wing1, wing2, line_width + 3.2 * scale, rl.Color(185, 145, 255, 55)),
+  layers = ((shifted[0], shifted[1], shifted[2], shifted[3], line_width + 2 * scale, rl.Color(16, 6, 8, 105)),
+            (tail, tip, wing1, wing2, line_width + 3.2 * scale, rl.Color(240, 95, 100, 55)),
             (tail, tip, wing1, wing2, line_width, rl.Color(255, 255, 255, 225)),
             (tail, tip, wing1, wing2, 2.0 * scale, rl.Color(255, 255, 255, 240)))
   for start, end, first_wing, second_wing, stroke_width, color in layers:
