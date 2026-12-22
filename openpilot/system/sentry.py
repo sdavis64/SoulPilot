@@ -23,6 +23,9 @@ class SentryProject(Enum):
   SELFDRIVE_NATIVE = SELFDRIVE
 
 
+# SoulPilot sends no crash reports: the project above belongs to StarPilot, and SoulPilot's bugs aren't theirs.
+# Crash logs are still saved on the device.
+REMOTE_REPORTING = False
 EXIT_FLUSH_TIMEOUT = 0.5
 HTTP_TIMEOUT = 2
 TRANSPORT_QUEUE_SIZE = 32
@@ -41,7 +44,7 @@ def _load_sdk() -> ModuleType:
 
 def init(project: SentryProject = SentryProject.SELFDRIVE) -> bool:
   global sdk, _initialized_pid
-  if PC:
+  if PC or not REMOTE_REPORTING:
     return False
   fresh = _initialized_pid != os.getpid()
   try:

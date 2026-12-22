@@ -25,6 +25,7 @@ def reporting(monkeypatch, tmp_path):
   monkeypatch.setattr(socket.socket, 'connect', deny_network)
   monkeypatch.setattr(socket.socket, 'connect_ex', deny_network)
   monkeypatch.setattr(sentry, 'PC', False)
+  monkeypatch.setattr(sentry, 'REMOTE_REPORTING', True)
   monkeypatch.setattr(sentry.Paths, 'log_root', lambda: str(tmp_path))
   metadata = SimpleNamespace(canonical='0.0-test-' + 'a' * 40 + '-test', channel='testing', openpilot=SimpleNamespace(version='0.0-test',
                              git_origin='github.com/test/project', git_commit='a' * 40, is_dirty=False))
@@ -257,6 +258,22 @@ def test_pc_does_not_initialize_sdk(reporting, monkeypatch):
   monkeypatch.setattr(sentry, '_load_sdk', loader)
   assert sentry.init() is False
   loader.assert_not_called()
+
+
+def test_reporting_is_off_by_default_and_crash_logs_stay_local(monkeypatch, tmp_path):
+  assert sentry.REMOTE_REPORTING is False
+  loader = Mock()
+  monkeypatch.setattr(sentry, 'PC', False)
+  monkeypatch.setattr(sentry, 'sdk', None)
+  monkeypatch.setattr(sentry, '_load_sdk', loader)
+  monkeypatch.setattr(sentry.Paths, 'log_root', lambda: str(tmp_path))
+  assert sentry.init() is False
+  assert sentry.init(sentry.SentryProject.SELFDRIVE_NATIVE) is False
+  sentry.capture_exception(RuntimeError('kept on the device'))
+  sentry.report_tombstone('tombstone', 'native crash', 'contents')
+  sentry.flush()
+  loader.assert_not_called()
+  assert 'kept on the device' in (tmp_path / 'crash/error.txt').read_text()
 
 
 def test_packaged_sdk_is_complete_and_matches_provenance(reporting):

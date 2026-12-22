@@ -51,10 +51,11 @@ def test_server_acknowledgement_and_stable_retry_id(endpoint):
   assert 'never-send' not in json.dumps(received)
 
 
-def test_default_project_unless_disabled_or_overridden(tmp_path):
+def test_nothing_is_sent_without_a_configured_project(tmp_path):
   path = tmp_path / 'bugsink.json'
-  sender = configured_sender(path)
-  assert sender.endpoint == 'https://bugsink.firestar.link/api/3/store/'
+  assert configured_sender(path) is None
+  path.write_text(json.dumps({'enabled': True}))
+  assert configured_sender(path) is None
   path.write_text(json.dumps({'dsn': 'https://key@example.com/7'}))
   assert configured_sender(path).endpoint == 'https://example.com/api/7/store/'
   path.write_text(json.dumps({'enabled': False}))
@@ -87,7 +88,7 @@ def test_session_release_is_not_overwritten_by_uploading_build(endpoint):
 
 
 def test_sender_logger_and_tags_can_be_overridden_for_other_reporters():
-  from openpilot.starpilot.system.starport.bugsink_transport import Sender, DEFAULT_DSN
+  from openpilot.starpilot.system.starport.bugsink_transport import Sender
   seen = []
   class Response:
     status = 200
@@ -99,7 +100,7 @@ def test_sender_logger_and_tags_can_be_overridden_for_other_reporters():
       seen.append({"body": json.loads(gzip.decompress(request.data)), "ua": request.headers["User-agent"]})
       seen[0]["id"] = seen[0]["body"]["event_id"]
       return Response()
-  assert Sender(DEFAULT_DSN, opener=Opener(), logger="phone_audio", client="starpilot-pa/1", schema_tags={"pa.schema": "1"})(message="x")
+  assert Sender('https://key@example.com/3', opener=Opener(), logger="phone_audio", client="starpilot-pa/1", schema_tags={"pa.schema": "1"})(message="x")
   body = seen[0]["body"]
   assert body["logger"] == "phone_audio" and seen[0]["ua"] == "starpilot-pa/1"
   assert body["tags"]["pa.schema"] == "1" and "aa.schema" not in body["tags"]

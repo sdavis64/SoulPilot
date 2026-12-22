@@ -1,5 +1,8 @@
 # Usage statistics
 
+**Off in SoulPilot.** The `usage_stats` process is disabled in `process_config.py`, so nothing
+below is sent. The code is kept as StarPilot ships it.
+
 The manager worker reports to `stats.firestar.link` after a drive and
 once after startup with a valid clock and a previously verified model.
 Fresh installs wait for an observed running model before reporting; a saved

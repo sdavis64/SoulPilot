@@ -15,7 +15,6 @@ from openpilot.starpilot.system.starport import identity
 from openpilot.starpilot.system.starport.bugsink_diagnosis import sanitize
 
 CONFIG_PATH = identity.DATA_DIR / "bugsink.json"
-DEFAULT_DSN = "https://3afdea6603b94eb089ec84953413619b@bugsink.firestar.link/3"
 HTTP_TIMEOUT_S = 5
 MAX_EVENT_BYTES = 512 << 10
 
@@ -107,6 +106,8 @@ def configured_sender(path: Path = CONFIG_PATH, *, active=lambda: True, **sender
     config = json.loads(path.read_text())
   except FileNotFoundError:
     config = {}
-  if not isinstance(config, dict) or config.get("enabled") is False:
+  # SoulPilot has no default project, so Android Auto and phone audio reports don't go to StarPilot.
+  # They are only sent if bugsink.json names a project.
+  if not isinstance(config, dict) or config.get("enabled") is False or not config.get("dsn"):
     return None
-  return Sender(config.get("dsn") or DEFAULT_DSN, metadata=device_metadata(), allow_http=config.get("allow_http") is True, active=active, **sender_options)
+  return Sender(config["dsn"], metadata=device_metadata(), allow_http=config.get("allow_http") is True, active=active, **sender_options)
