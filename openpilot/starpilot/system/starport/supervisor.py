@@ -67,6 +67,7 @@ HFP_FRESH = 3.0              # a hands-free link from the car this recent still 
 ADAPTER_CALL_FRESH = 8.0     # an AAWireless waits about 10 s for Android Auto after each call; this leaves time to answer
 COMMA_PAGE_WINDOW = 6.0         # a hands-free link this soon after we paged the car is ours; later is the car's
 RFCOMM_BUSY_WAITS = (1.0, 2.0)   # the kernel can still hold the last session's channel for a moment
+ADAPTER_LINK_CHECK_S = 0.5   # how often the wait for an adapter's call asks BlueZ whether the adapter is connected
 CAR_FIRST_WAIT = 8.0         # at ignition, give the car this long to open hands-free before the comma pages it
 WIRED_HFP_WAIT = 8.0         # wired hands-free: longest wait for the car to take the hands-free link
 WIRED_HFP_SETTLE = 1.0       # the car finishes its hands-free setup before it is asked for the screen
@@ -1402,11 +1403,20 @@ class Supervisor:
         return
       self._wait(min(0.1, remaining))
 
-  def _await_car_first(self) -> None:
+  def _adapter_linked(self, bluez) -> bool | None:
+    try:
+      device = bluez.device(self.config["receiver_address"])
+    except Exception:
+      return None  # BlueZ is busy or restarting: unknown, so the wait goes on
+    return bool(device and device.get("connected"))
+
+  def _await_car_first(self, *, dropped: bool = False) -> None:
     """At ignition the car pages the comma for hands-free on its own. Paging it at the same moment crosses the two
     connections, and the kernel can drop the one that won while the controller keeps it (see StrayLinkError).
 
-    An adapter that calls its phones in turn gets longer, and the car behind it calling does not count."""
+    An adapter that calls its phones in turn gets longer, and the car behind it calling does not count. Its call can be
+    just the Bluetooth link: it then waits about 10 s for us to open Android Auto, so go as soon as the link is up. After
+    ``dropped`` projection a link that is already up may be the dead one, so only a new link counts."""
     adapter_wait = car_profiles.tuning(self.config)["adapter_first_s"]
     wait = max(CAR_FIRST_WAIT, adapter_wait)
     began = time.monotonic()
@@ -1419,10 +1429,18 @@ class Supervisor:
       if self.config.get("phone_class", True):
         bluez.set_phone_class()
     self._hfp_link.clear()
+    old_link, next_check = dropped, began
     while (remaining := began + wait - time.monotonic()) > 0:
       if self._receiver_seen_at >= began if adapter_wait else self._hfp_link.is_set():
         self.log("car_first_wait", outcome="hfp", waited_s=round(wait - remaining, 1))
         return
+      if adapter_wait and time.monotonic() >= next_check:
+        next_check = time.monotonic() + ADAPTER_LINK_CHECK_S
+        linked = self._adapter_linked(bluez)
+        if linked and not old_link:
+          self.log("car_first_wait", outcome="linked", waited_s=round(wait - remaining, 1))
+          return
+        old_link = old_link and linked is not False
       self._wait(min(0.1, remaining))
     self.log("car_first_wait", outcome="timeout", waited_s=wait)
 
@@ -1464,6 +1482,7 @@ class Supervisor:
     lease = self._lease() if wireless else NoLease()
     attempt = 0
     car_first = trigger == "onroad" and wireless
+    dropped = False  # whether that wait follows a session that broke off
     try:
       while not self._stop.is_set():
         started = time.monotonic()
@@ -1476,7 +1495,7 @@ class Supervisor:
         try:
           if car_first:
             car_first = False
-            self._await_car_first()
+            self._await_car_first(dropped=dropped)
           self._attempt(lease)
           self.log("session_ended")
         except Cancelled:
@@ -1503,9 +1522,9 @@ class Supervisor:
             self.log.capture_stall()
           if isinstance(error, StrayLinkError):
             self._clear_stray_link()
-            car_first = True  # the car pages right back once its link drops; let it, rather than crossing it again
+            car_first = dropped = True  # the car pages right back once its link drops; let it, rather than crossing it again
           elif wireless and stage == "streaming" and car_profiles.tuning(self.config)["adapter_first_s"]:
-            car_first = True  # the adapter restarts its round of calls when projection drops
+            car_first = dropped = True  # the adapter restarts its round of calls when projection drops
         finally:
           self._close_sockets()
           self._attempt_ended_at = time.monotonic()

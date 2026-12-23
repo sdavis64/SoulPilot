@@ -90,9 +90,10 @@ def test_car_already_reaching_out_skips_the_wait(identity, tmp_path, monkeypatch
 MAZDA = "AA:BB:CC:DD:EE:77"
 
 
-def _adapter(sup):
+def _adapter(sup, connected=False):
   """An AAWireless with the car's own Bluetooth linked behind it."""
   sup.config.update(car_type="adapter", car_profile_override="aawireless", companion_address=MAZDA)
+  sup._phone().connected = connected
 
 
 def test_aawireless_start_waits_for_the_adapter_not_the_car_behind_it(identity, tmp_path, monkeypatch):
@@ -120,10 +121,66 @@ def test_aawireless_wait_ends_when_the_adapter_never_calls(identity, tmp_path, m
   assert starts[0] == pytest.approx(125.0, abs=0.2)
 
 
+# Seconds the adapter held its Bluetooth link to the comma, counted from the start of two drives on 2026-12-23. It never
+# opened hands-free, so both waits ran the full 25 s.
+@pytest.mark.parametrize("links, goes_at", [([(-4.9, 6.1), (12.1, 22.1)], 0.0), ([(-4.5, 6.5), (10.5, 21.5)], 0.0),
+                                            ([(5.0, 16.0)], 5.0), ([], 25.0)])
+def test_aawireless_wait_ends_once_the_adapter_is_connected(identity, tmp_path, monkeypatch, links, goes_at):
+  sup, _ = make_supervisor(identity, tmp_path, monkeypatch, lambda *a, **k: socket.socketpair()[0])
+  _adapter(sup)
+  bluez = sup._phone()
+
+  def link(t):
+    bluez.connected = any(start <= t - 100.0 < end for start, end in links)
+
+  now = _virtual_time(sup, monkeypatch, on_wait=link)
+  link(now[0])
+  starts = _stop_after_first_attempt(sup, monkeypatch, now)
+  sup._run(1, trigger="onroad")
+  assert 100.0 + goes_at <= starts[0] < 100.8 + goes_at
+  assert _events(sup, "car_first_wait")[0]["outcome"] == ("linked" if links else "timeout")
+
+
+@pytest.mark.parametrize("down_at, up_at, goes_at", [(None, None, 25.0), (3.0, 9.0, 9.0)])
+def test_after_a_drop_only_a_new_adapter_link_ends_the_wait(identity, tmp_path, monkeypatch, down_at, up_at, goes_at):
+  sup, _ = make_supervisor(identity, tmp_path, monkeypatch, lambda *a, **k: socket.socketpair()[0])
+  _adapter(sup, connected=True)
+  bluez = sup._phone()
+
+  def link(t):
+    bluez.connected = down_at is None or not down_at <= t - 100.0 < up_at
+
+  now = _virtual_time(sup, monkeypatch, on_wait=link)
+  sup._await_car_first(dropped=True)
+  assert 100.0 + goes_at <= now[0] < 100.8 + goes_at
+
+
+def test_aawireless_wait_survives_a_bluetooth_error(identity, tmp_path, monkeypatch):
+  sup, _ = make_supervisor(identity, tmp_path, monkeypatch, lambda *a, **k: socket.socketpair()[0])
+  _adapter(sup)
+
+  def broken(_address):
+    raise RuntimeError("BlueZ is not running")
+
+  monkeypatch.setattr(sup._phone(), "device", broken)
+  now = _virtual_time(sup, monkeypatch)
+  sup._await_car_first()
+  assert now[0] == pytest.approx(125.0, abs=0.2)
+
+
+def test_a_car_without_an_adapter_still_waits_for_hands_free(identity, tmp_path, monkeypatch):
+  from openpilot.starpilot.system.starport import supervisor
+  sup, _ = make_supervisor(identity, tmp_path, monkeypatch, lambda *a, **k: socket.socketpair()[0])
+  sup._phone().connected = True
+  now = _virtual_time(sup, monkeypatch)
+  sup._await_car_first()
+  assert now[0] == pytest.approx(100.0 + supervisor.CAR_FIRST_WAIT, abs=0.2)
+
+
 @pytest.mark.parametrize("profile, stage, waits", [("aawireless", "streaming", True), ("aawireless", "rfcomm", False), ("", "streaming", False)])
 def test_only_an_aawireless_drop_waits_for_the_adapter_to_call(identity, tmp_path, monkeypatch, profile, stage, waits):
   sup, _ = make_supervisor(identity, tmp_path, monkeypatch, lambda *a, **k: socket.socketpair()[0])
-  _adapter(sup)
+  _adapter(sup, connected=True)  # the link of the session that just broke off, still up
   sup.config["car_profile_override"] = profile
   now = _virtual_time(sup, monkeypatch, on_wait=lambda t: t >= 112.0 and t - sup._receiver_seen_at > 60 and sup._hfp_connected(CAR))
   starts = []
