@@ -1092,6 +1092,7 @@ class RuntimeSnapshotAdapter:
                          conditional_lead=conditional_lead_from_message(display_radar) if display_car_valid else None,
                          navigation=displayed_navigation,
                          border_signals=border_signals, stopped_duration_s=stopped_duration,
+                         standstill=timer_car_fresh and timer_standstill,
                          reverse_driver_camera=reverse_driver_camera,
                          reversing=bool(reverse_source_fresh and timer_reverse),
                          stock_confidence_source_fresh=display_model is not None,

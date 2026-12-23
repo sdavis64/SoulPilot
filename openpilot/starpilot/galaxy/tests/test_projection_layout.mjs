@@ -163,7 +163,7 @@ assert.deepEqual([cameraViewVm.state.draft.cameraView, cameraViewChanges.length]
 assert.match(cameraViewVm.state.notice, /Save to apply/)
 assert.match(OnroadLayoutPage.template, /projectionCameraViewRow\(\)/)
 assert.equal(validDocument({ ...native.document, signalBorder: true }, native.metadata), false, "the comma screen keeps its C4 settings")
-assert.match(OnroadLayoutPage.template, /Personality alerts follow the comma screen setting\./)
+assert.match(OnroadLayoutPage.template, /Personality alerts and Hide Path When Stopped follow the comma screen settings\./)
 assert.doesNotMatch(OnroadLayoutPage.template, /setProjectionDisplay\('hidePersonalityAlerts', value\)/)
 assert.match(OnroadLayoutPage.template, /Red Blind-Spot Border/)
 assert.match(OnroadLayoutPage.template, /Amber Signal Border/)

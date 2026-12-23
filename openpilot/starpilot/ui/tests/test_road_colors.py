@@ -12,7 +12,7 @@ from openpilot.selfdrive.ui.ui_state import UIStatus
 from openpilot.starpilot.lateral.lane_feedback import BLUE
 from openpilot.starpilot.ui.onroad_customization import default_document, validate_document
 from openpilot.starpilot.ui.rainbow_path import RainbowPath
-from openpilot.starpilot.ui.road_colors import edge_gradient, lane_color, path_mode, solid_gradient
+from openpilot.starpilot.ui.road_colors import edge_gradient, lane_color, path_mode, road_style, solid_gradient
 from openpilot.starpilot.ui.layout_preview_renderer import render_sample_road, sample_state
 from openpilot.starpilot.ui.presentation import Profile
 
@@ -318,6 +318,65 @@ def test_blind_spot_shading_tracks_each_side_and_requires_current_geometry(modul
     renderer._lane_line_probs[:] = 0
     renderer._draw_blind_spot_lanes()
     draw.assert_not_called()
+
+
+def test_hide_path_when_stopped_is_optional_and_strictly_boolean():
+  document = default_document()
+  assert 'hidePathStopped' not in validate_document(document)
+  document['hidePathStopped'] = True
+  assert validate_document(document)['hidePathStopped'] is True
+  document['hidePathStopped'] = False
+  assert 'hidePathStopped' not in validate_document(document)
+  document['hidePathStopped'] = 'true'
+  with pytest.raises(ValueError, match='hide path'):
+    validate_document(document)
+
+
+@pytest.mark.parametrize('profile', ['large', 'compact'])
+def test_path_hides_only_while_stopped_and_only_when_chosen(profile):
+  document = default_document()
+  document['roadColors'][profile] = {'pathMode': 'rainbow'}
+  for chosen, stopped in ((False, False), (False, True), (True, False)):
+    document['hidePathStopped'] = chosen
+    assert road_style(NS(customization=document, standstill=stopped), profile) == {'pathMode': 'rainbow'}
+  assert road_style(NS(customization=document, standstill=True), profile) == {'pathMode': 'rainbow', 'hidePath': True}
+  assert document['roadColors'][profile] == {'pathMode': 'rainbow'}  # the saved colors are never touched
+
+
+def test_starport_follows_the_comma_choice():
+  from openpilot.starpilot.system.starport.projection_layout import default_layout_for_viewport, projection_customization
+  document = {**default_document(), 'hidePathStopped': True}
+  shown = projection_customization(default_layout_for_viewport((1920, 1152)), document)
+  assert road_style(NS(customization=shown, standstill=True), 'large')['hidePath'] is True
+
+
+@pytest.mark.parametrize('module', [large, compact])
+@pytest.mark.parametrize('mode', ['acceleration', 'color', 'rainbow'])
+def test_hidden_path_draws_nothing_in_any_style(monkeypatch, module, mode):
+  renderer = module.ModelRenderer.__new__(module.ModelRenderer)
+  renderer._path = NS(projected_points=np.array([[0, 20], [0, 10], [20, 10], [20, 20]], dtype=np.float32))
+  renderer._path_edges = [renderer._path.projected_points]
+  renderer.road_style = {'pathMode': mode, 'pathEdge': '#AABBCCFF', 'hidePath': True}
+  draw = Mock()
+  monkeypatch.setattr(module, 'draw_polygon', draw)
+  renderer._draw_path({})
+  if module is compact:
+    renderer._disengaged_path_alpha = compact.FirstOrderFilter(1., 0.1, 1 / 60)
+    renderer._draw_disengaged_path(True)
+    assert renderer._disengaged_path_alpha.x == 0  # fades back in once moving
+  draw.assert_not_called()
+
+
+@pytest.mark.parametrize('profile', [Profile.LARGE, Profile.COMPACT])
+def test_preview_hides_the_path_in_the_stopped_scene_but_keeps_the_lanes(profile):
+  document = {**default_document(), 'hidePathStopped': True}
+  rect = rl.Rectangle(0, 0, 1800, 1020)
+  counts = {}
+  for scene in ('engaged', 'stopped'):
+    with patch('openpilot.starpilot.ui.layout_preview_renderer.draw_polygon') as draw:
+      render_sample_road(rect, sample_state(scene, document), profile)
+    counts[scene] = draw.call_count
+  assert counts['engaged'] - counts['stopped'] == 1 and counts['stopped'] == 5  # the road and four lines
 
 
 def test_turn_by_turn_auto_hide_is_saved_only_when_on():

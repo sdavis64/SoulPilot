@@ -324,6 +324,26 @@ def test_reduce_motion_uses_guarded_layout_document_without_moving_widgets(tmp_p
   assert not next(row for row in owner.snapshot(Profile.LARGE).rows if row.key == 'ReduceMotion').available
 
 
+@pytest.mark.parametrize('profile', [Profile.LARGE, Profile.COMPACT])
+def test_hide_path_when_stopped_saves_with_the_layout(tmp_path, profile):
+  class Params:
+    def get_param_path(self, key):
+      return str(tmp_path / key)
+
+  import json
+  document = default_document()
+  document['layouts']['large']['clock'].update(x=700, y=700, enabled=True)
+  path = tmp_path / PARAM_KEY
+  path.write_text(json.dumps(document))
+  owner = AppearanceOwner(Params(), lambda: True)
+  for steps, on in ((1, True), (-1, False)):
+    row = next(row for row in owner.snapshot(profile).rows if row.key == 'HidePathStopped')
+    assert row.value == ('Off' if on else 'On') and row.available
+    assert owner.apply(row_change(row, steps))
+    saved = decode_document(path.read_bytes())
+    assert saved.get('hidePathStopped', False) is on and saved['layouts'] == document['layouts']
+
+
 def test_compact_retains_owner_validation_and_ignores_large_motion_preference():
   _, emit, state, data = fixture(reduced=True)
   data['slots'][0]['available'] = False

@@ -53,11 +53,11 @@ class AppearanceSettingsTests(unittest.TestCase):
     self.assertEqual(onroad_appearance(self.params), OnroadAppearance())
     self.assertEqual(tuple(row.key for row in self.owner.snapshot(Profile.LARGE).rows),
                      ("DeveloperSidebar", "HidePersonalityAlerts", "ShowBrakeStatus", "HideLeadMarker", "LeadInfo",
-                      "BlindSpotMetrics", "SignalMetrics", "TurnByTurn:large", "ReduceMotion"))
+                      "BlindSpotMetrics", "SignalMetrics", "TurnByTurn:large", "HidePathStopped", "ReduceMotion"))
     self.assertEqual(tuple(row.key for row in self.owner.snapshot(Profile.COMPACT).rows),
                      ("CameraView", "DriverCamera", "StockConfidenceBallWidget", "HidePersonalityAlerts", "ShowBrakeStatus",
                       "HideLeadMarker", "LeadInfo", "SignalMetrics", "BlindSpotMetrics", "TurnByTurn:compact",
-                      "TurnByTurnAutoHide", "TurnByTurnPopout"))
+                      "TurnByTurnAutoHide", "TurnByTurnPopout", "HidePathStopped"))
     # Widget visibility, the stopped timer and Rainbow Road moved into the onroad layout.
     for profile in Profile:
       self.assertFalse(set(RETIRED_DISPLAY_KEYS) & {row.key for row in self.owner.snapshot(profile).rows})

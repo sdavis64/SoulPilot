@@ -33,7 +33,7 @@ from openpilot.starpilot.ui.layout_preview_sidebar import SIDEBAR_WIDTH, render_
 from openpilot.starpilot.ui.presentation import BitmapFonts, FontRole, Profile, configured_font_directory, shared_gui_fonts
 from openpilot.starpilot.speed_limits.speed_domain import OffsetBand, OffsetSchedule
 from openpilot.starpilot.ui.rainbow_path import RainbowPath
-from openpilot.starpilot.ui.road_colors import edge_gradient, lane_color, path_mode, solid_gradient
+from openpilot.starpilot.ui.road_colors import edge_gradient, lane_color, path_mode, road_style, solid_gradient
 from openpilot.starpilot.ui.onroad_customization import ROAD_COLORS
 from openpilot.system.ui.lib.shader_polygon import Gradient, draw_polygon
 
@@ -47,16 +47,18 @@ ASSET_DIRECTORY = Path(__file__).parents[2] / "selfdrive/assets"
 
 
 def render_sample_road(rect: rl.Rectangle, state: OnroadState, profile: Profile) -> None:
-  style = state.customization["roadColors"][str(profile)]
+  style = road_style(state, str(profile))
 
   def points(values):
     return np.array([(rect.x + x * rect.width, rect.y + y * rect.height) for x, y in values], dtype=np.float32)
 
   draw_polygon(rect, points([(0, 1), (.4, .45), (.55, .45), (.83, 1)]), rl.Color(48, 57, 67, 255))
+  hidden = style.get("hidePath", False)
   if profile == Profile.LARGE and "pathEdge" in style:
     for strip in ([(.18, 1), (.44, .45), (.447, .45), (.231, 1)],
                   [(.639, 1), (.503, .45), (.51, .45), (.69, 1)]):
-      draw_polygon(rect, points(strip), gradient=edge_gradient(style["pathEdge"]))
+      if not hidden:
+        draw_polygon(rect, points(strip), gradient=edge_gradient(style["pathEdge"]))
     path = [(.231, 1), (.447, .45), (.503, .45), (.639, 1)]
   else:
     path = [(.18, 1), (.44, .45), (.51, .45), (.69, 1)]
@@ -65,7 +67,8 @@ def render_sample_road(rect: rl.Rectangle, state: OnroadState, profile: Profile)
               solid_gradient(style.get("path", ROAD_COLORS["path"])) if mode == "color" else
               Gradient((0, 1), (0, 0), [rl.Color(13, 248, 122, 102), rl.Color(114, 255, 92, 89),
                                        rl.Color(114, 255, 92, 0)], [0, .5, 1]))
-  draw_polygon(rect, points(path), gradient=gradient)
+  if not hidden:
+    draw_polygon(rect, points(path), gradient=gradient)
   for index, (bottom, top) in enumerate(((.16, .43), (.71, .52), (.02, .38), (.85, .57))):
     adjacent = profile == Profile.COMPACT and index < 2
     default = rl.Color(0, 255, 64, 178) if adjacent else rl.Color(255, 255, 255, 178)
@@ -85,7 +88,7 @@ def sample_state(scene: str, document: dict) -> OnroadState:
   state = OnroadState(weather=WeatherReading(21, 2, True), engaged=lateral or longitudinal, camera_available=False,
                      speed_mps=0.0 if scene in ("cem_lead", "stopped") else 22.0, cruise_kph=88.0,
                      slc_offset_schedule=OffsetSchedule((OffsetBand(0., None, 2.),)),
-                     stopped_duration_s=PREVIEW_DURATION_S if scene == "stopped" else None,
+                     stopped_duration_s=PREVIEW_DURATION_S if scene == "stopped" else None, standstill=scene in ("cem_lead", "stopped"),
                      speed_limit=SpeedLimitObservation(kind=ObservationKind.VALID, source="dashboard",
                                                        speed_limit_mps=22.0 if pending else 20.0,
                                                        accepted_speed_limit_mps=20.0, accepted_source='dashboard',

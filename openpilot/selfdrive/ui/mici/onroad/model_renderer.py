@@ -172,7 +172,7 @@ class ModelRenderer(PathMarkers, ModelGeometry, Widget):
             not (cs.parkingBrake or cs.accFaulted or cs.steerFaultPermanent or cs.espDisabled or cs.invalidLkasSetting))
 
   def _draw_disengaged_path(self, available: bool) -> None:
-    if not available:
+    if not available or getattr(self, "road_style", {}).get("hidePath"):
       self._disengaged_path_alpha.x = 0.0
       return
     alpha = round(128 * self._disengaged_path_alpha.update(True))
@@ -330,7 +330,7 @@ class ModelRenderer(PathMarkers, ModelGeometry, Widget):
 
   def _draw_path(self, sm):
     """Draw path with dynamic coloring based on mode and throttle state."""
-    if not self._path.projected_points.size:
+    if not self._path.projected_points.size or getattr(self, "road_style", {}).get("hidePath"):
       return
 
     replay = getattr(ui_state, 'replay_clock', None) is not None

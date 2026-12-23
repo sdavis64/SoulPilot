@@ -8,6 +8,12 @@ from openpilot.starpilot.ui.onroad_customization import ROAD_COLORS
 from openpilot.system.ui.lib.shader_polygon import Gradient
 
 
+def road_style(state, profile: str) -> dict:
+  """The saved road colors for one screen, plus ``hidePath`` while the car is stopped and the driver chose to hide it."""
+  style = state.customization["roadColors"][profile]
+  return {**style, "hidePath": True} if getattr(state, "standstill", False) and state.customization.get("hidePathStopped") is True else style
+
+
 def path_mode(style: dict) -> str:
   # "default" predates per-layout path styles; RainbowPath retirement rewrote rainbow users.
   mode = style.get("pathMode", "default")

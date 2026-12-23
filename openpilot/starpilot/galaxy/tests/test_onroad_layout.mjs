@@ -72,6 +72,10 @@ for (const width of [50, 65, 100])
   assert.equal(validDocument({ ...data.document, borderWidth: width }, data.metadata), true)
 for (const width of [0, 49, 51, 102, null, "60"])
   assert.equal(validDocument({ ...data.document, borderWidth: width }, data.metadata), false)
+for (const chosen of [true, false])
+  assert.equal(validDocument({ ...data.document, hidePathStopped: chosen }, data.metadata), true)
+assert.equal(validDocument({ ...data.document, hidePathStopped: "true" }, data.metadata), false)
+assert.equal(validDocument({ ...data.document, hidePathStopped: true }, { ...data.metadata, projection: true }), false)
 const borderEditor = { state: { draft: copy(data.document), notice: "" }, editable: true, projection: false,
   recordChange: (before, group) => assert.equal(group, "borderWidth") }
 OnroadLayoutPage.methods.setBorderWidth.call(borderEditor, 55)
@@ -79,6 +83,19 @@ assert.equal(previewDocument(borderEditor.state.draft).borderWidth, 55)
 OnroadLayoutPage.methods.setBorderWidth.call(borderEditor, 100)
 assert.deepEqual(borderEditor.state.draft, { ...data.document, borderWidth: 100 })
 assert.ok(ONROAD_LAYOUT_TEMPLATE.includes('aria-label="Edit Screen Border"'))
+{
+  const editor = { state: { draft: copy(data.document), notice: "" }, editable: true, projection: false, recordChange() {} }
+  const roadSwitch = (key, on) => OnroadLayoutPage.methods.setRoadSwitch.call(editor, key, on)
+  roadSwitch("hidePathStopped", true)
+  assert.deepEqual(editor.state.draft, { ...data.document, hidePathStopped: true })
+  roadSwitch("blindSpotLaneShading", true)
+  roadSwitch("hidePathStopped", false)
+  assert.deepEqual(editor.state.draft, { ...data.document, blindSpotLaneShading: true })
+  roadSwitch("palette", true)
+  editor.projection = true
+  roadSwitch("hidePathStopped", true)
+  assert.deepEqual(editor.state.draft, { ...data.document, blindSpotLaneShading: true }, "StarPort's editor leaves the comma's switch alone")
+}
 const restoredCompact = copy(data)
 for (const [id, width, height, x, y] of [["max_speed", 162, 162, 0, 0], ["speed_limit", 118, 132, 330, 20]]) {
   Object.assign(restoredCompact.metadata.profiles.compact.widgets[id], { width, height, default: {x, y, enabled:true} })

@@ -370,6 +370,7 @@ class Compositor:
 
   def _camera_layer(self, rect, state):
     from openpilot.starpilot.ui.path_markers import path_markers
+    from openpilot.starpilot.ui.road_colors import road_style
     self.primary_ready = self._primary_matches()
     if self.profile == 'compact':
       if state.appearance.camera_view == 4:
@@ -399,9 +400,9 @@ class Compositor:
         camera = cast('CompactRoadView', self.camera)
         camera.render_camera_model_layer(rect, camera_view=state.appearance.camera_view,
                                          reverse_driver=state.reverse_driver_camera, markers=path_markers(state),
-                                         road_style=state.customization['roadColors']['compact'], poll_camera=False)
+                                         road_style=road_style(state, 'compact'), poll_camera=False)
       else:
-        self.camera.render_camera_model_layer(rect, road_style=state.customization['roadColors']['large'],
+        self.camera.render_camera_model_layer(rect, road_style=road_style(state, 'large'),
                                               markers=path_markers(state), poll_camera=False)
     finally:
       sm.updated = original

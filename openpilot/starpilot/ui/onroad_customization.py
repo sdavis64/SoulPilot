@@ -688,6 +688,10 @@ def validate_document(value):
     fields.add('navPopout')
     if value['navPopout'] not in NAV_POPOUTS:
       raise ValueError('Invalid turn-by-turn pop-out preference')
+  if 'hidePathStopped' in value:
+    fields.add('hidePathStopped')
+    if type(value['hidePathStopped']) is not bool:
+      raise ValueError('Invalid hide path when stopped preference')
   if 'blindSpotLaneShading' in value:
     fields.add('blindSpotLaneShading')
     if type(value['blindSpotLaneShading']) is not bool:
@@ -948,6 +952,8 @@ def validate_document(value):
     result['borderWidth'] = value['borderWidth']
   if 'clock24Hour' in value:
     result['clock24Hour'] = value['clock24Hour']
+  if value.get('hidePathStopped') is True:
+    result['hidePathStopped'] = True
   if value.get('blindSpotLaneShading') is True:
     result['blindSpotLaneShading'] = True
   if value.get('mapNorthUp') is True:

@@ -225,6 +225,7 @@ class OnroadState:
   visual_preview: OnroadVisualPreview | None = None
   border_signals: BorderSignals | None = None
   stopped_duration_s: int | None = None
+  standstill: bool = False  # from fresh car data; False when unknown
   reverse_driver_camera: bool = False
   reversing: bool = False
   stock_confidence_source_fresh: bool = False

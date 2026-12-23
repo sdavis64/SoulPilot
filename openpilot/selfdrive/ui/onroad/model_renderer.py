@@ -337,7 +337,7 @@ class ModelRenderer(PathMarkers, ModelGeometry, Widget):
 
   def _draw_path(self, sm):
     """Draw path with dynamic coloring based on mode and throttle state."""
-    if not self._path.projected_points.size:
+    if not self._path.projected_points.size or getattr(self, "road_style", {}).get("hidePath"):
       return
 
     replay = getattr(ui_state, 'replay_clock', None) is not None

@@ -34,6 +34,7 @@ class StoppedTimerTests(unittest.TestCase):
               ui.sm.logMonoTime[name] = now
             state = adapter.build(ShellMode.ONROAD, now_ns=now, stopped_timer_profile=screen).onroad
         self.assertEqual(state.stopped_duration_s, 61 if screen == profile else None)
+        self.assertIs(state.standstill, True)  # known whether or not the timer is shown
 
   def test_projection_timer_enablement_overrides_native_choice(self):
     for native_enabled, projection_enabled in ((False, True), (True, False)):

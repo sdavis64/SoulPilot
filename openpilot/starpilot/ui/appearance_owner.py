@@ -113,6 +113,11 @@ class AppearanceOwner:
                             reason="What opens from the nav icon when a turn is coming up" if auto else
                                    "Turn on Turn-by-turn only when needed first" if document is not None else
                                    "Repair the saved layout in Colors & Layout"),)
+      rows += (FeatureRow('HidePathStopped', 'Hide Path When Stopped',
+                          ('On' if document.get('hidePathStopped') else 'Off') if document is not None else 'Unavailable', source=raw,
+                          choices=('Off', 'On'), available=parked and document is not None, default_value='Off',
+                          reason='Hides the driving path while the car is at a standstill, on the comma and StarPort' if document is not None else
+                                 'Repair the saved layout in Colors & Layout'),)
     if profile == Profile.LARGE:
       rows += (FeatureRow('ReduceMotion', 'Reduce Quick Select motion',
                           ('On' if document.get('reduceMotion') else 'Off') if document is not None else 'Unavailable', source=raw,
@@ -188,6 +193,18 @@ class AppearanceOwner:
         document['navPopout'] = 'pill'
       else:
         document.pop('navPopout', None)
+      result = commit_exact(self.params, key=PARAM_KEY, max_bytes=MAX_BYTES,
+                            raw=json.dumps(document, separators=(',', ':')).encode(), expected=raw,
+                            authorized=self.parked, temp_prefix='.appearance-')
+      return result.committed and result.verified
+    if request.key == 'HidePathStopped':
+      raw, document = self._motion_source()
+      if document is None or request.expected != raw or request.value not in ('Off', 'On'):
+        return False
+      if request.value == 'On':
+        document['hidePathStopped'] = True
+      else:
+        document.pop('hidePathStopped', None)
       result = commit_exact(self.params, key=PARAM_KEY, max_bytes=MAX_BYTES,
                             raw=json.dumps(document, separators=(',', ':')).encode(), expected=raw,
                             authorized=self.parked, temp_prefix='.appearance-')

@@ -291,10 +291,11 @@ class ProjectionOnroad:
 
   def _camera_layer(self, rect, state):
     from openpilot.starpilot.ui.path_markers import path_markers
+    from openpilot.starpilot.ui.road_colors import road_style
     # The car screen's own lead choices; without them the markers stay off rather than following the comma.
     self.camera.render_camera_model_layer(rect, camera_view=state.appearance.camera_view,
                                           reverse_driver=state.reverse_driver_camera,
-                                          road_style=state.customization['roadColors']['large'], markers=path_markers(state))
+                                          road_style=road_style(state, 'large'), markers=path_markers(state))
     # The camera can switch narrow/wide while rendering. Pace the stream actually
     # drawn, not the previous selection (whose next frame may arrive later).
     self.camera_stream = self.camera.stream_type

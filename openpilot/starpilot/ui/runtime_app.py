@@ -19,6 +19,7 @@ from collections.abc import Callable
 
 from openpilot.starpilot.ui.path_markers import path_markers
 from openpilot.starpilot.ui.raylib import rl
+from openpilot.starpilot.ui.road_colors import road_style
 import openpilot.cereal.messaging as messaging
 from opendbc.car.structs import car as car_schema
 
@@ -182,18 +183,18 @@ class StarShellSession(TeslaSpeedActions, ModelSettingsRuntime):
       self.camera_owner = camera_owner
       self.camera_paint = True
       def camera_layer(rect, state):
-        road_style = state.customization["roadColors"][profile.value]
+        style = road_style(state, profile.value)
         signals = state.border_signals
         if state.customization.get("blindSpotLaneShading") and signals is not None and (signals.left_blindspot or signals.right_blindspot):
-          road_style = {**road_style, "blindSpotSides": (signals.left_blindspot, signals.right_blindspot)}
+          style = {**style, "blindSpotSides": (signals.left_blindspot, signals.right_blindspot)}
         if profile == Profile.COMPACT:
           camera_owner.render_camera_model_layer(rect, camera_view=state.appearance.camera_view,
                                                  reverse_driver=state.reverse_driver_camera, markers=path_markers(state),
-                                                 road_style=road_style, paint=self.camera_paint)
+                                                 road_style=style, paint=self.camera_paint)
         else:
           camera_owner.render_camera_model_layer(rect, camera_view=state.appearance.camera_view,
                                                  reverse_driver=state.reverse_driver_camera, markers=path_markers(state),
-                                                 road_style=road_style)
+                                                 road_style=style)
       self.view = ShellView(self.fonts, Path(__file__).parents[2] / "selfdrive/assets",
                             camera_layer=camera_layer,
                             pip_layer=self._render_pip)
