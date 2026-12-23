@@ -758,6 +758,7 @@ class ProjectionSession(Session):
     self.frames_sent = 0
     self.focus_epoch = 0
     self.max_ack_seconds = 0.0
+    self.ack_seconds: deque[float] = deque(maxlen=120)  # the latest frames' round trips to the car and back
     self.config_ack_slack = 0  # codec-config messages a head unit may acknowledge like frames
     self.epoch_acked = 0
     self.video_confirmed = False
@@ -1000,13 +1001,13 @@ class ProjectionSession(Session):
 
   # --------------------------------------------------------------- streaming
 
-  def pump(self, timeout: float) -> bool:
-    """Handle at most one incoming message; returns True when one was handled."""
+  def pump(self, timeout: float, wake=None) -> bool:
+    """Handle at most one incoming message; returns True when one was handled. ``wake`` becoming readable only ends the wait."""
     now = time.monotonic()
     if self.authenticated and now - self.last_ping_sent >= PING_INTERVAL:
       self.last_ping_sent = now
       self.send(0, MSG_PING_REQUEST, field(1, time.monotonic_ns() // 1000))
-    if not select.select([self.peer], [], [], max(0.0, timeout))[0]:
+    if self.peer not in select.select([self.peer] if wake is None else [self.peer, wake], [], [], max(0.0, timeout))[0]:
       return False
     self.handle(*self.receive())
     self.last_rx = time.monotonic()
@@ -1217,7 +1218,8 @@ class ProjectionSession(Session):
       raise ValueError(f"Invalid video acknowledgement session={sid} count={count} pending={self.unacked}")
     now = time.monotonic()
     for _ in range(count):
-      self.max_ack_seconds = max(self.max_ack_seconds, now - self.pending.popleft())
+      self.ack_seconds.append(now - self.pending.popleft())
+      self.max_ack_seconds = max(self.max_ack_seconds, self.ack_seconds[-1])
     self.unacked -= count
     self.acked += count
     self.epoch_acked += count
@@ -1363,7 +1365,9 @@ class ProjectionSession(Session):
     raise TimeoutError("Head unit did not acknowledge shutdown")
 
   def stats(self) -> dict:
+    acks = sorted(self.ack_seconds)
+    typical = {"ack_ms": round(acks[len(acks) // 2] * 1000), "ack_p95_ms": round(acks[int(len(acks) * 0.95)] * 1000)} if acks else {}
     return {"frames_sent": self.frames_sent, "frames_acked": self.acked, "pending": self.unacked,
-            "focus_epoch": self.focus_epoch, "focused": self.focused, "max_ack_ms": round(self.max_ack_seconds * 1000),
+            "focus_epoch": self.focus_epoch, "focused": self.focused, "max_ack_ms": round(self.max_ack_seconds * 1000), **typical,
             "input_events": self.input_events, "touch": self.touch is not None,
             "sensor_events": sum(self.sensor_events.values()), **({"unacked_video": True} if self.unacked_video else {})}

@@ -72,6 +72,37 @@ def test_quiet_camera_renders_at_the_encoder_rate():
   assert not pacer.wait(STREAMS.VISION_STREAM_NARROW_ROAD, 11.03)
 
 
+class EarlyPoller(FakeSock):
+  """Polls a camera and the early socket together; ``wakes`` says what each poll finds."""
+  wakes: list[list] = []
+  registered: list = []
+
+  def registerSocket(self, sock):
+    self.registered.append(sock)
+
+  def poll(self, timeout_ms):
+    ready = self.wakes.pop(0)
+    for sock in ready:
+      sock._ready = True
+    return ready
+
+
+def test_early_socket_ends_the_wait_without_counting_as_a_camera_frame():
+  camera = EarlyPoller()
+  EarlyPoller.registered = []
+  pacer = current_car_ui.CameraPacer(sock_factory=lambda _name: (camera, camera), stream_types=STREAMS)
+  road = STREAMS.VISION_STREAM_NARROW_ROAD
+  EarlyPoller.wakes = [[camera]]
+  assert pacer.wait(road, 10.0) and not pacer.early_ready
+  model = FakeSock()
+  EarlyPoller.wakes = [[model], [], [camera, model], [camera]]
+  assert not pacer.wait(road, 10.01, early=model) and pacer.early_ready
+  assert not pacer.wait(road, 10.02, early=model) and not pacer.early_ready
+  assert pacer.wait(road, 10.05, early=model)  # both at once: the camera wins and the frame is drawn now
+  assert pacer.wait(road, 10.06) and not pacer.early_ready
+  assert EarlyPoller.registered == [camera, model]  # one shared poller, built once
+
+
 def test_unknown_stream_does_not_block():
   pacer, socks = make_pacer()
   assert pacer.wait(99, 10.0)

@@ -68,6 +68,7 @@ from openpilot.starpilot.speed_limits import offset_document
 
 SLC_SIGN_HOLD_NS = 150_000_000
 SLC_PENDING_HOLD_NS = 3_000_000_000  # map limits drop out for a second or two while a new limit waits for the driver
+REFRESH_AHEAD_NS = 850_000_000  # saved settings expire after one second; a view may renew them this early between frames
 EVENTS_DISPLAY_MAX_AGE_NS = 1_500_000_000  # selfdrived sends onroadEvents on every change and at least once a second
 
 
@@ -361,6 +362,7 @@ class RuntimeSnapshotAdapter:
     self._jetlink = JetlinkStatusFeed()
     self._onroad_ancillary: tuple[int, tuple[bool, int, bool], ShellSnapshot] | None = None
     self._onroad_view_ancillary: tuple[int, tuple[bool, int, bool], ShellSnapshot] | None = None
+    self.ancillary_max_age_ns = 1_000_000_000  # a view that shows only the onroad state can keep the rest longer
     self._conditional = ConditionalDisplayProjector()
     self._conditional_perception = ConditionalPerceptionProjector()
     self._last_aol = None
@@ -472,6 +474,65 @@ class RuntimeSnapshotAdapter:
     self._slowdown_last = now_ns
     return target <= -.45 or now_ns - self._slowdown_since >= 750_000_000
 
+  def _read_appearance(self, now_ns: int) -> None:
+    params = self.ui_state.params
+    customization = read_customization(params)
+    rotation_raw, rotation_readable = read_rotation(params)
+    customization['layouts']['large']['steering_wheel'].pop('rotate', None)
+    if rotation_readable and rotation_raw == b'1':
+      customization['layouts']['large']['steering_wheel']['rotate'] = True
+    # Views key their derived layouts on this object, so an unchanged document keeps the one they already know.
+    if customization != self._customization_value:
+      self._customization_value = customization
+    appearance = onroad_appearance(params)
+    self._navigation_enabled = _flag(params, "NavigationEnabled")
+    self._show_curve_status = _flag(params, "ShowCSCStatus")
+    try:
+      raw, readable = read_saved(params, "SLCOffsetSchedule", offset_document.MAX_DOCUMENT_BYTES)
+      offsets = offset_document.decode(raw) if readable and raw is not None else None
+      self._slc_offset_schedule = offsets.schedule() if isinstance(offsets, offset_document.OffsetDocument) else None
+    except (AttributeError, OSError, TypeError, ValueError, OverflowError):
+      self._slc_offset_schedule = None
+    if self.appearance_override is not None:
+      appearance = self.appearance_override(appearance)
+    if appearance != self._appearance_value:
+      self._appearance_value = appearance
+    self._appearance_read_ns = now_ns
+
+  def _read_conditional(self, now_ns: int) -> None:
+    # A route with no recorded preference must not acquire the live Automatic default.
+    try:
+      self._conditional_choice, self._saved_e2e = configured_mode(
+        self.ui_state.params, default=None if getattr(self.ui_state, "replay_sample", None) is not None else ModeChoice.STOCK)
+      self._conditional_read_ns = now_ns
+    except BlockingIOError:
+      pass  # Keep the last selection while a mode change is being committed.
+
+  def _read_traffic_context(self, now_ns: int) -> None:
+    params, cp = self.ui_state.params, self.ui_state.CP
+    buttons = read_button_map(params, include_ioniq_media=True, cp=cp)
+    self._traffic_map_fingerprint = buttons.fingerprint() if buttons is not None else None
+    self._traffic_map_assigned = bool(buttons is not None and TRAFFIC_MODE_ACTION in
+                                      (buttons.lkas, buttons.distance, buttons.distance_long, buttons.distance_very_long,
+                                       buttons.mode, buttons.mode_long, buttons.mode_very_long,
+                                       buttons.custom, buttons.custom_long, buttons.custom_very_long))
+    try:
+      self._traffic_profile_valid = read_traffic_settings(params).valid
+    except (AttributeError, OSError, TypeError, ValueError):
+      self._traffic_profile_valid = False
+    self._traffic_context_ns = now_ns
+
+  def refresh_ahead(self, now_ns: int) -> bool:
+    """Between frames, redo one saved-settings read that is about to expire, so build() need not stop for it.
+
+    One at a time keeps each pause short. True when a read was done; build() still reads whatever expired anyway."""
+    for stamp, read in ((self._appearance_read_ns, self._read_appearance), (self._conditional_read_ns, self._read_conditional),
+                        (self._traffic_context_ns if self.ui_state.CP is not None else None, self._read_traffic_context)):
+      if stamp is not None and now_ns - stamp >= REFRESH_AHEAD_NS:
+        read(now_ns)
+        return True
+    return False
+
   def build(self, mode: ShellMode, selected: Destination = Destination.STAR, *, compact_y: float = 0,
             compact_scroll_x: float = 0, sidebar_expanded: bool = True, now_ns: int | None = None,
             menu_only: bool = False, stopped_timer_enabled: bool | None = None,
@@ -497,32 +558,11 @@ class RuntimeSnapshotAdapter:
     self._last_mode = mode
     if (self._appearance_read_ns is None or now_ns < self._appearance_read_ns or
         now_ns - self._appearance_read_ns >= 1_000_000_000):
-      self._customization_value = read_customization(self.ui_state.params)
-      rotation_raw, rotation_readable = read_rotation(self.ui_state.params)
-      self._customization_value['layouts']['large']['steering_wheel'].pop('rotate', None)
-      if rotation_readable and rotation_raw == b'1':
-        self._customization_value['layouts']['large']['steering_wheel']['rotate'] = True
-      self._appearance_value = onroad_appearance(self.ui_state.params)
-      self._navigation_enabled = _flag(self.ui_state.params, "NavigationEnabled")
-      self._show_curve_status = _flag(self.ui_state.params, "ShowCSCStatus")
-      try:
-        raw, readable = read_saved(self.ui_state.params, "SLCOffsetSchedule", offset_document.MAX_DOCUMENT_BYTES)
-        offsets = offset_document.decode(raw) if readable and raw is not None else None
-        self._slc_offset_schedule = offsets.schedule() if isinstance(offsets, offset_document.OffsetDocument) else None
-      except (AttributeError, OSError, TypeError, ValueError, OverflowError):
-        self._slc_offset_schedule = None
-      if self.appearance_override is not None:
-        self._appearance_value = self.appearance_override(self._appearance_value)
-      self._appearance_read_ns = now_ns
+      self._read_appearance(now_ns)
     ui, params = self.ui_state, self.ui_state.params
     if (self._conditional_read_ns is None or now_ns < self._conditional_read_ns or
         now_ns - self._conditional_read_ns >= 1_000_000_000):
-      # A route with no recorded preference must not acquire the live Automatic default.
-      try:
-        self._conditional_choice, self._saved_e2e = configured_mode(params, default=None if replay is not None else ModeChoice.STOCK)
-        self._conditional_read_ns = now_ns
-      except BlockingIOError:
-        pass  # Keep the last selection while a mode change is being committed.
+      self._read_conditional(now_ns)
     sm = ui.sm
     device = current_message(sm, "deviceState", now_ns)
     if getattr(ui, "replay_clock", None) is not None:
@@ -648,17 +688,7 @@ class RuntimeSnapshotAdapter:
     if traffic_eligible:
       if (self._traffic_context_ns is None or now_ns < self._traffic_context_ns or
           now_ns - self._traffic_context_ns >= 1_000_000_000):
-        buttons = read_button_map(params, include_ioniq_media=True, cp=cp)
-        self._traffic_map_fingerprint = buttons.fingerprint() if buttons is not None else None
-        self._traffic_map_assigned = bool(buttons is not None and TRAFFIC_MODE_ACTION in
-                                          (buttons.lkas, buttons.distance, buttons.distance_long, buttons.distance_very_long,
-                                           buttons.mode, buttons.mode_long, buttons.mode_very_long,
-                                           buttons.custom, buttons.custom_long, buttons.custom_very_long))
-        try:
-          self._traffic_profile_valid = read_traffic_settings(params).valid
-        except (AttributeError, OSError, TypeError, ValueError):
-          self._traffic_profile_valid = False
-        self._traffic_context_ns = now_ns
+        self._read_traffic_context(now_ns)
       if traffic_clock is not None and abs(traffic_clock[0] - now_ns) <= 10_000_000:
         fingerprint = settings_fingerprint(self._traffic_settings.refresh(now_ns))
         traffic = self._traffic.project(
@@ -1078,7 +1108,7 @@ class RuntimeSnapshotAdapter:
     ancillary = self._onroad_view_ancillary if onroad_view_only else self._onroad_ancillary
     if mode == ShellMode.ONROAD and ancillary is not None:
       stamp, key, previous = ancillary
-      if key == ancillary_key and 0 <= now_ns - stamp < 1_000_000_000:
+      if key == ancillary_key and 0 <= now_ns - stamp < self.ancillary_max_age_ns:
         return replace(previous, onroad=onroad)
 
     network = "none"

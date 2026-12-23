@@ -158,6 +158,7 @@ def ack_session():
   session.unacked = 1
   session.pending = deque([time.monotonic()])
   session.max_ack_seconds = 0
+  session.ack_seconds = deque(maxlen=120)
   session.acked = session.epoch_acked = 0
   session.video_confirmed = False
   events = []
@@ -187,6 +188,20 @@ def test_video_confirmation_with_optional_or_separate_config_ack(separate_config
   session.pending.append(time.monotonic())
   session._handle_ack(1, 1)
   assert events == ["video_acknowledged"]
+
+
+def test_stats_tell_the_typical_round_trip_from_the_worst():
+  session, _ = ack_session()
+  session.frames_sent = session.focus_epoch = session.input_events = 0
+  session.focused, session.touch, session.sensor_events, session.unacked_video = True, None, {}, False
+  assert "ack_ms" not in session.stats()  # nothing acknowledged yet
+  for milliseconds in [40] * 99 + [250]:
+    session.unacked = 1
+    session.pending = deque([time.monotonic() - milliseconds / 1000])
+    session._handle_ack(1, 1)
+  stats = session.stats()
+  assert 40 <= stats["ack_ms"] < 60 and stats["max_ack_ms"] >= 250
+  assert stats["ack_ms"] <= stats["ack_p95_ms"] < 250
 
 
 def test_combined_config_and_frame_ack_confirms_video():

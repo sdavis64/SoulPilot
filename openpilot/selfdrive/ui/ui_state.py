@@ -295,6 +295,15 @@ class UIState:
     self._update_chestnut_state()
     device.update()
 
+  def refresh_projection_params(self) -> bool:
+    """Between projection frames: renew the once-a-second settings a little early, so update() need not stop for them."""
+    now = time.monotonic()
+    if self._projection_params_at is None or now - self._projection_params_at < 0.85:
+      return False
+    self.update_params()
+    self._projection_params_at = now
+    return True
+
   def display_time_ns(self) -> int:
     if getattr(self, "replay_clock", None) is not None:
       sample = self.replay_sample

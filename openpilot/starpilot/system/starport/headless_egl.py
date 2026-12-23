@@ -10,9 +10,13 @@ pinned at 672a16f6183567c0ada53654f8527d97e1a483fa.
 
 from __future__ import annotations
 
+from collections.abc import Callable
 import ctypes as C
 import os
+import queue
+import threading
 import time
+from typing import Any
 
 RENDER_NODE = "/dev/dri/renderD128"
 EGL_OPENGL_ES_API = 0x30A0
@@ -25,12 +29,14 @@ MIN_FRAME_TIME, MAX_FRAME_TIME = 0.001, 0.1  # seconds, for the headless raylib 
 
 
 GL_FRAMEBUFFER = 0x8D40
+GL_COLOR_ATTACHMENT0, GL_FRAMEBUFFER_COMPLETE, GL_TEXTURE_2D = 0x8CE0, 0x8CD5, 0x0DE1
 GL_RGBA, GL_UNSIGNED_BYTE = 0x1908, 0x1401
 GL_PIXEL_PACK_BUFFER = 0x88EB
 GL_STREAM_READ = 0x88E1
 GL_MAP_READ_BIT = 0x0001
 GL_SYNC_GPU_COMMANDS_COMPLETE = 0x9117
 GL_SYNC_FLUSH_COMMANDS_BIT = 0x0001
+GL_TIMEOUT_IGNORED = 0xFFFFFFFFFFFFFFFF
 GL_TIMEOUT_EXPIRED, GL_WAIT_FAILED = 0x911B, 0x911D
 FENCE_TIMEOUT_NS = 200_000_000
 
@@ -182,6 +188,183 @@ class FrameReadback:
       self._buffer = C.c_uint(0)
 
 
+class SharedContext:
+  """A second context that shares ``share``'s textures and fences, for use on one other thread."""
+
+  def __init__(self, egl, display, config, share, *, low_priority: bool = True):
+    self.egl, self.display = egl, display
+    self.surface = self.context = None
+    priority = (EGL_CONTEXT_PRIORITY_LEVEL_IMG, EGL_CONTEXT_PRIORITY_LOW_IMG) if low_priority else ()
+    attributes = (EGL_CONTEXT_CLIENT_VERSION, 3, *priority, EGL_NONE)
+    try:
+      self.surface = egl.eglCreatePbufferSurface(display, config, (C.c_int * 5)(0x3057, 16, 0x3056, 16, EGL_NONE))
+      self.context = egl.eglCreateContext(display, config, share, (C.c_int * len(attributes))(*attributes))
+      if not self.surface or not self.context:
+        raise RuntimeError(f"Shared EGL context failed: {egl.eglGetError():#x}")
+      if low_priority:
+        actual = C.c_int(-1)
+        if not egl.eglQueryContext(display, self.context, EGL_CONTEXT_PRIORITY_LEVEL_IMG, C.byref(actual)) or \
+           actual.value != EGL_CONTEXT_PRIORITY_LOW_IMG:
+          raise RuntimeError(f"Shared EGL context priority is not LOW ({actual.value:#x})")
+    except BaseException:
+      self.close()
+      raise
+
+  def make_current(self) -> None:
+    # The bound API is per thread.
+    if not self.egl.eglBindAPI(EGL_OPENGL_ES_API) or \
+       not self.egl.eglMakeCurrent(self.display, self.surface, self.surface, self.context):
+      raise RuntimeError(f"Shared EGL context is not usable: {self.egl.eglGetError():#x}")
+
+  def release_current(self) -> None:
+    self.egl.eglMakeCurrent(self.display, None, None, None)
+
+  def close(self) -> None:
+    if self.context:
+      self.egl.eglDestroyContext(self.display, self.context)
+    if self.surface:
+      self.egl.eglDestroySurface(self.display, self.surface)
+    self.context = self.surface = None
+
+
+# ANDROID AUTO VIDEO PERFORMANCE GUARDRAIL: Reading back on a second context keeps GPU waits off the drawing thread.
+# Altering this can degrade video smoothness or introduce lag on Android Auto.
+# Do not change it autonomously; require an explicit user request specifically for this video optimization.
+class BackgroundReadback:
+  """Reads finished frames back on a helper thread, so drawing never waits for the GPU.
+
+  The comma's driver does not queue glReadPixels into a pixel buffer: the call
+  waits for the GPU, and a LOW-priority frame waits behind the driving model.
+  That held the drawing thread about 33 ms of every 72 ms frame. Here ``submit`` only
+  leaves a fence. The helper queues its read behind it at once, on its own LOW
+  context, and hands the pixels to ``publish(pixels, meta)`` as soon as they land,
+  while the next frame is being drawn.
+
+  There is one texture per frame in flight. ``acquire`` waits for a free one, so
+  the backlog can never grow past ``len(textures)`` frames.
+  """
+
+  STALL_TIMEOUT = 1.0  # s without a free texture: the GPU or the helper is stuck
+  MAX_FAILURES = 3     # consecutive failed frames before the caller should read back another way
+
+  def __init__(self, shared: SharedContext, textures: list[int], width: int, height: int,
+               publish: Callable[[memoryview, Any], None]):
+    self.shared, self.publish = shared, publish
+    self.textures, self.width, self.height = textures, width, height
+    self.error: str | None = None
+    self._epoch = 0
+    self._free: queue.SimpleQueue = queue.SimpleQueue()
+    self._work: queue.SimpleQueue = queue.SimpleQueue()
+    gl = self.gl = C.CDLL("libGLESv2.so")
+    signatures = {
+      "glGenFramebuffers": (None, [C.c_int, C.POINTER(C.c_uint)]),
+      "glDeleteFramebuffers": (None, [C.c_int, C.POINTER(C.c_uint)]),
+      "glBindFramebuffer": (None, [C.c_uint, C.c_uint]),
+      "glFramebufferTexture2D": (None, [C.c_uint] * 4 + [C.c_int]),
+      "glCheckFramebufferStatus": (C.c_uint, [C.c_uint]),
+      "glReadPixels": (None, [C.c_int] * 4 + [C.c_uint, C.c_uint, C.c_void_p]),
+      "glFenceSync": (C.c_void_p, [C.c_uint, C.c_uint]),
+      "glWaitSync": (None, [C.c_void_p, C.c_uint, C.c_uint64]),
+      "glDeleteSync": (None, [C.c_void_p]),
+      "glFlush": (None, []),
+      "glGetError": (C.c_uint, []),
+    }
+    for name, (result, args) in signatures.items():
+      function = getattr(gl, name)
+      function.restype, function.argtypes = result, args
+    for slot in range(len(textures)):
+      self._free.put(slot)
+    started: queue.SimpleQueue = queue.SimpleQueue()
+    self._thread = threading.Thread(target=self._run, args=(started,), name="car_ui_readback", daemon=True)
+    self._thread.start()
+    try:
+      problem = started.get(timeout=self.STALL_TIMEOUT)
+    except queue.Empty:
+      problem = "the helper did not start"
+    if problem is not None:
+      self.close()
+      raise RuntimeError(f"Background readback unavailable: {problem}")
+
+  def acquire(self) -> int:
+    """The texture to draw the next frame into; RuntimeError once the helper has failed or is stuck."""
+    if self.error is None:
+      try:
+        return self._free.get(timeout=self.STALL_TIMEOUT)
+      except queue.Empty:
+        self.error = self.error or f"no frame finished in {self.STALL_TIMEOUT:.0f} s"
+    raise RuntimeError(f"Background readback stopped: {self.error}")
+
+  def submit(self, slot: int, meta: Any) -> None:
+    """Hand over the frame just drawn into ``slot``. Never waits; a failure shows at the next ``acquire``."""
+    fence = self.gl.glFenceSync(GL_SYNC_GPU_COMMANDS_COMPLETE, 0)
+    self.gl.glFlush()  # the helper's context can only see the fence once it is flushed
+    if not fence:
+      self.error = "could not create a fence"
+      return
+    self._work.put((slot, fence, self._epoch, meta))
+
+  def idle(self) -> bool:
+    """Whether every frame handed over so far has been read back."""
+    return self._free.qsize() == len(self.textures)
+
+  def discard(self) -> None:
+    """Never publish frames submitted so far (the car stopped showing us)."""
+    self._epoch += 1
+
+  def _run(self, started: queue.SimpleQueue) -> None:
+    gl, framebuffers = self.gl, (C.c_uint * len(self.textures))()
+    current = False
+    try:
+      try:
+        self.shared.make_current()
+        current = True
+        gl.glGenFramebuffers(len(self.textures), framebuffers)
+        for framebuffer, texture in zip(framebuffers, self.textures, strict=True):
+          gl.glBindFramebuffer(GL_FRAMEBUFFER, framebuffer)
+          gl.glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, texture, 0)
+          if (status := gl.glCheckFramebufferStatus(GL_FRAMEBUFFER)) != GL_FRAMEBUFFER_COMPLETE:
+            raise RuntimeError(f"framebuffer incomplete ({status:#x})")
+      except Exception as error:
+        started.put(str(error) or type(error).__name__)
+        return
+      storage = (C.c_ubyte * (self.width * self.height * 4))()
+      pixels = memoryview(storage).cast("B")
+      started.put(None)
+      failures = 0
+      while (work := self._work.get()) is not None:
+        slot, fence, epoch, meta = work
+        try:
+          # A server-side wait: the read is queued on the GPU right behind the frame.
+          gl.glWaitSync(fence, 0, GL_TIMEOUT_IGNORED)
+          gl.glDeleteSync(fence)
+          gl.glBindFramebuffer(GL_FRAMEBUFFER, framebuffers[slot])
+          gl.glReadPixels(0, 0, self.width, self.height, GL_RGBA, GL_UNSIGNED_BYTE, C.addressof(storage))
+          if code := gl.glGetError():
+            raise RuntimeError(f"GL error {code:#x}")
+          if epoch == self._epoch:
+            self.publish(pixels, meta)
+          failures = 0
+        except Exception as error:
+          failures += 1
+          print(f"car view dropped a frame: {error}", flush=True)
+          if failures >= self.MAX_FAILURES:
+            self.error = str(error) or type(error).__name__
+            return
+        finally:
+          self._free.put(slot)
+    finally:
+      if current:
+        gl.glDeleteFramebuffers(len(self.textures), framebuffers)
+        self.shared.release_current()
+
+  def close(self) -> None:
+    self.discard()
+    self._work.put(None)
+    self._thread.join(timeout=self.STALL_TIMEOUT)
+    if not self._thread.is_alive():  # a helper stuck in the driver still owns its context
+      self.shared.close()
+
+
 class HeadlessContext:
   def __init__(self, width: int, height: int):
     self.display = self.context = self.surface = self.gbm_device = self.drm_fd = None
@@ -228,6 +411,7 @@ class HeadlessContext:
     self._check(self.egl.eglChooseConfig(self.display, attrs, C.byref(config), 1, C.byref(count)) and count.value, "config")
     self.surface = self.egl.eglCreatePbufferSurface(self.display, config, (C.c_int * 5)(0x3057, width, 0x3056, height, 0x3038))
     self._check(self.surface, "pbuffer")
+    self.config = config
     self.context = self.egl.eglCreateContext(self.display, config, None, (C.c_int * 5)(
       EGL_CONTEXT_CLIENT_VERSION, 3, EGL_CONTEXT_PRIORITY_LEVEL_IMG, EGL_CONTEXT_PRIORITY_LOW_IMG, EGL_NONE))
     self._check(self.context, "LOW-priority context")
@@ -257,6 +441,10 @@ class HeadlessContext:
     vars(rl).update(get_time=lambda: time.monotonic() - started,
                     get_frame_time=lambda: self.frame_time,
                     get_fps=lambda: max(1, round(1 / self._fps_frame_time)))
+
+  def share(self) -> SharedContext:
+    """A LOW-priority context for a helper thread, sharing this one's textures."""
+    return SharedContext(self.egl, self.display, self.config, self.context)
 
   def begin_frame(self, now: float) -> None:
     """Start a frame at ``now`` (time.monotonic()): what raylib's EndDrawing/BeginDrawing would time."""

@@ -3,7 +3,7 @@
 Frames are rendered only while requested. Touch input controls navigation favorites and drive bookmarks.
 Onroad, each new camera frame is drawn exactly once, as soon as it lands (see
 CameraPacer). When the encoder takes NV12, the frame is converted on the GPU,
-and it can be read back without stalling the renderer.
+and a helper thread reads it back while the next one is drawn.
 """
 
 from __future__ import annotations
@@ -26,6 +26,7 @@ STARTUP_WAIT_SECONDS = 15.0
 CAMERA_WAIT_STEP = 0.01    # s; keeps demand/stop checks responsive while waiting for the camera
 READBACK_POLL_STEP = 0.002  # s; while a frame is still on the GPU, how often waiting checks whether it is done
 CAMERA_MAX_GAP = 0.1       # s; a shown camera silent this long stops pacing (the encoder rate applies)
+READBACK_SLOTS = 2         # frames in flight while reading back in the background: one landing, one being drawn
 ASYNC_READBACK_FAILURES = 3  # consecutive failed asynchronous readbacks before the session reads back synchronously
 
 
@@ -62,9 +63,13 @@ class CameraPacer:
     self._sock_factory = sock_factory
     self._socks: dict[str, tuple] = {}   # opened on first use, so an unshown camera costs nothing
     self._last_arrival: dict[str, float] = {}
+    self.early_ready = False  # whether the last wait() ended with a message on its early socket
+    self._early_pollers: dict = {}  # the same cameras, each together with the early socket
 
-  def wait(self, stream_type, now: float, step: float = CAMERA_WAIT_STEP) -> bool:
-    """True when a new frame of ``stream_type`` is ready, or when that camera is quiet; waits at most ``step``."""
+  def wait(self, stream_type, now: float, step: float = CAMERA_WAIT_STEP, early=None) -> bool:
+    """True when a new frame of ``stream_type`` is ready, or when that camera is quiet; waits at most ``step``.
+
+    A message on the ``early`` socket also ends the wait (it is not read here), so work can start before the frame."""
     state = self.state_for_stream.get(int(stream_type))
     if state is None:
       return True
@@ -72,8 +77,16 @@ class CameraPacer:
       self._socks[state] = self._sock_factory(state)
     poller, sock = self._socks[state]
     quiet = now - self._last_arrival.get(state, float("-inf")) >= CAMERA_MAX_GAP
+    if early is not None and not quiet:
+      if state not in self._early_pollers:
+        self._early_pollers[state] = type(poller)()
+        self._early_pollers[state].registerSocket(sock)
+        self._early_pollers[state].registerSocket(early)
+      poller = self._early_pollers[state]
     # A quiet camera must not hold rendering back: just check whether it has resumed.
-    arrived = bool(poller.poll(0 if quiet else max(1, int(step * 1000)))) and sock.receive(non_blocking=True) is not None
+    ready = poller.poll(0 if quiet else max(1, int(step * 1000)))
+    self.early_ready = early is not None and any(waiting is early for waiting in ready)
+    arrived = bool(ready) and sock.receive(non_blocking=True) is not None
     if arrived:
       self._last_arrival[state] = now
     return arrived or quiet
@@ -87,6 +100,17 @@ def create_readback(factory, size: int, asynchronous: bool):
       raise
     print(f"Async readback unavailable, using synchronous readback: {error}", flush=True)
     return factory(size, asynchronous=False)
+
+
+def create_background_readback(context, converter, publish):
+  """The helper-thread readback, or None to read back on the drawing thread as before."""
+  from openpilot.starpilot.system.starport.headless_egl import BackgroundReadback
+  try:
+    target = converter.targets[0].texture
+    return BackgroundReadback(context.share(), [item.texture.id for item in converter.targets], target.width, target.height, publish)
+  except (RuntimeError, OSError, AttributeError) as error:
+    print(f"Background readback unavailable, reading back on the drawing thread: {error}", flush=True)
+    return None
 
 
 def visible_geometry(request: FrameRequest) -> tuple[int, int, float, int, int]:
@@ -227,7 +251,8 @@ def run(frames_path: str, touch_path: str | None = None, control_path: str | Non
       try:
         converter = gpu_nv12.Nv12Converter(request.width, request.height,
                                            margin_w=request.margin_w, margin_h=request.margin_h, compose=True,
-                                           content_left=request.content_left, content_top=request.content_top)
+                                           content_left=request.content_left, content_top=request.content_top,
+                                           slots=READBACK_SLOTS if request.flags & FLAG_ASYNC_READBACK else 1)
         resources.callback(converter.close)
       except Exception as error:
         print(f"NV12 conversion unavailable, publishing RGBA: {error}", flush=True)
@@ -245,8 +270,6 @@ def run(frames_path: str, touch_path: str | None = None, control_path: str | Non
     resources.callback(lambda: readback.close())
     rgba_regions = [(output.id, request.width, request.height, 0)] if output is not None else []
     pixel_format_name = 'nv12' if converter is not None else 'rgba'
-    pipeline = f"{pixel_format_name}, {'async' if readback.asynchronous else 'sync'} readback"
-    print(f"car view pipeline: {pipeline}", flush=True)
     from openpilot.starpilot.system.starport import identity as identity_store
     from openpilot.starpilot.system.starport.render_profile import RenderPipelineSummary, RenderSampler, RenderSummary
     config = identity_store.load_config()
@@ -258,6 +281,9 @@ def run(frames_path: str, touch_path: str | None = None, control_path: str | Non
     summary = RenderSummary(time.monotonic())
     pipeline_summary = RenderPipelineSummary(time.monotonic_ns()) if sampler is not None else None
     camera_pacer = CameraPacer()
+    model_sock = ui_state.sm.sock.get('modelV2')
+    ahead_at = None  # when the next frame's messages and state were taken, if before its camera image
+    pipeline_report: dict = {}  # replaced whole by whichever thread publishes; merged into the profile by this one
     in_flight_ns = 0
     submitted_ns = 0
     in_flight_camera = None
@@ -267,6 +293,24 @@ def run(frames_path: str, touch_path: str | None = None, control_path: str | Non
     touch_done_until = 0.0
     setup_dot = ((TOUCH_SETUP_DOT[0] * geometry.width - left) / geometry.scale,
                  (TOUCH_SETUP_DOT[1] * geometry.height - top) / geometry.scale)
+
+    def publish_pixels(pixels, meta) -> None:
+      """Hand one finished frame to starportd; with background readback this runs on the helper thread."""
+      nonlocal pipeline_report
+      frame_ns, frame_submitted_ns, frame_camera = meta
+      producer.publish(request, pixels, frame_ns, pixel_format, advance=False)
+      if pipeline_summary is not None:
+        report = pipeline_summary.published(frame_ns, frame_submitted_ns, time.monotonic_ns(), frame_camera)
+        if report is not None:
+          pipeline_report = report
+
+    background = None
+    if converter is not None and request.flags & FLAG_ASYNC_READBACK:
+      background = create_background_readback(context, converter, publish_pixels)
+      if background is not None:
+        resources.callback(background.close)
+    readback_name = 'background' if background is not None else 'async' if readback.asynchronous else 'sync'
+    print(f"car view pipeline: {pixel_format_name}, {readback_name} readback", flush=True)
 
     def publish_readback() -> None:
       """Hand the frame read back last to starportd.
@@ -287,11 +331,7 @@ def run(frames_path: str, touch_path: str | None = None, control_path: str | Non
             print(f"car view pipeline: {pixel_format_name}, sync readback (async failed {async_failures} times in a row)", flush=True)
           return
         async_failures = 0
-        producer.publish(request, pixels, in_flight_ns, pixel_format, advance=False)
-        if pipeline_summary is not None and sampler is not None:
-          report = pipeline_summary.published(in_flight_ns, submitted_ns, time.monotonic_ns(), in_flight_camera)
-          if report is not None:
-            sampler.summary = {**(sampler.summary or {}), **report}
+        publish_pixels(pixels, (in_flight_ns, submitted_ns, in_flight_camera))
       finally:
         readback.release()
 
@@ -309,8 +349,12 @@ def run(frames_path: str, touch_path: str | None = None, control_path: str | Non
       if pending is None:
         touch.drain()
         layout.cancel_touch()
+        layout.discard_ahead()
+        ahead_at = None
         if readback.pending:
           readback.release()
+        if background is not None:
+          background.discard()
         if sampler is not None:
           sampler.rendering = False
         context.pause()
@@ -339,10 +383,24 @@ def run(frames_path: str, touch_path: str | None = None, control_path: str | Non
         # Within that budget, draw as soon as the camera on screen has a new frame.
         if readback.pending and readback.ready():
           publish_readback()
-        step = READBACK_POLL_STEP if readback.pending else CAMERA_WAIT_STEP
-        if not camera_pacer.wait(layout.camera_stream, now, step):
+        # The frame still on the GPU lands right after the driving model's result. Its pixels go out first: starting
+        # on the next frame at that moment took the CPU from the helper and held the finished one back.
+        landing = background is not None and not background.idle()
+        step = READBACK_POLL_STEP if readback.pending or landing else CAMERA_WAIT_STEP
+        early = model_sock if ahead_at is None and not landing else None
+        if not camera_pacer.wait(layout.camera_stream, now, step, early=early):
           if sampler is not None:
             sampler.rendering = False
+          if camera_pacer.early_ready:
+            # Take the messages and build the next frame's state now, so only drawing is left when its image lands. A
+            # frame drawn late misses the gap between two model runs on the GPU and waits out a whole run.
+            if sampler is not None:
+              sampler.rendering = True
+            ui_state.update()
+            layout.present_ahead()
+            ahead_at = time.monotonic()
+            if sampler is not None:
+              sampler.rendering = False
           continue
         captured_ns = time.monotonic_ns()
         now = captured_ns / 1e9
@@ -350,7 +408,10 @@ def run(frames_path: str, touch_path: str | None = None, control_path: str | Non
         sampler.rendering = True
       frame_began = time.monotonic()
       context.begin_frame(now)
-      ui_state.update()
+      if ahead_at is None or now - ahead_at > CAMERA_MAX_GAP:
+        ui_state.update()
+        layout.discard_ahead()
+      ahead_at = None
       if messaging.recv_one_or_none(saved_bookmarks) is not None and ui_state.started:
         layout.bookmark_saved()
       if sampler is not None:
@@ -391,20 +452,33 @@ def run(frames_path: str, touch_path: str | None = None, control_path: str | Non
       if output is not None:
         gpu_nv12.compose_rgba(content.texture, output, request.margin_w, request.margin_h,
                               content_left=request.content_left, content_top=request.content_top)
-      regions = converter.convert(content.texture) if converter is not None else rgba_regions
+      slot = 0
+      if background is not None:
+        try:
+          slot = background.acquire()  # normally free at once; at most two frames are ever in flight
+        except RuntimeError as error:
+          print(f"car view pipeline: {pixel_format_name}, {'async' if readback.asynchronous else 'sync'} readback ({error})", flush=True)
+          background.discard()  # closed with the renderer
+          background = None
+      regions = converter.convert(content.texture, slot) if converter is not None else rgba_regions
       producer.advance(request, captured_ns)
-      readback.start(regions)
+      if background is None:
+        readback.start(regions)
       in_flight_ns = captured_ns
       if pipeline_summary is not None:
         submitted_ns = time.monotonic_ns()
         camera = layout.camera
         in_flight_camera = ((int(layout.camera_stream), camera.client.frame_id, camera.client.timestamp_eof)
                             if layout.camera_stream is not None and camera.frame is not None else None)
-      if not readback.asynchronous:
+      if background is not None:
+        background.submit(slot, (in_flight_ns, submitted_ns, in_flight_camera))
+      elif not readback.asynchronous:
         publish_readback()
       report = summary.frame_done(frame_began, time.monotonic())
       if report is not None and sampler is not None:
-        sampler.summary = {**(sampler.summary or {}), **report}
+        sampler.summary = {**(sampler.summary or {}), **pipeline_report, **report}
+      if background is not None:
+        layout.refresh_ahead()  # the frame is on its way; nothing waits on this thread until the next camera frame
       gui_app._frame += 1
   return 0
 

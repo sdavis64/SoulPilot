@@ -4,12 +4,13 @@ The encoder wants NV12: a full-resolution luma plane followed by a
 half-resolution plane of interleaved U/V. GLES can only read RGBA back
 portably, so each plane is packed four bytes to an RGBA texel:
 
-* luma target, width/4 x height: texel (x, y) = Y of pixels 4x..4x+3 on row y
-* chroma target, width/4 x height/2: texel (x, y) = U, V of the 2x2 blocks at
+* luma rows, width/4 x height: texel (x, y) = Y of pixels 4x..4x+3 on row y
+* chroma rows, width/4 x height/2: texel (x, y) = U, V of the 2x2 blocks at
   columns 4x and 4x+2 on rows 2y and 2y+1
 
-Read back in row order, the two targets are exactly the tightly packed NV12
-frame. The integer arithmetic matches ``hw/rgba_to_nv12.h`` (BT.601 limited
+The planes are stacked in one target, luma rows first, so one read in row order
+is exactly the tightly packed NV12 frame. (On the comma's GPU every read queues
+behind the driving model again, so two reads cost two waits.) The integer arithmetic matches ``hw/rgba_to_nv12.h`` (BT.601 limited
 range, rounded 2x2 chroma average), so either path gives the car the same
 picture. By default source texel row 0 is the top of the image. ``compose`` and
 margins let the car renderer convert its UI texture directly, folding the
@@ -72,8 +73,9 @@ void main() {
 """
 
 CHROMA_SHADER = VERSION + FRAGMENT_COMMON + """
+uniform int firstRow;
 void main() {
-  ivec2 o = ivec2(gl_FragCoord.xy);
+  ivec2 o = ivec2(gl_FragCoord.xy) - ivec2(0, firstRow);
   finalColor = vec4(chroma(o.x * 4, o.y * 2), chroma(o.x * 4 + 2, o.y * 2)) / 255.0;
 }
 """
@@ -116,7 +118,7 @@ def supported(width: int, height: int) -> bool:
 # Do not change it autonomously; require an explicit user request specifically for this video optimization.
 class Nv12Converter:
   def __init__(self, width: int, height: int, *, margin_w: int = 0, margin_h: int = 0, compose: bool = False,
-               content_left: int | None = None, content_top: int | None = None):
+               content_left: int | None = None, content_top: int | None = None, slots: int = 1):
     if not supported(width, height):
       raise ValueError("NV12 conversion needs a width divisible by 4 and an even height")
     if not 0 <= margin_w < width or not 0 <= margin_h < height:
@@ -141,30 +143,36 @@ class Nv12Converter:
         compose_value = np.array([int(compose)], dtype=np.int32)
         rl.set_shader_value(shader, rl.get_shader_location(shader, "sourceOffset"), offset, rl.ShaderUniformDataType.SHADER_UNIFORM_IVEC2)
         rl.set_shader_value(shader, rl.get_shader_location(shader, "composeSource"), compose_value, rl.ShaderUniformDataType.SHADER_UNIFORM_INT)
-      self.targets = [rl.load_render_texture(width // 4, height), rl.load_render_texture(width // 4, height // 2)]
+      rl.set_shader_value(self.shaders[1], rl.get_shader_location(self.shaders[1], "firstRow"),
+                          np.array([height], dtype=np.int32), rl.ShaderUniformDataType.SHADER_UNIFORM_INT)
+      for _ in range(slots):
+        target = rl.load_render_texture(width // 4, height * 3 // 2)
+        self.targets.append(target)
+        if not target.id:
+          raise RuntimeError("NV12 target unavailable")
     except BaseException:
       self.close()
       raise
 
-  def convert(self, source) -> list[tuple[int, int, int, int]]:
-    """Convert the visible UI texture and return padded, top-down readback regions."""
+  def convert(self, source, slot: int = 0) -> list[tuple[int, int, int, int]]:
+    """Convert the visible UI texture into target ``slot`` and return its padded, top-down readback region."""
     if (source.width, source.height) != self.source_size:
       raise ValueError("NV12 source dimensions do not match the visible area")
     rl = self.rl
-    for shader, target in zip(self.shaders, self.targets, strict=True):
-      rl.begin_texture_mode(target)
-      # Replace, never blend: the alpha channel carries a fourth sample.
-      rl.rl_set_blend_factors(GL_ONE, GL_ZERO, GL_FUNC_ADD)
-      rl.begin_blend_mode(rl.BlendMode.BLEND_CUSTOM)
+    target = self.targets[slot]
+    rl.begin_texture_mode(target)
+    # Replace, never blend: the alpha channel carries a fourth sample.
+    rl.rl_set_blend_factors(GL_ONE, GL_ZERO, GL_FUNC_ADD)
+    rl.begin_blend_mode(rl.BlendMode.BLEND_CUSTOM)
+    # Raylib's y runs down and the readback's rows run up, so luma, read first, is drawn at the bottom.
+    for shader, top, rows in zip(self.shaders, (self.height // 2, 0), (self.height, self.height // 2), strict=True):
       rl.begin_shader_mode(shader)
       rl.draw_texture_pro(source, rl.Rectangle(0, 0, source.width, source.height),
-                          rl.Rectangle(0, 0, target.texture.width, target.texture.height), rl.Vector2(0, 0), 0.0, rl.WHITE)
+                          rl.Rectangle(0, top, target.texture.width, rows), rl.Vector2(0, 0), 0.0, rl.WHITE)
       rl.end_shader_mode()
-      rl.end_blend_mode()
-      rl.end_texture_mode()
-    luma, chroma = self.targets
-    return [(luma.id, luma.texture.width, luma.texture.height, 0),
-            (chroma.id, chroma.texture.width, chroma.texture.height, self.width * self.height)]
+    rl.end_blend_mode()
+    rl.end_texture_mode()
+    return [(target.id, target.texture.width, target.texture.height, 0)]
 
   def close(self) -> None:
     for target in self.targets:

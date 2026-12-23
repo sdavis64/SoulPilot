@@ -17,6 +17,10 @@ One fixed ``/dev/shm`` file holds a small header and a single frame slot:
   the GPU. Each published frame records its format, so a producer that only
   does RGBA (the comma's own UI, for mirroring) still works.
 
+* Publishing also sends one byte to the consumer's wake socket (``<path>.ready``),
+  so starportd picks the frame up at once instead of at its next poll. Losing
+  that byte costs only the poll interval.
+
 Timestamps are ``time.monotonic_ns()`` (CLOCK_MONOTONIC), comparable across
 processes on Linux. No locks are shared across processes; a torn read is
 detected by the sequence number and retried by the consumer.
@@ -27,11 +31,14 @@ from __future__ import annotations
 import math
 import mmap
 import os
+import socket
 import struct
+import threading
 import time
 from dataclasses import dataclass
 
 DEFAULT_PATH = "/dev/shm/starpilot_starport_frame"
+WAKE_SUFFIX = ".ready"  # the consumer's wake socket, next to the frame file
 MAGIC = 0x53464141  # "AAFS"
 VERSION = 1
 HEADER_SIZE = 4096
@@ -166,7 +173,34 @@ class FrameConsumer:
       os.close(fd)
     self.request: FrameRequest | None = None
     self.last_key = (0, 0)
+    self.wake = self._open_wake()
     self._write_header(0)
+
+  def _open_wake(self) -> socket.socket | None:
+    """Readable when a frame was published; None (plain polling) when it cannot be opened."""
+    path = self.path + WAKE_SUFFIX
+    try:
+      os.unlink(path)
+    except OSError:
+      pass
+    sock = socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM)
+    try:
+      sock.bind(path)
+      os.chmod(path, 0o600)
+      sock.setblocking(False)
+    except OSError:
+      sock.close()
+      return None
+    return sock
+
+  def _drain_wake(self) -> None:
+    if self.wake is None:
+      return
+    try:
+      for _ in range(64):
+        self.wake.recv(8)
+    except OSError:
+      pass  # empty
 
   def _write_header(self, demand_until_ns: int) -> None:
     r = self.request or FrameRequest(0, 0, 0, 0, 0)
@@ -201,6 +235,7 @@ class FrameConsumer:
 
   def latest(self) -> Frame | None:
     """Return a frame newer than the last one returned, or None."""
+    self._drain_wake()  # before looking: a frame published from here on wakes the caller again
     for _ in range(3):
       seq1 = _SEQ.unpack_from(self.mm, _SEQ_OFFSET)[0]
       if seq1 & 1:
@@ -226,10 +261,13 @@ class FrameConsumer:
       self.release_demand()
       self.mm.close()
     finally:
-      try:
-        os.unlink(self.path)
-      except FileNotFoundError:
-        pass
+      if self.wake is not None:
+        self.wake.close()
+      for path in (self.path, self.path + WAKE_SUFFIX):
+        try:
+          os.unlink(path)
+        except FileNotFoundError:
+          pass
 
 
 class FrameProducer:
@@ -245,6 +283,9 @@ class FrameProducer:
     self._next_capture_ns = 0
     self.frame_id = 0
     self.captures = 0
+    self._wake = socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM)
+    self._wake.setblocking(False)
+    self._lock = threading.RLock()  # publish may run on the readback thread; the mapping must not close under it
 
   def _ensure_open(self, now: float) -> bool:
     if now < self._next_open_check:
@@ -273,15 +314,17 @@ class FrameProducer:
     return True
 
   def _close(self) -> None:
-    if self.mm is not None:
-      try:
-        self.mm.close()
-      except (BufferError, ValueError):
-        pass
-    self.mm = None
+    with self._lock:
+      if self.mm is not None:
+        try:
+          self.mm.close()
+        except (BufferError, ValueError):
+          pass
+      self.mm = None
 
   def close(self) -> None:
     self._close()
+    self._wake.close()
 
   def pending_request(self, now: float | None = None, *, require_demand: bool = True) -> FrameRequest | None:
     """Requested geometry; startup may inspect it before display focus is granted."""
@@ -332,18 +375,23 @@ class FrameProducer:
     ``advance=False`` when the caller already called ``advance`` at capture
     time (a frame read back asynchronously is published one step later).
     """
-    mm = self.mm
     size = frame_bytes(request.width, request.height, pixel_format)
-    if mm is None or len(pixels) < size:
-      return
-    seq = _SEQ.unpack_from(mm, _SEQ_OFFSET)[0]
-    _SEQ.pack_into(mm, _SEQ_OFFSET, seq | 1)
-    mm[HEADER_SIZE:HEADER_SIZE + size] = memoryview(pixels)[:size]
-    self.frame_id += 1
-    struct.pack_into("<IIQQ", mm, 16, request.width, request.height, captured_ns, self.frame_id)
-    struct.pack_into("<I", mm, _FORMAT_OFFSET, pixel_format)
-    _SEQ.pack_into(mm, _SEQ_OFFSET, (seq | 1) + 1)
-    self.captures += 1
+    with self._lock:
+      mm = self.mm
+      if mm is None or len(pixels) < size:
+        return
+      seq = _SEQ.unpack_from(mm, _SEQ_OFFSET)[0]
+      _SEQ.pack_into(mm, _SEQ_OFFSET, seq | 1)
+      mm[HEADER_SIZE:HEADER_SIZE + size] = memoryview(pixels)[:size]
+      self.frame_id += 1
+      struct.pack_into("<IIQQ", mm, 16, request.width, request.height, captured_ns, self.frame_id)
+      struct.pack_into("<I", mm, _FORMAT_OFFSET, pixel_format)
+      _SEQ.pack_into(mm, _SEQ_OFFSET, (seq | 1) + 1)
+      self.captures += 1
+      try:
+        self._wake.sendto(b"f", self.path + WAKE_SUFFIX)
+      except OSError:
+        pass  # nobody listens, or is already awake; polling still finds the frame
     if advance:
       self.advance(request, captured_ns)
 

@@ -47,6 +47,16 @@ def driving_mode_label(state) -> str | None:
   return 'End to End' if experimental else 'Chill Mode'
 
 
+def with_view(state, **changes):
+  """dataclasses.replace for this screen's own view fields, every frame.
+
+  The onroad state has over 100 fields that were checked when it was built, so only the changed ones are set."""
+  changed = type(state).__new__(type(state))
+  changed.__dict__.update(state.__dict__)
+  changed.__dict__.update(changes)
+  return changed
+
+
 def certificate_notice(days_left: int | None) -> str:
   """The car-screen heads-up for a certificate in its last two weeks; empty otherwise."""
   if days_left is None or not 0 <= days_left <= EXPIRY_WARNING_DAYS:
@@ -184,6 +194,7 @@ class ProjectionOnroad:
     self.slc_action = lambda request: False
     self._slc_input = None
     self.camera_stream = None  # the camera stream the last frame drew, or None
+    self._state_ahead = None  # the next frame's state, when it was built before its camera image arrived
     self.native = dependencies or native_dependencies()
     native = self.native
     self._logos = {}  # (image name, height) -> texture, or None if it cannot be loaded
@@ -244,6 +255,8 @@ class ProjectionOnroad:
       self.adapter = native.adapter(native.ui_state)
       # Personality notices and the reverse camera are decided inside the adapter, so it needs AA's choices too.
       self.adapter.appearance_override = self._own_appearance
+      # Only the onroad state is shown here; the home and settings pages built with it never need renewing.
+      self.adapter.ancillary_max_age_ns = 1 << 62
       self._state = None
       self.favorites = None
       if getattr(native, 'favorites', None) is not None:
@@ -398,6 +411,25 @@ class ProjectionOnroad:
         self.onroad.navigation_favorites.render_map_end(placed['x'], placed['y'], placed['width'], placed['height'],
                                                         state.customization['layouts']['large'])
 
+  def _read_pip(self, now_ns):
+    native = self.native
+    self._pip_saved = native.read_pip(native.ui_state.params)
+    self._vasm_saved = native.read_vasm(native.ui_state.params) if self.pip_warning is not None else None
+    self._pip_read_ns = now_ns
+
+  def refresh_ahead(self):
+    """After a frame is handed off: renew one saved setting that is about to expire, while waiting for the camera.
+
+    Read inside a frame, a second's worth of settings delayed that frame enough to miss the next camera image."""
+    ui = self.native.ui_state
+    if not ui.started or ui.refresh_projection_params():
+      return
+    now_ns = time.monotonic_ns()
+    if self.adapter.refresh_ahead(now_ns):
+      return
+    if self._pip_read_ns is not None and now_ns - self._pip_read_ns >= 850_000_000:
+      self._read_pip(now_ns)
+
   def _pip_layer(self, rect, state, *, submit=None):
     """Shared camera crops, with Android Auto's own blind-spot trigger and placements."""
     if self.pip is None:
@@ -405,9 +437,7 @@ class ProjectionOnroad:
     native = self.native
     now_ns = time.monotonic_ns()
     if self._pip_read_ns is None or not 0 <= now_ns - self._pip_read_ns < 1_000_000_000:
-      self._pip_saved = native.read_pip(native.ui_state.params)
-      self._vasm_saved = native.read_vasm(native.ui_state.params) if self.pip_warning is not None else None
-      self._pip_read_ns = now_ns
+      self._read_pip(now_ns)
     saved = self._pip_saved
     # AA can show warnings with the comma preview off; only crops and mirroring are shared.
     on_bsm = (self.customization or {}).get('blindSpotCamera', False) is True
@@ -554,32 +584,44 @@ class ProjectionOnroad:
     if mark is not None:
       self.native.rl.draw_texture(mark, int(self.width - 216), int(self.height - 88), self.native.rl.WHITE)
 
+  def present_ahead(self):
+    """Build the next frame's state before its camera image arrives; render() then only has to draw it."""
+    self._state_ahead = self._present() if self.native.ui_state.started else None
+
+  def discard_ahead(self):
+    self._state_ahead = None
+
+  def _present(self):
+    """The onroad state this view shows, from the messages received last."""
+    now_ns = time.monotonic_ns()
+    timer_enabled = bool((self.customization or {}).get('widgets', {}).get('stopped_timer', {}).get('enabled', False))
+    state = self.adapter.build(self.native.shell_mode.ONROAD, now_ns=now_ns, stopped_timer_enabled=timer_enabled,
+                               onroad_view_only=True).onroad
+    if self.customization is not None:
+      from openpilot.starpilot.system.starport.projection_layout import projection_customization
+      if state.customization is not self._base_customization:
+        self._projection_customization = projection_customization(self.customization, state.customization)
+        self._base_customization = state.customization
+      if state.appearance is not self._base_appearance:
+        # The car screen's display options live in the AA layout, not the comma's settings.
+        self._projection_appearance = self._own_appearance(state.appearance)
+        self._base_appearance = state.appearance
+      # Touch hit-tests read viewport_width; the view draws at the car canvas width (1920 for a 1280x720 head unit).
+      state = with_view(state, customization=self._projection_customization, appearance=self._projection_appearance,
+                        reverse_driver_camera=False, viewport_width=self.width)
+    elif state.viewport_width != self.width:
+      state = replace(state, viewport_width=self.width)
+    state = self._with_certificate_notice(self._with_reconnect_notice(state, now_ns), now_ns)
+    state = self._with_bookmark_notice(state, now_ns)
+    state = self._with_mode_notice(state, now_ns)
+    return self._slc_input.present(state) if self._slc_input is not None else state
+
   def render(self):
     ui = self.native.ui_state
     self.camera_stream = None
+    ahead, self._state_ahead = self._state_ahead, None
     if ui.started:
-      now_ns = time.monotonic_ns()
-      timer_enabled = bool((self.customization or {}).get('widgets', {}).get('stopped_timer', {}).get('enabled', False))
-      state = self.adapter.build(self.native.shell_mode.ONROAD, now_ns=now_ns, stopped_timer_enabled=timer_enabled).onroad
-      if self.customization is not None:
-        from openpilot.starpilot.system.starport.projection_layout import projection_customization
-        if state.customization is not self._base_customization:
-          self._projection_customization = projection_customization(self.customization, state.customization)
-          self._base_customization = state.customization
-        if state.appearance is not self._base_appearance:
-          # The car screen's display options live in the AA layout, not the comma's settings.
-          self._projection_appearance = self._own_appearance(state.appearance)
-          self._base_appearance = state.appearance
-        state = replace(state, customization=self._projection_customization, appearance=self._projection_appearance,
-                        reverse_driver_camera=False)
-      # Touch hit-tests read viewport_width; the view draws at the car canvas width (1920 for a 1280x720 head unit).
-      if state.viewport_width != self.width:
-        state = replace(state, viewport_width=self.width)
-      state = self._with_certificate_notice(self._with_reconnect_notice(state, now_ns), now_ns)
-      state = self._with_bookmark_notice(state, now_ns)
-      self._state = self._with_mode_notice(state, now_ns)
-      if self._slc_input is not None:
-        self._state = self._slc_input.present(self._state)
+      self._state = ahead if ahead is not None else self._present()
       self.onroad.render(self._state)
       self._draw_wordmark()
     else:

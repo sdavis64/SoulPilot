@@ -53,6 +53,7 @@ class SoftwareEGLContext:
       self.check(self.egl.eglChooseConfig(self.display, attrs, C.byref(config), 1, C.byref(count)) and count.value, "config")
       self.surface = self.egl.eglCreatePbufferSurface(self.display, config, (C.c_int * 5)(0x3057, width, 0x3056, height, 0x3038))
       self.check(self.surface, "pbuffer")
+      self.config = config
       self.context = self.egl.eglCreateContext(self.display, config, None, (C.c_int * 3)(0x3098, 3, 0x3038))
       self.check(self.context, "GLES3 context")
       self.check(self.egl.eglMakeCurrent(self.display, self.surface, self.surface, self.context), "make current")

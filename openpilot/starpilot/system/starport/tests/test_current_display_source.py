@@ -43,20 +43,38 @@ class TestCurrentDisplaySource(unittest.TestCase):
     self.assertIn("openpilot.starpilot.system.starport.frame_source", imports)
     self.assertNotIn("openpilot.starpilot.system.starport.ui.main", imports)
     self.assertIn("pixels = readback.finish()", source)
-    self.assertIn("producer.publish(request, pixels, in_flight_ns, pixel_format, advance=False)", source)
+    self.assertIn("producer.publish(request, pixels, frame_ns, pixel_format, advance=False)", source)
 
   def test_waiting_publishes_only_finished_frames(self):
     # Blocking on the LOW-priority GPU before the camera wait stacked ~30 ms on every frame.
     source = (SOURCE / "current_car_ui.py").read_text()
     self.assertEqual(source.count("if readback.pending and readback.ready():"), 2)
-    self.assertIn("camera_pacer.wait(layout.camera_stream, now, step)", source)
+    self.assertIn("camera_pacer.wait(layout.camera_stream, now, step, early=early)", source)
+
+  def test_the_next_frame_starts_early_only_once_the_last_one_is_out(self):
+    # Started while the finished frame was being read back, the head start cost as much delay as it saved.
+    source = (SOURCE / "current_car_ui.py").read_text()
+    self.assertIn("landing = background is not None and not background.idle()", source)
+    self.assertIn("early = model_sock if ahead_at is None and not landing else None", source)
+    early = source.index("if camera_pacer.early_ready:")
+    self.assertLess(early, source.index("layout.present_ahead()"))
+    self.assertLess(source.index("layout.present_ahead()"), source.index("context.begin_frame(now)"))
+
+  def test_background_readback_never_blocks_drawing_and_falls_back(self):
+    source = (SOURCE / "current_car_ui.py").read_text()
+    acquire, convert = source.index("slot = background.acquire()"), source.index("regions = converter.convert(")
+    submit = source.index("background.submit(slot, ")
+    self.assertLess(acquire, convert)
+    self.assertLess(convert, submit)
+    self.assertIn("if background is None:\n        readback.start(regions)", source)
+    self.assertIn("background.discard()\n        if sampler", source)  # nothing late once the car stops asking
 
   def test_nv12_path_fuses_scale_margins_and_conversion_without_an_output_texture(self):
     source = (SOURCE / "current_car_ui.py").read_text()
     self.assertIn("content = rl.load_render_texture(geometry.width, geometry.height)", source)
     self.assertIn("margin_w=request.margin_w, margin_h=request.margin_h, compose=True", source)
     self.assertIn("output = rl.load_render_texture(request.width, request.height) if converter is None else None", source)
-    self.assertIn("regions = converter.convert(content.texture) if converter is not None else rgba_regions", source)
+    self.assertIn("regions = converter.convert(content.texture, slot) if converter is not None else rgba_regions", source)
 
   def test_scissors_follow_the_ui_scale(self):
     # The UI clips in logical coordinates; the visible-size target needs them scaled like the drawing.
@@ -98,3 +116,12 @@ class TestReadbackFallback(unittest.TestCase):
     with self.assertRaises(RuntimeError):
       create_readback(factory, 12, False)
     factory.assert_called_once_with(12, asynchronous=False)
+
+  def test_background_initialization_failure_keeps_the_drawing_thread_readback(self):
+    from types import SimpleNamespace
+    from unittest.mock import Mock
+    from openpilot.starpilot.system.starport.current_car_ui import create_background_readback
+    converter = SimpleNamespace(targets=[SimpleNamespace(texture=SimpleNamespace(id=3, width=8, height=12))])
+    context = Mock()
+    context.share.side_effect = RuntimeError("no second context")
+    self.assertIsNone(create_background_readback(context, converter, Mock()))

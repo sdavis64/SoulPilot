@@ -161,3 +161,43 @@ class TestExperimentalGradient:
     renderer._experimental_mode = False
     renderer._update_experimental_gradient()
     assert renderer._exp_gradient.colors is colors and renderer._exp_gradient.stops is stops
+
+  @pytest.mark.parametrize('dtype', [np.float32, np.float64])
+  @pytest.mark.parametrize('count', [0, 1, 2, 7, 33, 66])
+  @pytest.mark.parametrize('seed', [0, 1, 9])
+  def test_large_gradient_matches_numpy_interpolation(self, dtype, count, seed):
+    from openpilot.selfdrive.ui.onroad.model_renderer import ModelRenderer
+    small = self.renderer(dtype, count, seed)
+    renderer = object.__new__(ModelRenderer)
+    vars(renderer).update(vars(small))
+    # The large renderer's path is already in screen space.
+    small._rect = rl.Rectangle(0, 0, 536, 240)
+    renderer._rect = small._rect
+    expected_colors, expected_stops = self.reference(small)
+    renderer._update_experimental_gradient()
+    assert [(c.r, c.g, c.b, c.a) for c in renderer._exp_gradient.colors] == expected_colors
+    assert renderer._exp_gradient.stops == expected_stops
+
+
+class TestLargeCompiledProjection:
+  @pytest.mark.parametrize("allow_invert", [True, False])
+  @pytest.mark.parametrize("seed", range(6))
+  def test_compiled_polygons_match_numpy(self, monkeypatch, seed, allow_invert):
+    from openpilot.selfdrive.ui.onroad import model_renderer
+    if model_renderer.project_ribbons is None:
+      pytest.skip("compiled projection not built")
+    rng = np.random.default_rng(seed)
+    view = object.__new__(model_renderer.ModelRenderer)
+    view._car_space_transform = np.array([[960, -1400, 0], [480, 0, -1400], [1, 0, 0]], dtype=np.float32)
+    view._clip_region = rl.Rectangle(-470, -470, 2800, 2080)
+    x = np.linspace(-2, 120, 33, dtype=np.float32)
+    lines = [np.column_stack((x, rng.normal(0, 2) + rng.normal(0, .002) * x * x, rng.normal(0, .3, 33))).astype(np.float32)
+             for _ in range(6 if allow_invert else 1)]
+    widths = list(rng.uniform(.01, .9, len(lines)))
+    args = (lines, widths, 1.22 - allow_invert, 20, 63.7, allow_invert)
+    actual = view._map_lines_to_polygons(*args)
+    monkeypatch.setattr(model_renderer, "project_ribbons", None)
+    expected = view._map_lines_to_polygons(*args)
+    assert any(len(polygon) for polygon in expected)
+    for left, right in zip(actual, expected, strict=True):
+      np.testing.assert_allclose(left, right, rtol=1e-5, atol=1e-3)

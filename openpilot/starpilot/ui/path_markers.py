@@ -268,25 +268,36 @@ class PathMarkers:
     like the path; its on-screen depth stays within LINE_PX so it never thins out or grows into a block."""
     path = self._path.raw_points
     near = max(d - STRIP_DEPTH, 0.5)
-    z = np.interp([d, near], path[:, 0], path[:, 2]) + self._path_offset_z
+    z_far, z_near = (np.interp([d, near], path[:, 0], path[:, 2]) + self._path_offset_z).tolist()
+    # Plain floats: numpy's cost per call outweighs the arithmetic for four corners.
+    row_x, row_y, row_w = self._car_space_transform.tolist()
+    offset_x, offset_y = self._draw_offset()
+    strip = []
     # same corner order as the path ribbon (near a, far a, far b, near b): raylib culls a strip wound the other way
-    corners = np.array([[near, y_a, z[1]], [d, y_a, z[0]], [d, y_b, z[0]], [near, y_b, z[1]]], dtype=np.float32)
-    pts = self._car_space_transform @ corners.T
-    if not np.isfinite(pts).all() or np.any(np.abs(pts[2]) < 1e-6):
+    for x, y, z in ((near, y_a, z_near), (d, y_a, z_far), (d, y_b, z_far), (near, y_b, z_near)):
+      px, py, pw = (row[0] * x + row[1] * y + row[2] * z for row in (row_x, row_y, row_w))
+      if not (math.isfinite(px) and math.isfinite(py) and math.isfinite(pw)) or abs(pw) < 1e-6:
+        return None
+      strip.append([px / pw + offset_x, py / pw + offset_y])
+    near_a, far_a, far_b, near_b = strip
+    depth = math.hypot((near_a[0] + near_b[0] - far_a[0] - far_b[0]) / 2, (near_a[1] + near_b[1] - far_a[1] - far_b[1]) / 2)
+    if not math.isfinite(depth) or depth < 1e-6 or abs(far_b[0] - far_a[0]) < 1:
       return None
-    strip = (pts[:2] / pts[2]).T + np.array(self._draw_offset(), dtype=np.float32)
-    far, near_edge = [1, 2], [0, 3]
-    depth = float(np.linalg.norm(strip[near_edge].mean(axis=0) - strip[far].mean(axis=0)))
-    if not np.isfinite(strip).all() or depth < 1e-6 or abs(strip[2, 0] - strip[1, 0]) < 1:
-      return None
-    strip[near_edge] = strip[far] + (strip[near_edge] - strip[far]) * (np.clip(depth, *self.LINE_PX) / depth)
-    rect, width = self._rect, float(strip[:, 0].max() - strip[:, 0].min())
+    scale = min(max(depth, self.LINE_PX[0]), self.LINE_PX[1]) / depth
+    for corner, far in ((near_a, far_a), (near_b, far_b)):
+      corner[0] = far[0] + (corner[0] - far[0]) * scale
+      corner[1] = far[1] + (corner[1] - far[1]) * scale
+    rect, xs = self._rect, [corner[0] for corner in strip]
+    width = max(xs) - min(xs)
     if cap and width > WIDTH_CAP * rect.width:
-      mid = float(strip[:, 0].mean())
-      strip[:, 0] = mid + (strip[:, 0] - mid) * (WIDTH_CAP * rect.width / width)
+      mid = sum(xs) / 4
+      for corner in strip:
+        corner[0] = mid + (corner[0] - mid) * (WIDTH_CAP * rect.width / width)
     if hold:
-      strip[:, 1] -= max(0.0, float(strip[:, 1].max()) - (rect.y + rect.height - self.LINE_PX[1]))
-    return strip.astype(np.float32)
+      rise = max(0.0, max(corner[1] for corner in strip) - (rect.y + rect.height - self.LINE_PX[1]))
+      for corner in strip:
+        corner[1] -= rise
+    return np.array(strip, dtype=np.float32)
 
   def _draw_markers(self):
     if not self._paint:

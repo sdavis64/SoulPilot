@@ -7,6 +7,7 @@ that straddle the padding without duplicating the shader's coordinate logic.
 
 import ctypes as C
 import os
+import queue
 import sys
 from unittest import SkipTest
 
@@ -65,9 +66,12 @@ def gpu():
       # dispatch table and cannot read framebuffers from this EGL context.
       load_library = C.CDLL
       patch.setattr(headless_egl.C, "CDLL", lambda name: software_context.gl if name == "libGLESv2.so" else load_library(name))
+      rl.test_share = lambda: headless_egl.SharedContext(software_context.egl, software_context.display, software_context.config,
+                                                         software_context.context, low_priority=False)
       close = software_context.close
     else:
       context = headless_egl.HeadlessContext(64, 64)
+      rl.test_share = context.share
       close = context.close
     try:
       yield rl
@@ -143,6 +147,41 @@ def assert_fused_frame(gpu, width, height, margin_w, margin_h, origin, asynchron
     converter.close()
     rl.unload_render_texture(output)
     rl.rl_unload_texture(texture_id)
+
+
+def test_background_readback_delivers_every_frame_in_order(gpu):
+  """Frames drawn back to back into alternating targets arrive complete, in order and pixel for pixel."""
+  rl = gpu
+  if not hasattr(rl, "test_share"):
+    raise SkipTest("no shared context on this platform")
+  width, height, frames = 64, 48, 12
+  rng = np.random.default_rng(5)
+  textures = [rl.rl_load_texture(rng.integers(0, 256, height * width * 4, dtype=np.uint8), width, height, 7, 1) for _ in range(frames)]
+  output = rl.load_render_texture(width, height)
+  converter = gpu_nv12.Nv12Converter(width, height, compose=True, slots=2)
+  received: queue.Queue = queue.Queue()
+  target = converter.targets[0].texture
+  background = headless_egl.BackgroundReadback(rl.test_share(), [item.texture.id for item in converter.targets],
+                                               target.width, target.height, lambda pixels, meta: received.put((meta, bytes(pixels))))
+  try:
+    expected = []
+    for index, texture_id in enumerate(textures):
+      source = rl.Texture(texture_id, width, height, 1, 7)
+      gpu_nv12.compose_rgba(source, output, 0, 0)
+      expected.append(gpu_nv12.reference_nv12(read_frame(width * height * 4, [(output.id, width, height, 0)]), width, height))
+      slot = background.acquire()
+      converter.convert(source, slot)
+      background.submit(slot, index)
+    for index in range(frames):
+      meta, nv12 = received.get(timeout=5)
+      assert meta == index and nv12 == expected[index]
+  finally:
+    background.close()
+    converter.close()
+    rl.unload_render_texture(output)
+    for texture_id in textures:
+      rl.rl_unload_texture(texture_id)
+  assert background.error is None
 
 
 def test_failed_async_readback_reports_gl_error_and_falls_back_to_sync(monkeypatch):

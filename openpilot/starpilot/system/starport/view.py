@@ -124,6 +124,11 @@ class ViewSource:
   def release_demand(self) -> None:
     self.source.release_demand()
 
+  @property
+  def wake(self):
+    """A socket that becomes readable when a new frame is ready, or None."""
+    return getattr(self.source, "wake", None)
+
   def latest(self):
     frame = self.source.latest()
     if frame is not None:

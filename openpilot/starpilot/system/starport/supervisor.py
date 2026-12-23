@@ -2281,7 +2281,15 @@ class Supervisor:
       # select wakes immediately for touches/ACKs; sleeping after every encode
       # used to add dead time even when the next frame was already available.
       timeout = min(interval / 4, 0.01) if wait_for_frame else 0.0
-      handled = session.pump(timeout if session.can_send() else 0.05)
+      # A finished frame ends the wait too, so it is encoded at once rather than up to 8 ms later. With a full
+      # window it cannot be sent yet, and only the car's acknowledgment should wake the loop.
+      wake = getattr(source, "wake", None)
+      if not session.can_send():
+        handled = session.pump(0.05)
+      elif wake is None:
+        handled = session.pump(timeout)
+      else:
+        handled = session.pump(timeout, wake)
       # Bound the drain so a burst of input cannot starve video, but do not
       # make each queued touch or ACK wait for another encode/poll cycle.
       for _ in range(15):
@@ -2383,6 +2391,7 @@ class Supervisor:
         audio_stats = {"media_audio": audio.status()} if audio is not None else {}
         stats = {**session.stats(), **audio_stats, "fps": round(len(window) / 5.0, 1), "encode_ms": round(encoder.last_encode_ms, 1),
                  "encode_peak_ms": round(encode_peak, 1), "encoder_recoveries": len(recoveries),
+                 "frame_age_ms": round(ordered[len(ordered) // 2] * 1000) if ordered else None,
                  "frame_age_p95_ms": round(ordered[int(len(ordered) * 0.95) - 1] * 1000) if ordered else None,
                  "uptime_s": round(now - started), "frames_from_view": source.frames, "wifi_dbm": watch.wifi_dbm,
                  "wifi_signal": watch.wifi_signal}

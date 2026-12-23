@@ -1,7 +1,7 @@
 from dataclasses import replace
 from types import SimpleNamespace
 import unittest
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 from openpilot.starpilot.ui.settings_state import Destination
 from openpilot.starpilot.ui.shell import ShellMode
@@ -41,6 +41,37 @@ class TestOnroadLeafScope(unittest.TestCase):
       self.assertEqual(actual.selected, expected.selected)
     assert view.galaxy_access is not None
     view.galaxy_access.status.assert_not_called()
+
+  def test_unchanged_settings_keep_their_objects_and_a_change_replaces_them(self):
+    ui = ui_fake()
+    adapter = RuntimeSnapshotAdapter(ui)
+    def build(now):
+      ui.sm.frame += 1
+      return adapter.build(ShellMode.ONROAD, now_ns=now, onroad_view_only=True).onroad
+    first, second = build(NOW), build(NOW + 1_100_000_000)
+    self.assertIs(second.customization, first.customization)
+    self.assertIs(second.appearance, first.appearance)
+    with patch("openpilot.starpilot.ui.runtime_snapshot.read_rotation", return_value=(b"1", True)):
+      third = build(NOW + 2_200_000_000)
+    self.assertIsNot(third.customization, first.customization)
+    self.assertTrue(third.customization['layouts']['large']['steering_wheel']['rotate'])
+
+  def test_refresh_ahead_renews_one_expiring_read_at_a_time(self):
+    ui = ui_fake()
+    adapter = RuntimeSnapshotAdapter(ui)
+    self.assertFalse(adapter.refresh_ahead(NOW))  # nothing read yet: build() does the first read
+    adapter.build(ShellMode.ONROAD, now_ns=NOW, onroad_view_only=True)
+    self.assertFalse(adapter.refresh_ahead(NOW + 800_000_000))
+    later = NOW + 900_000_000
+    renewed = 0
+    while adapter.refresh_ahead(later):
+      renewed += 1
+      self.assertLess(renewed, 4)
+    self.assertGreaterEqual(renewed, 2)
+    ui.sm.frame += 1
+    with patch.object(adapter, "_read_appearance", side_effect=AssertionError("read inside the frame")), \
+         patch.object(adapter, "_read_conditional", side_effect=AssertionError("read inside the frame")):
+      adapter.build(ShellMode.ONROAD, now_ns=NOW + 1_100_000_000, onroad_view_only=True)
 
   def test_narrow_cache_cannot_replace_default_full_snapshot(self):
     ui = ui_fake()

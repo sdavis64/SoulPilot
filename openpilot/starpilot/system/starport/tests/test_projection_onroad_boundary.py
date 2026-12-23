@@ -273,6 +273,34 @@ class TestProjectionOnroad(unittest.TestCase):
                              shell_mode=SimpleNamespace(ONROAD='onroad'))
     return native, events
 
+  def test_a_state_built_ahead_is_drawn_once_and_never_after_going_offroad(self):
+    native, _ = self.dependencies()
+    view = projection.ProjectionOnroad(dependencies=native)
+    self.addCleanup(view.close)
+    build, drawn = Mock(wraps=view.adapter.build), []
+    view.adapter.build = build
+    view.onroad.render = drawn.append
+    view.present_ahead()
+    build.assert_not_called()  # nothing to build while parked
+    native.ui_state.started = True
+    view.present_ahead()
+    self.assertEqual((build.call_count, drawn), (1, []))
+    ahead = view._state_ahead
+    view.render()
+    self.assertEqual(build.call_count, 1)
+    self.assertIs(drawn[-1], ahead)
+    view.render()  # the next frame came without a head start
+    self.assertEqual(build.call_count, 2)
+    view.present_ahead()
+    view.discard_ahead()
+    view.render()
+    self.assertEqual(build.call_count, 4)
+    view.present_ahead()
+    native.ui_state.started = False
+    view.render()
+    self.assertIsNone(view._state)
+    self.assertIsNone(view._state_ahead)
+
   def test_standby_and_live_view_only_construct_display_owners(self):
     native, events = self.dependencies()
     view = projection.ProjectionOnroad(dependencies=native)
@@ -766,6 +794,18 @@ class TestProjectionOnroad(unittest.TestCase):
     self.assertTrue(params.get_bool('x'))
     for method in ('put', 'remove', 'clear_all', 'delete'):
       self.assertFalse(hasattr(params, method))
+
+
+class TestProjectionStateCopy(unittest.TestCase):
+  def test_with_view_equals_dataclass_replace(self):
+    from dataclasses import replace
+    from openpilot.starpilot.system.starport.projection_onroad import with_view
+    state = OnroadState(True, False, 12.5, None, SpeedLimitObservation())
+    changes = {'reverse_driver_camera': False, 'viewport_width': 1920, 'customization': {'layouts': {}}}
+    copied = with_view(state, **changes)
+    self.assertEqual(copied, replace(state, **changes))
+    self.assertIs(type(copied), OnroadState)
+    self.assertNotEqual(state.viewport_width, 1920)  # the original is untouched
 
 
 if __name__ == '__main__':

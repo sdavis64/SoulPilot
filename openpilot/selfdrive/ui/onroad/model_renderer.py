@@ -20,6 +20,7 @@ from openpilot.system.ui.widgets import Widget
 CLIP_MARGIN = 500
 MIN_DRAW_DISTANCE = 10.0
 MAX_DRAW_DISTANCE = 100.0
+HUE_SLOW, HUE_FAST = np.float32(0), np.float32(120)
 
 THROTTLE_COLORS = [
   rl.Color(13, 248, 122, 102),   # HSLF(148/360, 0.94, 0.51, 0.4)
@@ -39,6 +40,11 @@ try:
 except ImportError:
   def xyz_points(line):
     return np.array([line.x, line.y, line.z], dtype=np.float32).T
+
+try:
+  from openpilot.starpilot.ui.native._ribbon import project as project_ribbons
+except ImportError:
+  project_ribbons = None
 
 
 @dataclass
@@ -283,11 +289,13 @@ class ModelRenderer(PathMarkers, ModelGeometry, Widget):
       lin_grad_point = 1 - (track_y - self._rect.y) / self._rect.height
 
       # speed up: 120, slow down: 0
-      path_hue = np.clip(60 + self._acceleration_x[i] * 35, 0, 120)
+      path_hue = min(max(60 + self._acceleration_x[i] * 35, HUE_SLOW), HUE_FAST)
 
       saturation = min(abs(self._acceleration_x[i] * 1.5), 1)
-      lightness = np.interp(saturation, [0.0, 1.0], [0.95, 0.62])
-      alpha = np.interp(lin_grad_point, [0.75 / 2.0, 0.75], [0.4, 0.0])
+      # np.interp for two points, without its per-call cost
+      lightness = np.float64(0.62 if saturation >= 1 else (0.62 - 0.95) * float(saturation) + 0.95)
+      height = float(lin_grad_point)
+      alpha = 0.4 if height <= 0.375 else 0.0 if height >= 0.75 else (0.0 - 0.4) / (0.75 - 0.375) * (height - 0.375) + 0.4
 
       # Use HSL to RGB conversion
       color = self._hsla_to_color(path_hue / 360.0, saturation, lightness, alpha)
@@ -313,7 +321,7 @@ class ModelRenderer(PathMarkers, ModelGeometry, Widget):
       if lane_line.projected_points.size == 0:
         continue
 
-      alpha = np.clip(self._lane_line_probs[i], 0.0, 0.7)
+      alpha = min(max(self._lane_line_probs[i], 0.0), 0.7)
       color = lane_color(getattr(self, "road_style", {}), False, rl.Color(255, 255, 255, int(alpha * 255)), alpha)
       if (i == 1 and self._lane_centering_direction < 0) or (i == 2 and self._lane_centering_direction > 0):
         color = rl.Color(*BLUE, int(alpha * 255))
@@ -323,7 +331,7 @@ class ModelRenderer(PathMarkers, ModelGeometry, Widget):
       if road_edge.projected_points.size == 0:
         continue
 
-      alpha = np.clip(1.0 - self._road_edge_stds[i], 0.0, 1.0)
+      alpha = min(max(1.0 - self._road_edge_stds[i], 0.0), 1.0)
       color = rl.Color(255, 0, 0, int(alpha * 255))
       draw_polygon(self._rect, road_edge.projected_points, color)
 
@@ -415,6 +423,13 @@ class ModelRenderer(PathMarkers, ModelGeometry, Widget):
         interp_point = np.array([max_distance, interp_y, interp_z], dtype=points.dtype)
         points = np.concatenate((points, interp_point[None, :]), axis=0)
       prepared.append(points[points[:, 0] >= 0])
+
+    # The compact renderer's compiled projection gives the same polygons; it can only untangle its last line.
+    transform = self._car_space_transform
+    if (project_ribbons is not None and (allow_invert or len(lines) == 1) and getattr(transform, "dtype", None) == np.float32 and
+        all(points.dtype == np.float32 for points in prepared)):
+      return project_ribbons(prepared, widths, max(map(len, prepared)), [z_off] * len(prepared), not allow_invert,
+                             transform, self._clip_region)
 
     counts = [len(points) for points in prepared]
     total = sum(counts)

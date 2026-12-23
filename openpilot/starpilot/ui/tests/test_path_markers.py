@@ -161,6 +161,45 @@ def test_strips_wind_like_the_path_ribbon_so_raylib_does_not_cull_them():
   assert winding(renderer._lead.strip) == winding(ribbon) != 0
 
 
+def numpy_road_strip(self, d, y_a, y_b, cap, hold):
+  """The array version _road_strip replaced, kept as its reference."""
+  path = self._path.raw_points
+  near = max(d - pm.STRIP_DEPTH, 0.5)
+  z = np.interp([d, near], path[:, 0], path[:, 2]) + self._path_offset_z
+  corners = np.array([[near, y_a, z[1]], [d, y_a, z[0]], [d, y_b, z[0]], [near, y_b, z[1]]], dtype=np.float32)
+  pts = self._car_space_transform @ corners.T
+  if not np.isfinite(pts).all() or np.any(np.abs(pts[2]) < 1e-6):
+    return None
+  strip = (pts[:2] / pts[2]).T + np.array(self._draw_offset(), dtype=np.float32)
+  far, near_edge = [1, 2], [0, 3]
+  depth = float(np.linalg.norm(strip[near_edge].mean(axis=0) - strip[far].mean(axis=0)))
+  if not np.isfinite(strip).all() or depth < 1e-6 or abs(strip[2, 0] - strip[1, 0]) < 1:
+    return None
+  strip[near_edge] = strip[far] + (strip[near_edge] - strip[far]) * (np.clip(depth, *self.LINE_PX) / depth)
+  rect, width = self._rect, float(strip[:, 0].max() - strip[:, 0].min())
+  if cap and width > pm.WIDTH_CAP * rect.width:
+    mid = float(strip[:, 0].mean())
+    strip[:, 0] = mid + (strip[:, 0] - mid) * (pm.WIDTH_CAP * rect.width / width)
+  if hold:
+    strip[:, 1] -= max(0.0, float(strip[:, 1].max()) - (rect.y + rect.height - self.LINE_PX[1]))
+  return strip.astype(np.float32)
+
+
+@pytest.mark.parametrize('cap', [False, True])
+@pytest.mark.parametrize('hold', [False, True])
+@pytest.mark.parametrize('curve', [-.004, 0., .002])
+def test_road_strip_matches_its_array_version(curve, hold, cap):
+  renderer = Renderer(curve=curve)
+  for d in (.5, 1., 2.5, 4., 7.3, 12., 25., 60., 119., 400., 5000., float('nan')):
+    for y in (-3., 0., 1.4):
+      actual = renderer._road_strip(d, y - .9, y + .9, cap=cap, hold=hold)
+      expected = numpy_road_strip(renderer, d, y - .9, y + .9, cap, hold)
+      assert (actual is None) == (expected is None), (d, y)
+      if actual is not None:
+        assert actual.dtype == np.float32
+        np.testing.assert_allclose(actual, expected, atol=.02, rtol=2e-5)
+
+
 def test_urgency_matches_the_old_chevron_scale_and_sets_opacity(ui):
   assert pm.urgency(40., -5.) == 0. and pm.urgency(20., 0.) == .5 and pm.urgency(20., -2.) == pytest.approx(.7)
   assert pm.urgency(5., -10.) == 1. and pm.urgency(20., None) == .5
