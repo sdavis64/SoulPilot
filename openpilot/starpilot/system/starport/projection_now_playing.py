@@ -1,17 +1,23 @@
 """Read-only now-playing snapshot for the car screen, polled away from Android Auto's drawing thread.
 
-Cover art download and the 'elsewhere' take-over state are adapted from Peter Nguyen's now-playing card.
+Cover art download is adapted from Peter Nguyen's now-playing card.
 """
 import io
 import threading
 import urllib.request
 
+import numpy as np
+
 from openpilot.starpilot.soloist import now_playing
 from openpilot.starpilot.soloist.paths import Layout
+from openpilot.starpilot.system.starport.projection_layout import NOW_PLAYING_RADIUS, NOW_PLAYING_SIZES
 
 MAX_ARTWORK_BYTES = 512 * 1024
 ARTWORK_TIMEOUT = 4.0
-ARTWORK_PX = 480
+MAX_BRIGHTNESS = 130  # average, of 255
+# How dark the cover is from its top (0) to its bottom (1), so white text reads on any of them.
+SHADE = ((0, .10), (.18, .35), (.38, .80), (.6, .90), (1, .95))
+SHADE_COLOR = (10, 4, 10)
 IMAGE_TYPES = ((b'\xff\xd8\xff', '.jpg'), (b'\x89PNG\r\n\x1a\n', '.png'))
 
 
@@ -20,16 +26,26 @@ def image_type(data):
 
 
 def decode_cover(data):
-  """(side, side, RGBA bytes): the cover's centre square, at most ARTWORK_PX wide, ready for a texture."""
-  from PIL import Image
+  """(width, height, RGBA bytes): the middle half of the cover, finished as the big card's background.
+
+  It is darkened behind the text and its corners are cut here, once per song, so drawing it is a single texture.
+  """
+  from PIL import Image, ImageDraw
+  width, height = NOW_PLAYING_SIZES['big']
   with Image.open(io.BytesIO(data)) as image:
-    image = image.convert('RGBA')
+    image = image.convert('RGB')
     side = min(image.size)
-    left, top = (image.width - side) // 2, (image.height - side) // 2
-    image = image.crop((left, top, left + side, top + side))
-    if side > ARTWORK_PX:
-      image = image.resize((ARTWORK_PX, ARTWORK_PX), Image.Resampling.BILINEAR)
-    return image.width, image.height, image.tobytes()
+    left, top = (image.width - side) / 2, (image.height - side) / 2 + side / 4
+    pixels = np.asarray(image.resize((width, height), Image.Resampling.BICUBIC, box=(left, top, left + side, top + side / 2)), dtype=np.float32)
+  # A white cover would glare at night, so bright ones are turned down.
+  pixels = pixels * min(1.0, MAX_BRIGHTNESS / max(1.0, float(pixels.mean())))
+  shade = np.interp(np.linspace(0, 1, height), *zip(*SHADE, strict=True))[:, None, None]
+  pixels = pixels * (1 - shade) + np.array(SHADE_COLOR) * shade
+  corners = Image.new('L', (width * 2, height * 2), 0)
+  ImageDraw.Draw(corners).rounded_rectangle((0, 0, width * 2 - 1, height * 2 - 1), NOW_PLAYING_RADIUS * 2, fill=255)
+  cover = Image.fromarray(pixels.astype(np.uint8), 'RGB')
+  cover.putalpha(corners.resize((width, height), Image.Resampling.BILINEAR))
+  return width, height, cover.tobytes()
 
 
 def fetch_artwork(url):
@@ -47,7 +63,7 @@ def fetch_artwork(url):
 class ProjectionNowPlayingFeed:
   """Only poll while placed. The renderer takes immutable snapshots without file or network IO."""
   def __init__(self, read=None, fetch=None):
-    self.read = read or (lambda: now_playing.read_card(Layout.default().status))
+    self.read = read or (lambda: now_playing.read(Layout.default().status))
     self.fetch = fetch or fetch_artwork
     self._artwork = ('', None)
     self._lock = threading.Lock()

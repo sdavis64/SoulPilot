@@ -287,38 +287,23 @@ export const LayoutWidgetPreview = {
           :font-size="profile === 'large' ? 48 : 21" font-weight="600"
           style="filter: drop-shadow(2px 2px 1px #000000aa)">{{ clock24Hour ? '18:00' : '12:00 PM' }}</text>
       </template>
-      <g v-else-if="widget.kind === 'now_playing' && widget.size === 'big'">
-        <defs><linearGradient id="gx-np-wash" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8a3a52" /><stop offset=".45" stop-color="#5e1a24" /><stop offset="1" stop-color="#2c0e12" /></linearGradient></defs>
-        <rect x="0" y="0" :width="widget.width" :height="widget.height" rx="40" fill="url(#gx-np-wash)" :fill-opacity="(widget.opacity ?? 85) / 100" />
-        <rect x="40" y="20" width="138" height="36" rx="18" fill="#000000" fill-opacity=".35" stroke="#ffffff" stroke-opacity=".12" />
-        <path d="M61 47 V29 H69 V32 H63.6 V45" fill="#f0d0d0" /><circle cx="61" cy="46" r="4.3" fill="#f0d0d0" />
-        <text x="82" y="44" font-size="18" font-weight="600" fill="#faf5f5">SoulPilot</text>
-        <text :x="widget.width - 40" y="44" text-anchor="end" font-size="18" fill="#d6d2e0">Spotify</text>
-        <text :x="widget.width / 2" y="92" text-anchor="middle" font-size="30" font-weight="600" fill="#faf5f5">Midnight City<tspan font-weight="400" fill="#d6d2e0">  •  M83</tspan></text>
-        <rect x="40" y="112" :width="widget.width - 80" height="10" rx="5" fill="#ffffff" fill-opacity=".18" />
-        <rect x="40" y="112" :width="(widget.width - 80) * .38" height="10" rx="5" fill="#ffffff" />
-        <text x="40" y="144" font-size="16" fill="#c4b4b6">1:32</text>
-        <text :x="widget.width - 40" y="144" text-anchor="end" font-size="16" fill="#c4b4b6">4:03</text>
-        <g :transform="'translate(' + (widget.width / 2 - 192) + ' 208)'" fill="none" stroke="#d6d2e0" stroke-width="3.5" stroke-linecap="round">
-          <path d="M-16 -10 C0 -10 0 10 18 10 M-16 10 C0 10 0 -10 18 -10 M13 -16 L19 -10 L13 -4 M13 4 L19 10 L13 16" />
-        </g>
-        <g :transform="'translate(' + (widget.width / 2 - 96) + ' 208)'"><circle r="32" fill="#ffffff" fill-opacity=".14" /><path d="M9 -12 L9 12 L-9 0 Z M-14 -12 H-9 V12 H-14 Z" fill="#faf5f5" /></g>
-        <g :transform="'translate(' + widget.width / 2 + ' 208)'"><circle r="36" fill="#faf5f5" /><path d="M-10 -13 H-3 V13 H-10 Z M3 -13 H10 V13 H3 Z" fill="#130d0f" /></g>
-        <g :transform="'translate(' + (widget.width / 2 + 96) + ' 208)'"><circle r="32" fill="#ffffff" fill-opacity=".14" /><path d="M-9 -12 L-9 12 L9 0 Z M9 -12 H14 V12 H9 Z" fill="#faf5f5" /></g>
-        <g :transform="'translate(' + (widget.width / 2 + 192) + ' 208)'" fill="none" stroke="#d6d2e0" stroke-width="4" stroke-linecap="round">
-          <path d="M-14 -9 H12 M14 9 H-12 M-16 -11 V4 M16 11 V-4" /><path d="M10 -16 L19 -9 L10 -2 Z M-10 16 L-19 9 L-10 2 Z" fill="#d6d2e0" stroke="none" />
-        </g>
-      </g>
       <g v-else-if="widget.kind === 'now_playing'">
-        <defs><linearGradient id="gx-np-wash-small" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8a3a52" /><stop offset=".45" stop-color="#5e1a24" /><stop offset="1" stop-color="#2c0e12" /></linearGradient></defs>
-        <rect x="0" y="0" :width="widget.width" :height="widget.height" :rx="widget.height / 2" fill="url(#gx-np-wash-small)" :fill-opacity="(widget.opacity ?? 85) / 100" />
-        <circle :cx="widget.height / 2" :cy="widget.height / 2" r="36" fill="#faf5f5" />
-        <rect :x="widget.height / 2 - 10" :y="widget.height / 2 - 13" width="7" height="26" rx="3" fill="#130d0f" />
-        <rect :x="widget.height / 2 + 3" :y="widget.height / 2 - 13" width="7" height="26" rx="3" fill="#130d0f" />
-        <text :x="widget.height + 4" y="42" font-size="26" font-weight="600" fill="#faf5f5">Midnight City</text>
-        <text :x="widget.height + 4" y="71" font-size="19" fill="#d6d2e0">M83</text>
-        <g :transform="'translate(' + (widget.width - 42) + ' ' + widget.height / 2 + ') scale(1.3)'" fill="#f0d0d0">
-          <path d="M0 7 V-11 H8 V-7.8 H2.6 V7" /><circle cx="-3" cy="7" r="5" />
+        <rect x="0" y="0" :width="widget.width" :height="widget.height" rx="32" fill="#2c0e12" :fill-opacity="(widget.opacity ?? 85) / 100" />
+        <template v-if="widget.size === 'big'">
+          <defs><linearGradient id="gx-np-art" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a8405f" /><stop offset=".45" stop-color="#3a121c" /><stop offset="1" stop-color="#14070c" /></linearGradient></defs>
+          <rect x="0" y="0" :width="widget.width" :height="widget.height" rx="32" fill="url(#gx-np-art)" />
+          <text x="28" y="153" font-size="54" font-weight="600" fill="#faf5f5">Midnight City</text>
+          <text x="28" y="201" font-size="40" fill="#e0d4d5">M83</text>
+        </template>
+        <template v-else>
+          <text x="28" y="61" font-size="42" font-weight="600" fill="#faf5f5">Midnight City</text>
+          <text x="28" y="106" font-size="36" fill="#e0d4d5">M83</text>
+        </template>
+        <g :transform="'translate(0 ' + (widget.size === 'big' ? 94 : 0) + ')'">
+          <rect x="28" y="126" :width="widget.width - 56" height="14" rx="7" fill="#ffffff" fill-opacity=".22" />
+          <rect x="28" y="126" :width="(widget.width - 56) * .38" height="14" rx="7" fill="#faf5f5" />
+          <text x="28" y="176" font-size="32" fill="#e0d4d5">1:32</text>
+          <text :x="widget.width - 28" y="176" text-anchor="end" font-size="32" fill="#e0d4d5">-2:31</text>
         </g>
       </g>
       <g v-else-if="widget.kind === 'network_signal' && !['horizontal', 'vertical'].includes(widget.size)" :transform="'scale(' + widget.width / 112 + ')'">

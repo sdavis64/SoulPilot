@@ -9,7 +9,7 @@ from openpilot.starpilot.system.starport.display_profile import record_screen, r
 from openpilot.starpilot.system.starport.projection_layout import (
   default_layout, default_layout_for_viewport, validate_layout, validate_layout_for_viewport, decode_layout, layout_metadata,
   projection_customization, ProjectionLayoutSource,
-  PROJECTION_WIDGETS, NAV_CARD, NAV_MAP, FAVORITE_WIDGETS, BOOKMARK_WIDGET, CAR_EXIT, ACTION_WIDGETS, placement_size,
+  PROJECTION_WIDGETS, layout_metadata_for_viewport, NAV_CARD, NAV_MAP, FAVORITE_WIDGETS, BOOKMARK_WIDGET, CAR_EXIT, ACTION_WIDGETS, placement_size,
 )
 from openpilot.starpilot.ui.onroad_customization import CLOCK_WIDGET, MODE_WIDGET, STOPPED_TIMER_WIDGET, default_document, customization_metadata, NAV_CARD_SIZE
 from openpilot.starpilot.saved_document import commit_exact
@@ -409,7 +409,7 @@ class TestProjectionLayout(unittest.TestCase):
     before = copy.deepcopy(base)
     document = default_layout(SCREEN)
     converted = projection_customization(document, base)
-    own = (*PROJECTION_WIDGETS, 'jetlink_status', 'pip_left', 'pip_right', 'current_speed', 'cruise_limits')
+    own = (*PROJECTION_WIDGETS, 'jetlink_status', 'pip_left', 'pip_right', 'current_speed', 'cruise_limits', 'steering_wheel')
     self.assertEqual(converted['layouts']['large']['current_speed'], {'x': 640, 'y': 30, 'enabled': True, 'scale': 100, 'opacity': 0})
     self.assertEqual(converted['layouts']['large']['cruise_limits'], {'x': 88, 'y': 75, 'enabled': True, 'scale': 100, 'opacity': 0})
     native = {key: value for key, value in converted['layouts']['large'].items() if key not in own}
@@ -588,13 +588,13 @@ class TestNowPlayingWidget(unittest.TestCase):
     self.assertTrue(placement['enabled'])
     self.assertEqual(placement['opacity'], 85)
     self.assertFalse(placement['collapse'])
-    self.assertEqual(placement['size'], 'small')
+    self.assertEqual(placement['size'], 'big')
     self.assertEqual(set(placement), {'x', 'y', 'enabled', 'opacity', 'collapse', 'size'})
 
   def test_size_is_validated_and_older_layouts_stay_small_in_place(self):
     document = default_layout(SCREEN)
     metadata = layout_metadata(SCREEN)
-    self.assertEqual(metadata['widgets']['now_playing']['sizes'], {'small': [520, 96], 'big': [640, 264]})
+    self.assertEqual(metadata['widgets']['now_playing']['sizes'], {'small': [560, 196], 'big': [580, 290]})
     for bad in ('medium', 1, None, True):
       broken = copy.deepcopy(document)
       broken['widgets']['now_playing']['size'] = bad
@@ -603,22 +603,48 @@ class TestNowPlayingWidget(unittest.TestCase):
     bounds = metadata['bounds']
     old = copy.deepcopy(document)
     del old['widgets']['now_playing']['size']
-    old['widgets']['now_playing'].update(x=bounds['x'] + bounds['width'] - 520, y=bounds['y'] + bounds['height'] - 96)
+    old['widgets']['now_playing'].update(x=bounds['x'] + bounds['width'] - 560, y=bounds['y'] + bounds['height'] - 196)
     placed = validate_layout(old, SCREEN)['widgets']['now_playing']
     self.assertEqual((placed['size'], placed['x'], placed['y']),
-                     ('small', bounds['x'] + bounds['width'] - 520, bounds['y'] + bounds['height'] - 96))
+                     ('small', bounds['x'] + bounds['width'] - 560, bounds['y'] + bounds['height'] - 196))
 
   def test_saved_spot_slides_back_on_screen_when_the_card_grows(self):
     document = default_layout(SCREEN)
     bounds = layout_metadata(SCREEN)['bounds']
     right, bottom = bounds['x'] + bounds['width'], bounds['y'] + bounds['height']
-    document['widgets']['now_playing'].update(x=right - 520, y=bottom - 96, size='big')
+    document['widgets']['now_playing'].update(x=right - 520, y=bottom - 96, size='small')  # where the older, smaller card sat
     placed = validate_layout(document, SCREEN)['widgets']['now_playing']
-    self.assertEqual((placed['x'], placed['y']), (right - 640, bottom - 264))
-    self.assertEqual(placement_size('now_playing', layout_metadata(SCREEN)['widgets']['now_playing'], placed), (640, 264))
+    self.assertEqual((placed['x'], placed['y']), (right - 560, bottom - 196))
+    document['widgets']['now_playing'].update(x=right - 560, y=bottom - 196, size='big')
+    placed = validate_layout(document, SCREEN)['widgets']['now_playing']
+    self.assertEqual((placed['x'], placed['y']), (right - 580, bottom - 290))
+    self.assertEqual(placement_size('now_playing', layout_metadata(SCREEN)['widgets']['now_playing'], placed), (580, 290))
     document['widgets']['now_playing'].update(x=bounds['x'], y=bounds['y'])
     placed = validate_layout(document, SCREEN)['widgets']['now_playing']
     self.assertEqual((placed['x'], placed['y']), (bounds['x'], bounds['y']))
+
+  def test_top_right_card_is_clear_of_the_other_default_widgets(self):
+    for viewport in ((1860, 1116), (1920, 1152), (2880, 1080)):
+      metadata = layout_metadata_for_viewport(viewport)
+      document = default_layout_for_viewport(viewport)
+
+      def box(key, metadata=metadata, document=document):
+        placed = document['widgets'][key]
+        return placed['x'], placed['y'], *placement_size(key, metadata['widgets'][key], placed, document)
+
+      x, y, width, height = box('now_playing')
+      self.assertGreater(x, viewport[0] / 2)
+      for key in ('current_speed', 'cruise_limits', 'steering_wheel', NAV_CARD, 'pip_right'):
+        ox, oy, owidth, oheight = box(key)
+        self.assertTrue(ox + owidth <= x or x + width <= ox or oy + oheight <= y or y + height <= oy, (viewport, key))
+
+  def test_wheel_sits_in_the_bottom_right_above_the_name(self):
+    for width, height in ((1860, 1116), (1920, 1152), (2880, 1080)):
+      wheel = default_layout_for_viewport((width, height))['widgets']['steering_wheel']
+      self.assertLessEqual(wheel['x'] + wheel['size'], width - 30)
+      self.assertGreater(wheel['x'], width * .75)
+      self.assertLess(wheel['y'] + wheel['size'], height - 88)  # where the SoulPilot name starts
+      self.assertGreater(wheel['y'], height * .7)
 
   def test_opacity_is_validated_and_old_layouts_gain_the_card(self):
     document = default_layout(SCREEN)
@@ -632,7 +658,7 @@ class TestNowPlayingWidget(unittest.TestCase):
     del old['widgets']['now_playing']
     self.assertEqual(validate_layout(old, SCREEN)['widgets']['now_playing'], document['widgets']['now_playing'])
 
-  def test_collapse_on_pause_is_a_validated_option_older_layouts_default_off(self):
+  def test_hide_on_pause_is_a_validated_option_older_layouts_default_off(self):
     document = default_layout(SCREEN)
     document['widgets']['now_playing']['collapse'] = True
     self.assertTrue(validate_layout(copy.deepcopy(document), SCREEN)['widgets']['now_playing']['collapse'])

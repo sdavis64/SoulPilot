@@ -39,8 +39,11 @@ FAVORITE_ICON_SIZE = 110
 CAR_EXIT_SIZE = (96, 96)
 CAR_EXIT_MIN_OPACITY = 25
 NOW_PLAYING_WIDGET = 'now_playing'
-NOW_PLAYING_SIZE = (520, 96)
-NOW_PLAYING_SIZES = {'small': NOW_PLAYING_SIZE, 'big': (640, 264)}
+# Sized to read on an 800x480 car screen, where this canvas shrinks 2.4 times. Big shows the middle half of the album art
+# behind the text, and fits between the speed and the turn card in the top right.
+NOW_PLAYING_SIZE = (560, 196)
+NOW_PLAYING_SIZES = {'small': NOW_PLAYING_SIZE, 'big': (580, 290)}
+NOW_PLAYING_RADIUS = 32
 NOW_PLAYING_OPACITY = (0, 100, 85)
 JETLINK_SIZE = (420, 100)
 JETLINK_OPACITY = (0, 100, 85)
@@ -92,7 +95,8 @@ def layout_metadata_for_viewport(viewport):
   widgets['cruise_limits']['default'].update(x=88, y=75)
   widgets[MODE_WIDGET]['default']['x'] += (width - 1860) / 2
   widgets[CLOCK_WIDGET]['default']['x'] += (width - 1860) / 2
-  widgets['steering_wheel']['default']['x'] += width - 1860
+  # Now playing has the top right, so the wheel sits in the bottom right, above the SoulPilot name.
+  widgets['steering_wheel']['default'].update(x=width - 248, y=height - 292)
   widgets[SIGNAL_WIDGET]['default']['x'] += width - 1860
   widgets['driver_monitor']['default']['y'] += height - 1080
   widgets['following_distance']['default']['y'] += height - 1080
@@ -134,11 +138,12 @@ def layout_metadata_for_viewport(viewport):
                               'default': {'x': width - 30 - FAVORITE_SIZE[0], 'y': 155, 'enabled': False, 'display': 'words'}}
   widgets[NOW_PLAYING_WIDGET] = {'label': 'Now playing', 'kind': NOW_PLAYING_WIDGET,
                                  'width': NOW_PLAYING_SIZE[0], 'height': NOW_PLAYING_SIZE[1], 'colors': {},
-                                 'note': 'Music from Spotify or your phone. Big adds the seek bar, skip, shuffle and repeat. Opacity sets the card background.',
+                                 'note': 'Music from Spotify or your phone, with the time left. Big shows the album art behind the text when there is any. ' +
+                                         'Opacity sets the background when there is no art.',
                                  'opacity': {'min': NOW_PLAYING_OPACITY[0], 'max': NOW_PLAYING_OPACITY[1], 'default': NOW_PLAYING_OPACITY[2]},
                                  'collapseToggle': True, 'sizes': {name: list(size) for name, size in NOW_PLAYING_SIZES.items()},
-                                 'default': {'x': width - 30 - NOW_PLAYING_SIZE[0], 'y': height - 30 - NOW_PLAYING_SIZE[1],
-                                             'enabled': True, 'opacity': NOW_PLAYING_OPACITY[2], 'collapse': False, 'size': 'small'}}
+                                 'default': {'x': width - 50 - NOW_PLAYING_SIZES['big'][0], 'y': 50,
+                                             'enabled': True, 'opacity': NOW_PLAYING_OPACITY[2], 'collapse': False, 'size': 'big'}}
   widgets[JETLINK_WIDGET] = {'label': 'Big model', 'kind': JETLINK_WIDGET,
                              'width': JETLINK_SIZE[0], 'height': JETLINK_SIZE[1], 'colors': {},
                              'note': "Big or small model driving, and Jetlink's or the Chestnut's state (else Disconnected). Opacity sets the card background.",

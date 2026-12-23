@@ -330,7 +330,7 @@ IELOOP_WIDGET = "ieloop"
 for _profile, _geometry in {"large": (240, 160, 88, 372), "compact": (106, 70, 190, 90)}.items():
   _ieloop_widget = _widget("i-ELOOP", IELOOP_WIDGET, *_geometry)
   _ieloop_widget["default"]["enabled"] = False
-  _ieloop_widget["note"] = "Mazda i-ELOOP: capacitor charge and regenerative braking; hidden while the capacitor is at its idle level"
+  _ieloop_widget["note"] = "Mazda i-ELOOP: capacitor charge and regenerative braking; hidden until there is a real charge (about 50%)"
   PROFILES[_profile]["widgets"][IELOOP_WIDGET] = _ieloop_widget
 # Lidar distance at parking speed. Right of the gear on the big screen, above the i-ELOOP strip on the small one (only
 # the nav card shares it). Off by default, turn it on in the layout editor.

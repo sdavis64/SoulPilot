@@ -3,6 +3,8 @@ stack that gets charged by the wheels and alternator, and it only shows up while
 
 While it's regenerating the tyres and alternator light up, chevrons flow up into the stack and "Regen" pulses. After
 that the charge drains into the 12V system (the "12V" cue) until it's back at idle and the widget hides again.
+
+That's too much detail for a small car screen, so StarPort gets a plain 4 bar meter instead.
 """
 import math
 
@@ -16,14 +18,18 @@ from openpilot.starpilot.ui.onroad_state import AlertSize, slc_action_occludes
 from openpilot.starpilot.ui.onroad_widget_style import draw_widget_frame
 from openpilot.starpilot.ui.presentation import FontRole
 
-# On my car the capacitor sits around 37-40% at idle. Anything above this is a real charge worth showing.
-IDLE_FLOOR_PERCENT = 41
+# On my car the capacitor idles around 37-40%, but the alternator tops it up to 42-48% while just cruising. Real regen
+# goes well past 50%. It shows at SHOW_PERCENT and stays until it drops under HIDE_PERCENT, so it can't flicker in between.
+SHOW_PERCENT = 50
+HIDE_PERCENT = 45
 PLATES = 6
+METER_BARS = 4
 ITALIC_SHEAR = .2
 
 BLUE = (133, 183, 235)
 GLOW = (181, 212, 244)
 AMBER = (250, 199, 117)
+METER = (92, 178, 255)
 
 
 def _color(rgb, alpha: float) -> rl.Color:
@@ -34,12 +40,14 @@ WHITE_LINE = _color((255, 255, 255), .78)
 DIM = _color((255, 255, 255), .14)
 
 
-def visible(state) -> bool:
-  return bool(state.ieloop_available and (state.ieloop_regen or state.ieloop_charge_percent > IDLE_FLOOR_PERCENT))
+def charged(state, shown: bool) -> bool:
+  """Whether the charge is worth showing, given whether it's on screen already."""
+  return bool(state.ieloop_available and state.ieloop_charge_percent >= (HIDE_PERCENT if shown else SHOW_PERCENT))
 
 
-def discharging(state) -> bool:
-  return bool(state.ieloop_available and not state.ieloop_regen and state.ieloop_charge_percent > IDLE_FLOOR_PERCENT)
+def meter_bars(charge_level: int) -> int:
+  """The car's own 0-6 bar as 1-4. It sits at 1-2 while idling, so 3 (about 50%) is the first bar and 6 (88%) is full."""
+  return max(1, min(METER_BARS, charge_level - 2))
 
 
 def shear_steps(k: float) -> tuple[float, float, float, float]:
@@ -53,7 +61,9 @@ def shear_steps(k: float) -> tuple[float, float, float, float]:
 
 
 class IeloopWidget:
-  def __init__(self):
+  def __init__(self, meter: bool = False):
+    self.meter = meter
+    self._shown = False
     self._roll = 0.
     self._last_s: float | None = None
 
@@ -65,7 +75,8 @@ class IeloopWidget:
     if self._last_s is not None and 0 < now_s - self._last_s < 1:
       self._roll += speed * 3.6 * .05 * (now_s - self._last_s)
     self._last_s = now_s
-    if (not position["enabled"] or not visible(state) or state.alert.size != AlertSize.NONE or
+    self._shown = charged(state, self._shown)
+    if (not position["enabled"] or not self._shown or state.alert.size != AlertSize.NONE or
         state.appearance.camera_view == CameraViewChoice.DRIVER or state.reverse_driver_camera):
       return
     w, h = widget_size(state.customization, profile, IELOOP_WIDGET)
@@ -73,7 +84,21 @@ class IeloopWidget:
     if slc_action_occludes(profile, state, (x0, y0, x0 + w, y0 + h)):
       return
     draw_widget_frame(rl.Rectangle(x0, y0, w, h), state.customization, profile, IELOOP_WIDGET)
-    self._draw(fonts, state, x0, y0, w, h, now_s, profile)
+    if self.meter:
+      self._draw_meter(fonts, state, x0, y0, w, h, profile)
+    else:
+      self._draw(fonts, state, x0, y0, w, h, now_s, profile)
+
+  def _draw_meter(self, fonts, state, x0, y0, w, h, profile):
+    size = h * .27 / profile.font_scale
+    left, right = fonts.horizontal_ink("i-ELOOP", FontRole.BOLD, size)
+    self._text(fonts, "i-ELOOP", FontRole.BOLD, size, x0 + (w - right + left) / 2, y0 + h * .34, rl.WHITE)
+    pad, gap = w * .1, w * .045
+    bar = (w - 2 * pad - (METER_BARS - 1) * gap) / METER_BARS
+    lit = meter_bars(state.ieloop_charge_level)
+    for i in range(METER_BARS):
+      rl.draw_rectangle_rounded(rl.Rectangle(x0 + pad + i * (bar + gap), y0 + h * .46, bar, h * .4), .3, 6,
+                                _color(METER, 1) if i < lit else DIM)
 
   def _draw(self, fonts, state, x0, y0, w, h, t, profile):
     on = bool(state.ieloop_regen)
@@ -98,7 +123,7 @@ class IeloopWidget:
     right = x0 + w * .95
     if on:
       self._text(fonts, "Regen", FontRole.BOLD, fs * 1.15, right, y0 + h * .17, _color(GLOW, .7 + .3 * abs(math.sin(t * 3))), anchor='end')
-    elif discharging(state):
+    else:
       label_left = self._text(fonts, "12V", FontRole.SEMI_BOLD, fs, right, y0 + h * .17, _color(AMBER, 1), anchor='end')
       ay, ax = y0 + h * .17 - fs * profile.font_scale * .35, label_left - h * .03
       rl.draw_line_ex(rl.Vector2(ax - h * .12, ay), rl.Vector2(ax, ay), max(1., h * .015), _color(AMBER, 1))

@@ -305,17 +305,17 @@ console.log('Projection layers survive editor translation and save payload')
 // Now playing: big or small, mirroring projection_layout's metadata; layouts saved before the choice are small.
 {
   const npMetadata = copy(metadata)
-  npMetadata.widgets.now_playing = { label: "Now playing", kind: "now_playing", width: 520, height: 96, colors: {},
-    opacity: { min: 0, max: 100, default: 85 }, collapseToggle: true, sizes: { small: [520, 96], big: [640, 264] },
-    default: { x: 2330, y: 954, enabled: true, opacity: 85, collapse: false, size: "small" } }
+  npMetadata.widgets.now_playing = { label: "Now playing", kind: "now_playing", width: 560, height: 196, colors: {},
+    opacity: { min: 0, max: 100, default: 85 }, collapseToggle: true, sizes: { small: [560, 196], big: [580, 290] },
+    default: { x: 2290, y: 854, enabled: true, opacity: 85, collapse: false, size: "small" } }
   npMetadata.widgetOrder = [...metadata.widgetOrder.filter(id => id !== "car_exit"), "now_playing", "car_exit"]
   const npDoc = copy(doc)
   npDoc.widgets.now_playing = { ...npMetadata.widgets.now_playing.default }
   const npData = editorSnapshot({ ...raw, metadata: npMetadata, document: npDoc, defaults: copy(npDoc) })
   assert.equal(validSnapshot(npData), true)
   const npProfile = npData.metadata.profiles.large
-  assert.deepEqual(widgetSize(npProfile.widgets.now_playing, npData.document.layouts.large.now_playing), [520, 96])
-  assert.deepEqual(widgetSize(npProfile.widgets.now_playing, { ...npData.document.layouts.large.now_playing, size: "big" }), [640, 264])
+  assert.deepEqual(widgetSize(npProfile.widgets.now_playing, npData.document.layouts.large.now_playing), [560, 196])
+  assert.deepEqual(widgetSize(npProfile.widgets.now_playing, { ...npData.document.layouts.large.now_playing, size: "big" }), [580, 290])
   for (const size of ["medium", undefined, 1]) {
     const broken = copy(npData.document)
     broken.layouts.large.now_playing.size = size
@@ -334,7 +334,7 @@ console.log('Projection layers survive editor translation and save payload')
   OnroadLayoutPage.methods.setWidgetSize.call(sizeVm, "big")
   const grown = sizeVm.layout.now_playing
   assert.equal(grown.size, "big")
-  assert.ok(grown.x + 640 <= npProfile.bounds.x + npProfile.bounds.width && grown.y + 264 <= npProfile.bounds.y + npProfile.bounds.height,
+  assert.ok(grown.x + 580 <= npProfile.bounds.x + npProfile.bounds.width && grown.y + 290 <= npProfile.bounds.y + npProfile.bounds.height,
     "a bigger card slides back on screen")
   assert.equal(sizeChanges.length, 1)
   assert.equal(validDocument(sizeVm.state.draft, npData.metadata), true)

@@ -79,22 +79,6 @@ def test_shuffle_repeat_and_device_come_from_spotify_and_are_unavailable_for_pho
   assert (found['shuffle'], found['repeat'], found['device'], found['artwork']) == (None, None, 'Pixel 9', '')
 
 
-def test_car_screen_offers_play_here_only_while_spotify_plays_on_another_device(tmp_path):
-  path = tmp_path / 'status.json'
-  inactive = {**PLAYER, 'active': False, 'connected': True, 'deviceName': 'StarPilot'}
-  path.write_text(json.dumps({'nowPlaying': None, 'player': inactive}))
-  mtime = path.stat().st_mtime
-  assert now_playing.read(path, now=mtime + 1) is None
-  assert now_playing.read_card(path, now=mtime + 1) == {'source': 'spotify', 'status': 'elsewhere', 'title': '', 'device': 'StarPilot'}
-  assert now_playing.read_card(path, now=mtime + 60) is None
-  for player in ({**inactive, 'loggedIn': False}, {**inactive, 'connected': False}, {**inactive, 'status': 'idle'},
-                 {**inactive, 'track': None}, None):
-    path.write_text(json.dumps({'nowPlaying': None, 'player': player}))
-    assert now_playing.read_card(path, now=mtime + 1) is None
-  path.write_text(json.dumps({'nowPlaying': now_playing.from_spotify(PLAYER), 'player': PLAYER}))
-  assert present(now_playing.read_card(path, now=mtime + 1))['title'] == 'Midnight City'
-
-
 def test_spotify_cover_is_kept_only_on_spotify_image_hosts():
   cover = 'https://i.scdn.co/image/ab67616d0000b273'
   found = present(now_playing.from_spotify({**PLAYER, 'track': {**PLAYER['track'], 'artwork': cover}}))
@@ -134,12 +118,13 @@ def test_feed_downloads_each_cover_once_and_drops_failures():
   feed.close()
 
 
-def test_jpeg_cover_is_decoded_to_a_square_rgba_texture_source():
+def test_jpeg_cover_is_decoded_to_a_card_sized_rgba_texture_source():
   import io
   from PIL import Image
   from openpilot.starpilot.system.starport import projection_now_playing
   jpeg = io.BytesIO()
   Image.new('RGB', (640, 600), (200, 30, 60)).save(jpeg, format='JPEG')
   width, height, pixels = projection_now_playing.decode_cover(jpeg.getvalue())
-  assert (width, height) == (projection_now_playing.ARTWORK_PX,) * 2 and len(pixels) == width * height * 4
-  assert abs(pixels[0] - 200) < 20 and pixels[3] == 255
+  assert (width, height) == projection_now_playing.NOW_PLAYING_SIZES['big'] and len(pixels) == width * height * 4
+  middle = pixels[width // 2 * 4:][:4]  # the top edge's middle, clear of the round corners
+  assert abs(middle[0] - 181) < 20 and middle[3] == 255

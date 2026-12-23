@@ -301,7 +301,7 @@ class OnroadView:
   def _ieloop(self) -> IeloopWidget:
     # Made on first use: views built without __init__ (tests, replays) draw it too.
     if (widget := self.__dict__.get("ieloop")) is None:
-      widget = self.ieloop = IeloopWidget()
+      widget = self.ieloop = IeloopWidget(meter=getattr(self, "projection_viewport", None) is not None)
     return widget
 
   def _clock(self, state: OnroadState, center_shift: float = 0) -> None:
