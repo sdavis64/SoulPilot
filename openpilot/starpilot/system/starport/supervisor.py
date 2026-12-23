@@ -64,6 +64,7 @@ HANGUP_PROMPT = 6            # early hang-ups in a row before an unofficial dong
 DONGLE_RESTART_WAIT = 300.0  # longest wait for that restart
 RESTART_QUIET = 20.0         # hands-free silence that counts as the dongle having restarted
 HFP_FRESH = 3.0              # a hands-free link from the car this recent still means "the car is reaching out now"
+ADAPTER_CALL_FRESH = 8.0     # an AAWireless waits about 10 s for Android Auto after each call; this leaves time to answer
 COMMA_PAGE_WINDOW = 6.0         # a hands-free link this soon after we paged the car is ours; later is the car's
 RFCOMM_BUSY_WAITS = (1.0, 2.0)   # the kernel can still hold the last session's channel for a moment
 CAR_FIRST_WAIT = 8.0         # at ignition, give the car this long to open hands-free before the comma pages it
@@ -1403,17 +1404,27 @@ class Supervisor:
 
   def _await_car_first(self) -> None:
     """At ignition the car pages the comma for hands-free on its own. Paging it at the same moment crosses the two
-    connections, and the kernel can drop the one that won while the controller keeps it (see StrayLinkError)."""
-    if self._car_link_fresh():
+    connections, and the kernel can drop the one that won while the controller keeps it (see StrayLinkError).
+
+    An adapter that calls its phones in turn gets longer, and the car behind it calling does not count."""
+    adapter_wait = car_profiles.tuning(self.config)["adapter_first_s"]
+    wait = max(CAR_FIRST_WAIT, adapter_wait)
+    began = time.monotonic()
+    if (began - self._receiver_seen_at < ADAPTER_CALL_FRESH) if adapter_wait else self._car_link_fresh():
       return
+    if adapter_wait:
+      self._stage("connecting_bluetooth", self.config["receiver_name"])
+      bluez = self._phone()   # look like a phone while waiting: the last good handshake put the comma's own class back
+      bluez.acquire()
+      if self.config.get("phone_class", True):
+        bluez.set_phone_class()
     self._hfp_link.clear()
-    deadline = time.monotonic() + CAR_FIRST_WAIT
-    while (remaining := deadline - time.monotonic()) > 0:
-      if self._hfp_link.is_set():
-        self.log("car_first_wait", outcome="hfp", waited_s=round(CAR_FIRST_WAIT - remaining, 1))
+    while (remaining := began + wait - time.monotonic()) > 0:
+      if self._receiver_seen_at >= began if adapter_wait else self._hfp_link.is_set():
+        self.log("car_first_wait", outcome="hfp", waited_s=round(wait - remaining, 1))
         return
       self._wait(min(0.1, remaining))
-    self.log("car_first_wait", outcome="timeout", waited_s=CAR_FIRST_WAIT)
+    self.log("car_first_wait", outcome="timeout", waited_s=wait)
 
   def _clear_stray_link(self) -> None:
     address = self.config["receiver_address"]
@@ -1493,6 +1504,8 @@ class Supervisor:
           if isinstance(error, StrayLinkError):
             self._clear_stray_link()
             car_first = True  # the car pages right back once its link drops; let it, rather than crossing it again
+          elif wireless and stage == "streaming" and car_profiles.tuning(self.config)["adapter_first_s"]:
+            car_first = True  # the adapter restarts its round of calls when projection drops
         finally:
           self._close_sockets()
           self._attempt_ended_at = time.monotonic()

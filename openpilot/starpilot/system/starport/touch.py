@@ -30,6 +30,7 @@ DEFAULT_TOUCH_SOCKET = "/tmp/starpilot-starport-touch.sock"
 TOUCH_SETUP_DOT = (0.93, 0.90)  # where the car view asks for the one setup tap, normalized in the visible area
 TOUCH_SETUP_REACH = 0.12
 MEDIA_KEYS = {85: "play_pause", 87: "next", 88: "previous", 126: "play", 127: "pause"}
+VOICE_KEY = 84
 
 
 @dataclass(frozen=True)
@@ -221,6 +222,22 @@ class KeyTracker:
         self.held.add(code)
         actions.append(MEDIA_KEYS[code])
     return actions
+
+
+def not_for_screen(data: bytes) -> bool:
+  """Whether an input message says nothing about the driver looking at Android Auto: only media or voice buttons, which
+  work from the car's own screens too, or the release of a button, such as the one that just left Android Auto."""
+  if len(data) > MAX_INPUT_BYTES:
+    return False
+  try:
+    fields = parse_fields(data)
+    buttons = one(fields, 4)
+    if not isinstance(buttons, bytes) or set(fields) & {3, 5, 6}:  # touchscreen, absolute, knob
+      return False
+    keys = [parse_fields(raw) for raw in parse_fields(buttons).get(1, []) if isinstance(raw, bytes)]
+  except ValueError:
+    return False
+  return bool(keys) and all(not one(key, 2, 0) or one(key, 1, 0) in (*MEDIA_KEYS, VOICE_KEY) for key in keys)
 
 
 class TouchSender:

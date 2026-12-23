@@ -25,7 +25,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, replace
 
 from openpilot.starpilot.system.starport.nav_status import NAVIGATION_SERVICE, parse_navigation
-from openpilot.starpilot.system.starport.touch import InputConfig, KeyTracker, TouchEvent, TouchMapper, parse_input_config
+from openpilot.starpilot.system.starport.touch import InputConfig, KeyTracker, TouchEvent, TouchMapper, not_for_screen, parse_input_config
 from openpilot.starpilot.system.starport.wire import describe, describe_fields, field, json_fields, one, parse_fields, signed
 
 MAX_MESSAGE = 2 * 1024 * 1024
@@ -722,7 +722,9 @@ class ProjectionSession(Session):
   nav = None
   grace_frame: float | None = None  # send time of the frame whose late ack is being waited out
   grace_focus_lost = False
-  phone_focus = False  # stop video on focus loss and ask for the screen back on touch (unofficial dongle profile)
+  # Tell the car the video stopped when it takes its screen back, as a phone does, and ask for the screen again on the
+  # first touch or knob input (adapter profiles).
+  phone_focus = False
   focus_reclaimed = False
 
   # Replaced by the supervisor: whether the comma's other Wi-Fi joined or roamed in the last few seconds.
@@ -1058,7 +1060,8 @@ class ProjectionSession(Session):
         self.input_events += 1
         mapped = []
         disposition = "no_mapper" if self.touch is None else "unfocused" if not self.focused else "no_touch_event"
-        if not self.focused and self.phone_focus and self.media_started and not self.focus_reclaimed:
+        if (not self.focused and self.phone_focus and self.media_started and not self.focus_reclaimed and
+            not not_for_screen(data)):
           # The car shows Android Auto again without granting focus
           self.focus_reclaimed = True
           self.event("focus_reclaim", after_s=round(time.monotonic() - self.focus_changed_at, 1) if self.focus_changed_at else None)

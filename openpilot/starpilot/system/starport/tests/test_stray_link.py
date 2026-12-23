@@ -87,6 +87,76 @@ def test_car_already_reaching_out_skips_the_wait(identity, tmp_path, monkeypatch
   assert starts == [100.0]
 
 
+MAZDA = "AA:BB:CC:DD:EE:77"
+
+
+def _adapter(sup):
+  """An AAWireless with the car's own Bluetooth linked behind it."""
+  sup.config.update(car_type="adapter", car_profile_override="aawireless", companion_address=MAZDA)
+
+
+def test_aawireless_start_waits_for_the_adapter_not_the_car_behind_it(identity, tmp_path, monkeypatch):
+  sup, _ = make_supervisor(identity, tmp_path, monkeypatch, lambda *a, **k: socket.socketpair()[0])
+  _adapter(sup)
+  calls = [(105.0, MAZDA), (115.0, CAR)]   # the car links first; the adapter gets to the comma later
+
+  def on_wait(t):
+    while calls and t >= calls[0][0]:
+      sup._hfp_connected(calls.pop(0)[1])
+
+  now = _virtual_time(sup, monkeypatch, on_wait)
+  starts = _stop_after_first_attempt(sup, monkeypatch, now)
+  sup._run(1, trigger="onroad")
+  assert starts and 115.0 <= starts[0] < 115.5
+  assert _events(sup, "car_first_wait")[0]["outcome"] == "hfp"
+
+
+def test_aawireless_wait_ends_when_the_adapter_never_calls(identity, tmp_path, monkeypatch):
+  sup, _ = make_supervisor(identity, tmp_path, monkeypatch, lambda *a, **k: socket.socketpair()[0])
+  _adapter(sup)
+  now = _virtual_time(sup, monkeypatch)
+  starts = _stop_after_first_attempt(sup, monkeypatch, now)
+  sup._run(1, trigger="onroad")
+  assert starts[0] == pytest.approx(125.0, abs=0.2)
+
+
+@pytest.mark.parametrize("profile, stage, waits", [("aawireless", "streaming", True), ("aawireless", "rfcomm", False), ("", "streaming", False)])
+def test_only_an_aawireless_drop_waits_for_the_adapter_to_call(identity, tmp_path, monkeypatch, profile, stage, waits):
+  sup, _ = make_supervisor(identity, tmp_path, monkeypatch, lambda *a, **k: socket.socketpair()[0])
+  _adapter(sup)
+  sup.config["car_profile_override"] = profile
+  now = _virtual_time(sup, monkeypatch, on_wait=lambda t: t >= 112.0 and t - sup._receiver_seen_at > 60 and sup._hfp_connected(CAR))
+  starts = []
+
+  def attempt(_):
+    starts.append(now[0])
+    if len(starts) == 2:
+      sup._stop.set()
+    sup._stage(stage)
+    raise EOFError("Head unit disconnected")
+
+  monkeypatch.setattr(sup, "_attempt", attempt)
+  sup._run(1)
+  assert starts[0] == 100.0   # a start by hand still connects at once
+  if waits:
+    assert 112.0 <= starts[1] < 112.5
+  else:
+    assert starts[1] < 112.0 and not _events(sup, "car_first_wait")
+
+
+@pytest.mark.parametrize("ago, waits", [(0.0, False), (6.0, False), (12.0, True)])
+def test_an_aawireless_call_is_answered_while_it_still_waits(identity, tmp_path, monkeypatch, ago, waits):
+  sup, _ = make_supervisor(identity, tmp_path, monkeypatch, lambda *a, **k: socket.socketpair()[0])
+  _adapter(sup)
+  now = _virtual_time(sup, monkeypatch)
+  now[0] -= ago
+  sup._hfp_connected(CAR)
+  now[0] += ago
+  starts = _stop_after_first_attempt(sup, monkeypatch, now)
+  sup._run(1, trigger="onroad")
+  assert (starts[0] > 101.0) is waits
+
+
 def _stuck(sup, monkeypatch, *, cached: bool):
   from openpilot.starpilot.system.starport import bt_sockets
   calls = []
