@@ -166,21 +166,26 @@ DISPLAY_DEFAULTS = {'blindSpotBorder': False, 'signalBorder': False, 'blindSpotC
                     'hidePersonalityAlerts': False, 'wheelPedalFeedback': False,
                     'leadIndicator': False, 'leadInfo': 'Off', 'speedSources': False,
                     'speedSourcesCard': False, 'speedAlign': 'left', 'showMaxSpeed': True, 'hideCurrentSpeed': False,
-                    'mapNorthUp': False}
+                    'mapNorthUp': False, 'cameraView': 'Same as comma'}
 # Lead info shown below the lead line, in LeadInfoMode order.
 LEAD_INFO_CHOICES = ('Off', 'Distance', 'Speed', 'Relative speed')
+# The car screen's own road camera, named like the comma's Camera View. The driver camera is not offered here.
+CAMERA_VIEW_CHOICES = ('Same as comma', 'Auto', 'Standard', 'Wide')
 
 
 def projection_appearance(appearance, document):
   """Apply screen-specific choices while retaining the shared personality-alert preference."""
   from dataclasses import replace
-  from openpilot.starpilot.ui.appearance_preferences import LeadInfoMode
+  from openpilot.starpilot.ui.appearance_preferences import CAMERA_LABELS, CameraViewChoice, LeadInfoMode
   lead_indicator = document.get('leadIndicator', False) is True
   lead_info = document.get('leadInfo', 'Off')
   # Like the comma, lead info only shows with the lead indicator on.
   lead_info_mode = LeadInfoMode(LEAD_INFO_CHOICES.index(lead_info)) if lead_indicator and lead_info in LEAD_INFO_CHOICES else LeadInfoMode.OFF
-  # Camera View remains the shared saved choice; this layout has no camera override.
+  # Camera View stays the comma's saved choice unless this screen has picked its own.
+  camera_view = document.get('cameraView')
+  own_camera = camera_view in CAMERA_VIEW_CHOICES[1:]
   return replace(appearance,
+                 camera_view=CameraViewChoice(CAMERA_LABELS.index(camera_view)) if own_camera else appearance.camera_view,
                  show_lead_indicator=lead_indicator, lead_info_mode=lead_info_mode,
                  show_blindspot_border=document.get('blindSpotBorder', False) is True,
                  show_signal_border=document.get('signalBorder', False) is True,
@@ -273,6 +278,7 @@ def validate_layout_for_viewport(value, viewport, *, _legacy_geometry=False):
   for field, default in DISPLAY_DEFAULTS.items():
     if field in value and (type(value[field]) is not type(default) or
                            (field == 'leadInfo' and value[field] not in LEAD_INFO_CHOICES) or
+                           (field == 'cameraView' and value[field] not in CAMERA_VIEW_CHOICES) or
                            (field == 'speedAlign' and value[field] not in SPEED_ALIGNMENTS)):
       raise ValueError('Invalid projection display setting')
     result.setdefault(field, default)

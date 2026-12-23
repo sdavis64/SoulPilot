@@ -25,7 +25,7 @@ metadata.widgets.jetlink_status = { label: "Jetlink status", kind: "jetlink_stat
 metadata.widgetOrder = [...(metadata.widgetOrder || Object.keys(native.metadata.profiles.large.widgets)), "jetlink_status", "car_exit"]
 const widgets = Object.fromEntries(Object.entries(metadata.widgets).map(([id, widget]) => [id,
   { ...widget.default, ...(widget.resizable ? { size: widget.resizable.default } : {}) }]))
-const doc = { version: 7, clock24Hour: false, largeUiGammaTrial: false, blindSpotBorder: false, signalBorder: false, blindSpotCamera: false, hidePersonalityAlerts: false, wheelPedalFeedback: false, leadIndicator: false, mapNorthUp: false, leadInfo: "Off", speedSources: false, speedSourcesCard: false, speedAlign: "center", showMaxSpeed: true, hideCurrentSpeed: false, canvas: { width: 2880, height: 1080 }, widgets }
+const doc = { version: 7, clock24Hour: false, largeUiGammaTrial: false, blindSpotBorder: false, signalBorder: false, blindSpotCamera: false, hidePersonalityAlerts: false, wheelPedalFeedback: false, leadIndicator: false, mapNorthUp: false, leadInfo: "Off", cameraView: "Same as comma", speedSources: false, speedSourcesCard: false, speedAlign: "center", showMaxSpeed: true, hideCurrentSpeed: false, canvas: { width: 2880, height: 1080 }, widgets }
 const raw = { version: 1, document: doc, defaults: copy(doc), metadata,
   screen: { width: 1280, height: 720, margin_width: 0, margin_height: 240 },
   revision: "aa-screen-and-layout", editable: true, valid: true,
@@ -143,6 +143,25 @@ assert.equal(leadVm.state.draft.leadInfo, "Relative speed")
 OnroadLayoutPage.methods.setProjectionLeadInfo.call(leadVm, "Both")
 assert.equal(leadVm.state.draft.leadInfo, "Relative speed")
 assert.equal(leadChanges.length, 3)
+// StarPort can show another road camera than the comma; it follows the comma until chosen.
+assert.equal(data.document.cameraView, "Same as comma")
+assert.equal(editorSnapshot({ ...raw, document: { ...raw.document, cameraView: undefined } }).document.cameraView, "Same as comma")
+for (const cameraView of ["Same as comma", "Auto", "Standard", "Wide"]) {
+  assert.equal(validDocument({ ...data.document, cameraView }, data.metadata), true)
+  assert.equal(projectionPayload({ document: { ...data.document, cameraView } }, data.metadata).document.cameraView, cameraView)
+}
+for (const cameraView of ["Driver", "wide", 3, null]) assert.equal(validDocument({ ...data.document, cameraView }, data.metadata), false)
+assert.equal(validDocument({ ...native.document, cameraView: "Wide" }, native.metadata), false, "the comma screen keeps its own Camera View")
+const cameraViewChanges = []
+const cameraViewVm = { projection: true, editable: true, state: { draft: {}, drag: null, layerDrag: null, notice: "" }, recordChange: before => cameraViewChanges.push(before) }
+assert.equal(OnroadLayoutPage.methods.projectionCameraViewRow.call(cameraViewVm).value, "Same as comma")
+OnroadLayoutPage.methods.setProjectionCameraView.call(cameraViewVm, "Wide")
+assert.equal(OnroadLayoutPage.methods.projectionCameraViewRow.call(cameraViewVm).value, "Wide")
+OnroadLayoutPage.methods.setProjectionCameraView.call(cameraViewVm, "Driver")
+for (const blocked of [{ projection: false }, { editable: false }]) OnroadLayoutPage.methods.setProjectionCameraView.call({ ...cameraViewVm, ...blocked }, "Auto")
+assert.deepEqual([cameraViewVm.state.draft.cameraView, cameraViewChanges.length], ["Wide", 1])
+assert.match(cameraViewVm.state.notice, /Save to apply/)
+assert.match(OnroadLayoutPage.template, /projectionCameraViewRow\(\)/)
 assert.equal(validDocument({ ...native.document, signalBorder: true }, native.metadata), false, "the comma screen keeps its C4 settings")
 assert.match(OnroadLayoutPage.template, /Personality alerts follow the comma screen setting\./)
 assert.doesNotMatch(OnroadLayoutPage.template, /setProjectionDisplay\('hidePersonalityAlerts', value\)/)
@@ -267,7 +286,7 @@ draft.layouts.large.current_speed.x += 20
 assert.equal(await feed.save(draft), true)
 assert.equal(requests[0].url, "./api/starport/layout")
 assert.equal(requests[1].body.document.version, 7)
-assert.deepEqual(Object.keys(requests[1].body.document).sort(), ["blindSpotBorder", "blindSpotCamera", "canvas", "clock24Hour", "hideCurrentSpeed", "hidePersonalityAlerts", "largeUiGammaTrial", "leadIndicator", "leadInfo", "mapNorthUp", "showMaxSpeed", "signalBorder", "speedAlign", "speedSources", "speedSourcesCard", "version", "wheelPedalFeedback", "widgets"])
+assert.deepEqual(Object.keys(requests[1].body.document).sort(), ["blindSpotBorder", "blindSpotCamera", "cameraView", "canvas", "clock24Hour", "hideCurrentSpeed", "hidePersonalityAlerts", "largeUiGammaTrial", "leadIndicator", "leadInfo", "mapNorthUp", "showMaxSpeed", "signalBorder", "speedAlign", "speedSources", "speedSourcesCard", "version", "wheelPedalFeedback", "widgets"])
 assert.equal(requests[1].body.document.widgets.current_speed.x, 1170)
 assert.equal(requests[1].body.document.speedAlign, "center")
 assert.equal(updates.at(-1).notice, "StarPort layout saved.")

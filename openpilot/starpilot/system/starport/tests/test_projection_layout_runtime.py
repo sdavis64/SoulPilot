@@ -343,6 +343,30 @@ class TestProjectionLayoutRuntime(unittest.TestCase):
     self.assertEqual(lead({**layout, 'leadIndicator': True, 'leadInfo': 'Speed'}), (True, LeadInfoMode.SPEED, (True, 2, False)))
     self.assertEqual(lead({**layout, 'leadIndicator': True, 'leadInfo': 'Distance'}), (True, LeadInfoMode.DISTANCE, (True, 1, False)))
 
+  def test_car_screen_camera_is_independent_of_the_comma(self):
+    from openpilot.starpilot.ui.appearance_preferences import CameraViewChoice, OnroadAppearance
+    from openpilot.starpilot.ui.onroad_state import OnroadState, SpeedLimitObservation
+    helper = boundary.TestProjectionOnroad()
+    native, _ = helper.dependencies()
+    native.ui_state.started = True
+    state = OnroadState(False, False, None, None, SpeedLimitObservation(), customization=default_document(),
+                        appearance=OnroadAppearance(camera_view=CameraViewChoice.STANDARD))
+    rendered, drawn = [], []
+    native.adapter = lambda *_: SimpleNamespace(build=lambda *_a, **_k: SimpleNamespace(onroad=state))
+    layout = default_layout_for_viewport((2880, 1080))
+    view = projection.ProjectionOnroad(dependencies=native, viewport=(2880, 1080), customization=layout)
+    self.addCleanup(view.close)
+    view.onroad.render = rendered.append
+    view.camera.render_camera_model_layer = lambda _rect, **kwargs: drawn.append(kwargs['camera_view'])
+    view.camera.stream_type = None
+    # Saved while connected, so each choice has to take effect without reconnecting.
+    for choice in ('Same as comma', 'Wide', 'Auto', 'Same as comma'):
+      view.apply_layout({**layout, 'cameraView': choice})
+      view.render()
+      view._camera_layer(None, rendered[-1])
+    self.assertEqual(drawn, [CameraViewChoice.STANDARD, CameraViewChoice.WIDE, CameraViewChoice.AUTO, CameraViewChoice.STANDARD])
+    self.assertIs(state.appearance.camera_view, CameraViewChoice.STANDARD, 'the comma keeps its own choice')
+
   def test_real_onroad_state_unchanged_without_projection_document(self):
     from openpilot.starpilot.ui.onroad_state import OnroadState, SpeedLimitObservation
     helper = boundary.TestProjectionOnroad()

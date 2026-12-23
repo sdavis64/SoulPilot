@@ -7,7 +7,7 @@ import { guardUnload } from "./unload-guard.js"
 import { PollTimer, connectionError } from "./polling.js"
 import { nextTick, reactive, watch } from "../vendor/vue/vue.esm-browser.js"
 import { LayoutPreviewFeed, PREVIEW_SCENES, PreviewQueue, previewScene, sceneHidesWidget } from "./layout-preview.js"
-import { LEAD_INFO, PROJECTION_WORDMARK, editorSnapshot, projectionPayload } from "./projection-layout.js"
+import { CAMERA_VIEWS, LEAD_INFO, PROJECTION_WORDMARK, editorSnapshot, projectionPayload } from "./projection-layout.js"
 import { GalaxySelect } from "./galaxy-select.js"
 import { GxNotice } from "./notice.js"
 import { GxDialog } from "./dialog.js"
@@ -1544,6 +1544,17 @@ export const OnroadLayoutPage = {
       const marker = this.state.draft.leadIndicator === true
       return { label: "Lead Info", value: LEAD_INFO.includes(this.state.draft.leadInfo) ? this.state.draft.leadInfo : "Off",
         choices: LEAD_INFO, available: marker, reason: marker ? "" : "Turn on Lead Indicator first", action: true }
+    },
+    setProjectionCameraView(value) {
+      if (!this.projection || !this.editable || this.state.drag || this.state.layerDrag || !CAMERA_VIEWS.includes(value)) return
+      const before = clone(this.state.draft)
+      this.state.draft.cameraView = value
+      this.recordChange(before)
+      this.state.notice = "Save to apply the screen options on StarPort."
+    },
+    projectionCameraViewRow() {
+      return { label: "Camera View", value: CAMERA_VIEWS.includes(this.state.draft.cameraView) ? this.state.draft.cameraView : CAMERA_VIEWS[0],
+        choices: CAMERA_VIEWS, available: true, reason: "", action: true }
     },
     setFavoriteDisplay(display) {
       if (!this.editable || this.state.drag || this.state.layerDrag || !this.selectedWidget?.iconSize ||

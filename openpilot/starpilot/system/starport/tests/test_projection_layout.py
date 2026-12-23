@@ -279,6 +279,26 @@ class TestProjectionLayout(unittest.TestCase):
       with self.subTest(value=value), self.assertRaises(ValueError):
         validate_layout({**document, 'leadInfo': value}, SCREEN)
 
+  def test_camera_view_follows_the_comma_until_chosen(self):
+    from openpilot.starpilot.system.starport.projection_layout import projection_appearance
+    from openpilot.starpilot.ui.appearance_preferences import CameraViewChoice, OnroadAppearance
+    document = default_layout(SCREEN)
+    self.assertEqual(document['cameraView'], 'Same as comma')
+    older = {k: v for k, v in document.items() if k != 'cameraView'}
+    self.assertEqual(validate_layout(older, SCREEN), document, 'older layouts keep following the comma')
+    own = {'Auto': CameraViewChoice.AUTO, 'Standard': CameraViewChoice.STANDARD, 'Wide': CameraViewChoice.WIDE}
+    for comma in CameraViewChoice:
+      appearance = OnroadAppearance(camera_view=comma)
+      for same in (document, older):
+        self.assertIs(projection_appearance(appearance, same).camera_view, comma)
+      for choice, expected in own.items():
+        saved = decode_layout(json.dumps({**document, 'cameraView': choice}).encode(), SCREEN)
+        self.assertIs(projection_appearance(appearance, saved).camera_view, expected)
+      self.assertIs(appearance.camera_view, comma)
+    for value in ('wide', 'Driver', 'None', 3, True, None, [], {}):
+      with self.subTest(value=value), self.assertRaises(ValueError):
+        validate_layout({**document, 'cameraView': value}, SCREEN)
+
   def test_blind_spot_camera_migrates_and_survives_serialization(self):
     document = default_layout(SCREEN)
     self.assertIs(document.pop('blindSpotCamera'), False)
