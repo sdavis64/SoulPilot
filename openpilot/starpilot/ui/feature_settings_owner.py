@@ -1100,11 +1100,9 @@ class FeatureSettingsOwner:
       references = learned_references(self)
       bin_rows = speed_bin_rows(self, self._value("IsMetric")[0] == "1")
       if bin_rows:
-        from openpilot.starpilot.lateral.torque_runtime import manual_overrides_present
-        # A saved custom value takes over from the speed ranges, so the rows then keep their own reasons.
-        if not manual_overrides_present(self.vehicle_params(), self.params):
-          numeric_rows = tuple(replace(row, reason='ZoomPilot uses the values by speed below; a custom value replaces them')
-                               if row.key in TORQUE_FIELDS else row for row in numeric_rows)
+        # A custom value replaces only its own field; the other one stays learned by speed.
+        numeric_rows = tuple(replace(row, reason='ZoomPilot uses the values by speed below; a custom value replaces them')
+                             if row.key in TORQUE_FIELDS and row.reason != 'Uses your custom value' else row for row in numeric_rows)
       fields = {'steering_delay', 'torque:factor:value', 'torque:friction:value', 'torque:ratio:value'}
       rows.extend(replace(row, learned_value=references.get(row.key, 'Learned · —')) if row.key in fields else row
                   for row in numeric_rows)

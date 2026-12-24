@@ -78,3 +78,40 @@ def test_off_envelope_starpilot_choice_stays_the_generic_policy():
   cp = _cp(CAR.MAZDA_CX5_2022).as_reader()
   controller = LatControlTorque(cp, CarInterface(cp), DT_CTRL, controller_mode=ControllerMode.STARPILOT)
   assert isinstance(selected_policy(controller), GenericTorquePolicy)
+
+
+@pytest.mark.parametrize('field', ['factor', 'friction'])
+@pytest.mark.parametrize('mode', [ControllerMode.STARPILOT, ControllerMode.STANDARD])
+def test_one_custom_value_keeps_the_other_learned_at_every_speed(tmp_path, monkeypatch, field, mode):
+  from pathlib import Path
+  from types import SimpleNamespace
+  from openpilot.common.params import Params
+  from openpilot.selfdrive.locationd import speed_bin_learner, torqued
+  from openpilot.starpilot.lateral.controller_selection import DOCUMENT_KEY as SELECTION_KEY
+  from openpilot.starpilot.lateral.torque_runtime import TorqueHost, runtime_enabled
+  from openpilot.starpilot.lateral.torque_settings import DOCUMENT_KEY, replace_field, serialize_document
+  monkeypatch.setattr(speed_bin_learner, 'SPEED_BINS_CACHE_PATH', str(tmp_path / 'bins.npz'))
+  params, cp = Params(str(tmp_path)), _cp()
+  tune = cp.lateralTuning.torque
+  basis = (float(tune.latAccelFactor), float(tune.latAccelOffset), float(tune.friction))
+  custom = basis[0 if field == 'factor' else 2] * 1.1
+  Path(params.get_param_path(SELECTION_KEY)).write_bytes(replace_mode(None, cp, mode))
+  Path(params.get_param_path(DOCUMENT_KEY)).write_bytes(
+    serialize_document(replace_field({}, str(cp.carFingerprint), basis, field, 'custom', custom)))
+  assert runtime_enabled(cp, params)
+  speed_bins = mode == ControllerMode.STARPILOT
+  estimator = torqued.TorqueEstimator(cp, allow_learning=True, speed_bins=speed_bins)
+  host = TorqueHost(params, cp, allow_learning=True)
+  now = 20_000_000_000
+  for v_ego in (3., 7., 12., 18., 25., 33., 38.):
+    published = estimator.apply_speed_bins(estimator.get_msg(), v_ego).lateralTorqueParameters
+    assert published.useParams == speed_bins and not published.valid
+    class Messages(SimpleNamespace):
+      def __getitem__(self, name, published=published):
+        return published
+    now += 10_000_000
+    name = 'lateralTorqueParameters'
+    host.sample(Messages(all_checks=lambda _: True, logMonoTime={name: now}, recv_time={name: now / 1e9}), now_ns=now, lat_active=True)
+    learned = (published.latAccelFactorFiltered, published.frictionCoefficientFiltered) if speed_bins else (basis[0], basis[2])
+    expected = (custom, learned[1]) if field == 'factor' else (learned[0], custom)
+    assert (host.selected.lat_accel_factor, host.selected.friction) == pytest.approx(expected)

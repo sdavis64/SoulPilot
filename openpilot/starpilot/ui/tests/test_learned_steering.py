@@ -337,8 +337,9 @@ def test_custom_values_keep_their_own_explanation(tmp_path, monkeypatch):
   from openpilot.starpilot.ui.feature_settings_state import row_change
   request = row_change(row, 1)
   assert request is not None and owner.apply(request)
-  row = next(row for row in developer_rows(owner) if row.key == 'torque:factor:value')
-  assert row.reason == 'Uses your custom value'
+  reasons = {row.key: row.reason for row in developer_rows(owner)}
+  assert reasons['torque:factor:value'] == 'Uses your custom value'
+  assert reasons['torque:friction:value'] == 'ZoomPilot uses the values by speed below; a custom value replaces them'
 
 
 def test_metric_speed_ranges(tmp_path, monkeypatch):

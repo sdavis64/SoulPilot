@@ -3,6 +3,8 @@ from dataclasses import dataclass
 import math
 import struct
 
+from openpilot.starpilot.lateral.torque_runtime import LEARNER_VERSION
+
 
 def _f32(value):
   # Both lateralTorqueParameters and CarParams.Torque store Float32.
@@ -61,7 +63,7 @@ def native_source(sm, cp, now_ns):
     row = sm[name]
     values = (float(row.latAccelFactorFiltered), float(row.latAccelOffsetFiltered), float(row.frictionCoefficientFiltered))
     base = cp.lateralTuning.torque
-    if (not row.useParams or not row.valid or int(row.version) != 1 or
+    if (not row.useParams or not row.valid or int(row.version) != LEARNER_VERSION or
         not 0 < stamp <= now_ns <= stamp + 500_000_000 or
         not 0 < stamp <= received <= now_ns <= received + 500_000_000 or
         not all(math.isfinite(value) for value in values) or

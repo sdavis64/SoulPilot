@@ -16,7 +16,7 @@ from openpilot.starpilot.lateral.gm_geometry_runtime import GeometryPublicationO
 from openpilot.starpilot.lateral.tests.test_gm_manual_torque import finalized_cases, stored
 from openpilot.starpilot.lateral.tests.test_torque_runtime import LearnedFrame
 from openpilot.starpilot.lateral.tests.test_volt_torque_policy import params as volt_params
-from openpilot.starpilot.lateral.torque_runtime import TorqueHost, read_settings, runtime_enabled
+from openpilot.starpilot.lateral.torque_runtime import LEARNER_VERSION, TorqueHost, read_settings, runtime_enabled
 from openpilot.starpilot.lateral.torque_settings import DOCUMENT_KEY, FieldChoice, parse_document, replace_field, replace_geometry, serialize_document
 from openpilot.starpilot.lateral.torque_tuning import TorqueSource
 from openpilot.starpilot.ui.feature_settings_owner import FeatureSettingsOwner
@@ -111,7 +111,7 @@ class TestGmGeometryRuntime(unittest.TestCase):
       self.assertTrue(host.settings.force_auto)
       self.assertIsNone(host.settings.user_friction)
       self.assertEqual(host._select(frame, now).source, TorqueSource.LEARNED)
-      for attribute, value in [('valid',False),('version',2),('latAccelFactorFiltered',float('nan')),
+      for attribute, value in [('valid',False),('version',LEARNER_VERSION+1),('latAccelFactorFiltered',float('nan')),
                                ('latAccelFactorFiltered',vehicle.lat_accel_factor*2),('latAccelOffsetFiltered',1.),
                                ('frictionCoefficientFiltered',vehicle.friction*2)]:
         good = getattr(frame.state, attribute)

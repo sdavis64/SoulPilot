@@ -19,6 +19,7 @@ from openpilot.starpilot.flm.tests.native_controls_fixture import native_frame
 from openpilot.starpilot.flm.tests.test_registered_controls_global import controls_for, published_cp
 from openpilot.starpilot.lateral.controller_selection import DOCUMENT_KEY as SELECTION_KEY, ControllerMode, replace_mode
 from openpilot.starpilot.lateral.learning_preferences import KEY, replace_preference
+from openpilot.starpilot.lateral.torque_runtime import LEARNER_VERSION
 from openpilot.starpilot.lateral.torque_settings import DOCUMENT_KEY, FieldChoice, PlatformProfile, serialize_document
 
 NOW = 400_000_000_000
@@ -71,7 +72,7 @@ def test_actual_controls_reject_invalid_native_receipts(vehicle, mode, multiplie
     if bad == 'inner_invalid':
       values['valid'] = False
     elif bad == 'version':
-      values['version'] = 2
+      values['version'] = LEARNER_VERSION + 1
     elif bad == 'stale':
       values['source_offset_ns'] = -500_000_001
     elif bad == 'future':

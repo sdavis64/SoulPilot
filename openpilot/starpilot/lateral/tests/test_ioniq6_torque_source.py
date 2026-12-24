@@ -20,7 +20,7 @@ from openpilot.common.realtime import DT_CTRL
 from openpilot.selfdrive.controls.lib.latcontrol_torque import LatControlTorque
 from openpilot.selfdrive.controls.controlsd import Controls
 from openpilot.selfdrive.locationd.torqued import TorqueEstimator
-from openpilot.starpilot.lateral.torque_runtime import TorqueHost, development_enabled, read_settings, runtime_enabled, supported_cp
+from openpilot.starpilot.lateral.torque_runtime import LEARNER_VERSION, TorqueHost, development_enabled, read_settings, runtime_enabled, supported_cp
 from openpilot.starpilot.lateral.torque_settings import FieldChoice, PlatformProfile, bounds, serialize_document
 from openpilot.starpilot.lateral.torque_tuning import TorqueSource
 from openpilot.starpilot.ui.feature_settings_owner import FeatureSettingsOwner
@@ -46,7 +46,7 @@ class LearnedFrame:
   def __init__(self, now_ns, *, factor, offset, friction):
     self.logMonoTime = {'lateralTorqueParameters': now_ns}
     self.recv_time = {'lateralTorqueParameters': now_ns / 1e9}
-    self.state = SimpleNamespace(useParams=True, valid=True, version=1, latAccelFactorFiltered=factor,
+    self.state = SimpleNamespace(useParams=True, valid=True, version=LEARNER_VERSION, latAccelFactorFiltered=factor,
                                  latAccelOffsetFiltered=offset, frictionCoefficientFiltered=friction)
 
   def all_checks(self, _names):

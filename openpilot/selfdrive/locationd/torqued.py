@@ -11,7 +11,7 @@ from opendbc.car.structs import car
 from openpilot.common.constants import ACCELERATION_DUE_TO_GRAVITY
 from openpilot.common.params import Params
 from openpilot.starpilot.schema_cache import get_cache, prewarm_cache_contracts, put_cache
-from openpilot.starpilot.lateral.torque_runtime import manual_overrides_present as torque_runtime_manual_override
+from openpilot.starpilot.lateral.torque_runtime import LEARNER_VERSION, manual_overrides_present as torque_runtime_manual_override
 from openpilot.starpilot.lateral.controller_selection import learning_allowed, read_selection, speed_bins_selected
 from openpilot.common.realtime import config_realtime_process, DT_CTRL, DT_MDL
 from openpilot.common.filter_simple import FirstOrderFilter
@@ -39,8 +39,7 @@ STEER_BUCKET_BOUNDS = [(-0.5, -0.3), (-0.3, -0.2), (-0.2, -0.1), (-0.1, 0), (0, 
 MIN_BUCKET_POINTS = np.array([100, 300, 500, 500, 500, 500, 300, 100])
 MIN_ENGAGE_BUFFER = 2  # secs
 
-VERSION = 2  # bump this to invalidate old parameter caches
-# 2: Mazda's learner skips hands-on windows, so caches that learned a resting hand get dropped
+VERSION = LEARNER_VERSION  # bump it in torque_runtime.py to invalidate old parameter caches
 ALLOWED_CARS = ['toyota', 'hyundai', 'rivian', 'honda', 'volkswagen']
 
 

@@ -102,6 +102,32 @@ class TestTorqueLearning(unittest.TestCase):
           with self.assertRaises(ValueError):
             replace_preference(raw, cp, True)
 
+  def test_steering_accepts_what_the_learner_publishes(self):
+    # A real message from torqued, so a version bump that one side misses fails here instead of quietly dropping the learned tune
+    from openpilot.starpilot.flm.native_baseline import native_source
+    from openpilot.starpilot.lateral.torque_runtime import TorqueHost
+    now = 20_000_000_000
+    for vehicle in (*VEHICLES, TOYOTA.TOYOTA_RAV4_TSS2, 'HONDA_CRV_6G', 'VOLKSWAGEN_PASSAT_NMS', 'RIVIAN_R1'):
+      with self.subTest(vehicle=vehicle), OpenpilotPrefix():
+        cp = cp_for(vehicle)
+        estimator = torqued.TorqueEstimator(cp, allow_learning=True)
+        factor, friction = cp.lateralTuning.torque.latAccelFactor * 1.1, cp.lateralTuning.torque.friction * 1.1
+        estimator.filtered_params['latAccelFactor'].x = factor
+        estimator.filtered_params['frictionCoefficient'].x = friction
+        event = estimator.get_msg()
+        event.lateralTorqueParameters.valid = True
+        event = event.as_reader()
+        sm = mock.MagicMock(logMonoTime={'lateralTorqueParameters': now}, recv_time={'lateralTorqueParameters': now / 1e9})
+        sm.all_checks.return_value = True
+        sm.__getitem__.side_effect = lambda name, event=event: getattr(event, name)
+        native = native_source(sm, cp, now)
+        assert native is not None
+        self.assertAlmostEqual(native[1][0], factor, places=5)
+        learned = TorqueHost(Params(), cp)._learned(sm, now)
+        assert learned is not None
+        self.assertAlmostEqual(learned.lat_accel_factor, factor, places=5)
+        self.assertAlmostEqual(learned.friction, friction, places=5)
+
   def test_learner_does_not_restore_collect_estimate_or_overwrite_disabled_cache(self):
     for vehicle in VEHICLES:
       with self.subTest(vehicle=vehicle), OpenpilotPrefix(), mock.patch.dict(os.environ, ENV):
@@ -125,7 +151,7 @@ class TestTorqueLearning(unittest.TestCase):
         self.assertFalse(msg.valid)
         self.assertEqual(msg.totalBucketPoints, 0)
         self.assertEqual(msg.latAccelFactorFiltered, cp.lateralTuning.torque.latAccelFactor)
-        sm = mock.Mock(frame=240, updated=dict.fromkeys(
+        sm = mock.MagicMock(frame=240, updated=dict.fromkeys(
           ('carControl', 'carOutput', 'carState', 'extrinsicsCalibration', 'deviceMotion', 'lateralDelay', 'controlsState'), False))
         sm.update.side_effect = [None, StopIteration]
         sm.all_checks.return_value = True

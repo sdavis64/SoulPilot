@@ -32,6 +32,7 @@ from openpilot.starpilot.flm.runtime_adapter_registry import baseline_values, cu
 from openpilot.starpilot.flm.torque_observation import TorqueObservation, REVISION
 from openpilot.starpilot.flm.tests.test_registered_controls_global import controls_for, frame
 from openpilot.starpilot.flm.tests.test_registered_accepted_profile import accepted_frame
+from openpilot.starpilot.lateral.torque_runtime import LEARNER_VERSION
 
 PLANT_SLOPE = 1.98
 PLANT_TAU_SECONDS = .05
@@ -107,7 +108,7 @@ def raw_job(cp, runtime, params_store, *, native_refinements=False):
         from openpilot.starpilot.flm.native_baseline import apply_native_refinement
         packet = messaging.new_message('lateralTorqueParameters', valid=True, logMonoTime=stamp)
         row = packet.lateralTorqueParameters
-        row.version, row.valid, row.useParams = 1, True, True
+        row.version, row.valid, row.useParams = LEARNER_VERSION, True, True
         # Small, deterministic changing native baseline, independent of the
         # synthetic physical plant or fitted objective. No fabricated fit.
         row.latAccelFactorFiltered = float(cp.lateralTuning.torque.latAccelFactor) * (1 + .002 * math.sin((block * 400 + tick) / 100))

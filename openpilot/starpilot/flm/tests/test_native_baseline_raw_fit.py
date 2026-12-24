@@ -10,6 +10,7 @@ from openpilot.starpilot.flm.runtime_adapter_registry import baseline_values
 from openpilot.starpilot.flm.tests.test_actual_raw_worker import raw_job, BASE, CONTEXT, CAR, interfaces
 from openpilot.starpilot.flm.tests.test_registered_controls_global import controls_for, frame
 from openpilot.starpilot.flm.tests.test_registered_accepted_profile import accepted_frame
+from openpilot.starpilot.lateral.torque_runtime import LEARNER_VERSION
 from openpilot.cereal import messaging
 
 
@@ -53,7 +54,7 @@ def test_raw_native_parameter_changes_preserve_fit_and_require_current_exact_pro
       for stamp in (BASE - 500_000_000, BASE - 250_000_000, BASE):
         event = messaging.new_message('lateralTorqueParameters', valid=True, logMonoTime=stamp)
         row = event.lateralTorqueParameters
-        row.version, row.valid, row.useParams = 1, True, True
+        row.version, row.valid, row.useParams = LEARNER_VERSION, True, True
         row.latAccelFactorFiltered, row.latAccelOffsetFiltered, row.frictionCoefficientFiltered = control.baseline_values[1:4]
         target.sm.update_msgs(stamp / 1e9, [event.as_reader()])
       target._global_fixture_source_ns = BASE - 250_000_000
@@ -73,7 +74,7 @@ def test_raw_native_parameter_changes_preserve_fit_and_require_current_exact_pro
     identity = runtime.identity
     event = messaging.new_message('lateralTorqueParameters', valid=True, logMonoTime=BASE + 250_000_000)
     row = event.lateralTorqueParameters
-    row.version, row.valid, row.useParams = 1, True, True
+    row.version, row.valid, row.useParams = LEARNER_VERSION, True, True
     row.latAccelFactorFiltered = control.baseline_values[1] * 1.001
     row.latAccelOffsetFiltered = control.baseline_values[2]
     row.frictionCoefficientFiltered = control.baseline_values[3]

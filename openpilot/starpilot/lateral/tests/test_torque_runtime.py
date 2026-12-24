@@ -14,7 +14,7 @@ from openpilot.selfdrive.controls.controlsd import Controls
 from openpilot.selfdrive.locationd.torqued import TorqueEstimator
 from openpilot.starpilot.lateral.tests.test_lane_runtime import feed, publish_corolla_params
 from openpilot.starpilot.lateral.controller_selection import DOCUMENT_KEY as CONTROLLER_KEY, ControllerMode, replace_mode
-from openpilot.starpilot.lateral.torque_runtime import TorqueHost, development_enabled, read_settings
+from openpilot.starpilot.lateral.torque_runtime import LEARNER_VERSION, TorqueHost, development_enabled, read_settings
 from openpilot.starpilot.lateral.torque_tuning import TorqueSource
 from opendbc.car.car_helpers import interfaces
 from opendbc.car.toyota.values import CAR
@@ -25,7 +25,7 @@ def corolla():
 
 
 class LearnedFrame:
-  def __init__(self, now_ns, *, factor=2.0, offset=0.1, friction=0.1, version=1, valid=True):
+  def __init__(self, now_ns, *, factor=2.0, offset=0.1, friction=0.1, version=LEARNER_VERSION, valid=True):
     self.logMonoTime = {'lateralTorqueParameters': now_ns}
     self.recv_time = {'lateralTorqueParameters': now_ns / 1e9}
     self.checked = True
@@ -152,7 +152,7 @@ class TorqueRuntimeTests(unittest.TestCase):
       self.assertEqual(host._select(frame, 1_000_000_000).source, TorqueSource.LEARNED)
       frame.state.version = 99
       self.assertEqual(host._select(frame, 1_000_000_000), base)
-      frame.state.version = 1
+      frame.state.version = LEARNER_VERSION
       frame.logMonoTime['lateralTorqueParameters'] = 1
       self.assertEqual(host._select(frame, 1_000_000_000), base)
       frame.logMonoTime['lateralTorqueParameters'] = 1_000_000_000
@@ -280,7 +280,7 @@ class TorqueRuntimeTests(unittest.TestCase):
           event = messaging.new_message('lateralTorqueParameters', valid=True, logMonoTime=now)
           state = event.lateralTorqueParameters
           state.useParams = state.valid = True
-          state.version = 1
+          state.version = LEARNER_VERSION
           state.latAccelFactorFiltered = target
           state.latAccelOffsetFiltered = 0.1
           state.frictionCoefficientFiltered = base.friction

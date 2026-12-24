@@ -14,7 +14,10 @@ from openpilot.starpilot.lateral.torque_supported import BOLT_VEHICLES, GM_VEHIC
 from openpilot.starpilot.lateral.torque_settings import (
   DOCUMENT_KEY, LEGACY_KEYS, MAX_DOCUMENT_BYTES, interpret_legacy, parse_document, resolve_document,
 )
-LEARNER_VERSION = 1
+# The version torqued publishes and saves; bump this to invalidate old parameter caches. Everything that reads the learned
+# torque checks it against this one number, so the learner and its readers can't disagree.
+# 2: Mazda's learner skips hands-on windows, so caches that learned a resting hand get dropped
+LEARNER_VERSION = 2
 REFRESH_NS = 1_000_000_000
 
 
@@ -164,6 +167,16 @@ def read_settings(params, vehicle: TorqueTuning, *, allow_learning: bool | None 
     return TorqueSettings(valid=False)
 
 
+def speed_bin_seeds(params, CP) -> tuple[tuple[float, ...], tuple[float, ...]] | None:
+  """The factors and frictions the ZoomPilot speed bins start from, or None when that controller isn't steering."""
+  from openpilot.starpilot.lateral.controller_selection import read_selection, speed_bin_controller, speed_bins_selected
+  if not speed_bin_controller(CP) or not speed_bins_selected(CP, read_selection(params, CP)):
+    return None
+  from opendbc.car.mazda.speed_bins import get_speed_dep_config_for_car
+  cfg = get_speed_dep_config_for_car(CP)
+  return tuple(map(float, cfg['laf_bp'])), tuple(map(float, cfg['friction_bp']))
+
+
 class TorqueHost:
   """Choose one complete source and rate-bound changes to the native controller."""
   def __init__(self, params, CP, *, allow_learning: bool | None = None, automatic_interface=None, automatic_controller=None):
@@ -183,6 +196,7 @@ class TorqueHost:
     self.vehicle = TorqueTuning(TorqueSource.VEHICLE, str(CP.carFingerprint),
                                 float(tune.latAccelFactor), float(tune.latAccelOffset), float(tune.friction))
     self.params = params
+    self.speed_bin_seeds = speed_bin_seeds(params, CP)
     # An exact controller supplies its startup decision. None preserves the
     # existing live manual preference for other optional replay-host vehicles.
     if allow_learning is None:
@@ -277,16 +291,20 @@ class TorqueHost:
     except (AttributeError, KeyError, TypeError, ValueError, OverflowError):
       return None
     state = sm[name]
-    if not (state.useParams or self.settings.force_auto) or not state.valid or int(state.version) != LEARNER_VERSION:
+    # valid is about the whole-car fit; the speed bins publish usable values from their first message
+    ready = state.valid or self.speed_bin_seeds is not None
+    if not (state.useParams or self.settings.force_auto) or not ready or int(state.version) != LEARNER_VERSION:
       return None
     factor = float(state.latAccelFactorFiltered)
     offset = float(state.latAccelOffsetFiltered)
     friction = float(state.frictionCoefficientFiltered)
     vehicle = self.vehicle
+    # The speed bins are learned around their own table, which at low speed is far from the car's single tune
+    factors, frictions = self.speed_bin_seeds or ((vehicle.lat_accel_factor,), (vehicle.friction,))
     if (not all(math.isfinite(v) for v in (factor, offset, friction)) or
-        not 0.7 * vehicle.lat_accel_factor <= factor <= 1.3 * vehicle.lat_accel_factor or
+        not 0.7 * min(factors) <= factor <= 1.3 * max(factors) or
         abs(offset) > min(0.5, 0.5 * vehicle.lat_accel_factor) or
-        not 0.5 * vehicle.friction <= friction <= max(0.1, 1.5 * vehicle.friction)):
+        not 0.5 * min(frictions) <= friction <= max(0.1, 1.5 * max(frictions))):
       return None
     return TorqueTuning(TorqueSource.LEARNED, vehicle.vehicle, factor, offset, friction)
 

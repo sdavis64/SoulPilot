@@ -16,7 +16,7 @@ from openpilot.common.prefix import OpenpilotPrefix
 from openpilot.common.realtime import DT_CTRL
 from openpilot.selfdrive.controls.lib.latcontrol_torque import LatControlTorque
 from openpilot.starpilot.lateral.tests.test_torque_tuning import frame
-from openpilot.starpilot.lateral.torque_runtime import TorqueHost, development_enabled, read_settings, supported_cp
+from openpilot.starpilot.lateral.torque_runtime import LEARNER_VERSION, TorqueHost, development_enabled, read_settings, supported_cp
 from openpilot.starpilot.lateral.torque_supported import TOYOTA_VEHICLES
 from openpilot.starpilot.lateral.torque_tuning import TorqueSource
 
@@ -26,7 +26,7 @@ def params_for(car_id):
 
 
 def learner(now_ns, base):
-  state = SimpleNamespace(useParams=True, valid=True, version=1, latAccelFactorFiltered=base.lat_accel_factor * 1.1,
+  state = SimpleNamespace(useParams=True, valid=True, version=LEARNER_VERSION, latAccelFactorFiltered=base.lat_accel_factor * 1.1,
                           latAccelOffsetFiltered=0.1, frictionCoefficientFiltered=base.friction * 1.1)
 
   class Sample:

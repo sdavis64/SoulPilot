@@ -22,7 +22,7 @@ from openpilot.starpilot.flm.learning_source import (
   AdmittedPolicy, AutomaticLearningConsumer, MAX_AGE_NS, RESET_KEY, SERVICE, conversion_identity, identity_for, learning_payload,
 )
 from openpilot.starpilot.lateral.controller_selection import ControllerMode, DOCUMENT_KEY, policy_for, replace_mode
-from openpilot.starpilot.lateral.torque_runtime import TorqueHost
+from openpilot.starpilot.lateral.torque_runtime import LEARNER_VERSION, TorqueHost
 from openpilot.starpilot.lateral.torque_settings import DOCUMENT_KEY as TORQUE_KEY, replace_field, serialize_document
 
 VEHICLES = (GM.CHEVROLET_BOLT_CC_2018_2021, HKG.HYUNDAI_IONIQ_6, TOYOTA.TOYOTA_COROLLA_TSS2)
@@ -122,7 +122,7 @@ class TestAutomaticLearningSource(unittest.TestCase):
         getattr(sm, name)['lateralTorqueParameters'] = True
       sm.logMonoTime = {'lateralTorqueParameters': NOW}
       sm.recv_time['lateralTorqueParameters'] = NOW / 1e9
-      sm.states['lateralTorqueParameters'] = SimpleNamespace(useParams=True, valid=True, version=1, latAccelFactorFiltered=factor,
+      sm.states['lateralTorqueParameters'] = SimpleNamespace(useParams=True, valid=True, version=LEARNER_VERSION, latAccelFactorFiltered=factor,
         latAccelOffsetFiltered=offset, frictionCoefficientFiltered=friction)
       step = .005 * basis.latAccelFactor
       for frame in range(55):

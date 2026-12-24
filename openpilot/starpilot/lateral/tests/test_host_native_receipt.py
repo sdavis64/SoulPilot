@@ -13,13 +13,13 @@ from openpilot.selfdrive.controls.controlsd import Controls
 from openpilot.starpilot.flm.controller_replay import SelectedControllerFactory
 from openpilot.starpilot.lateral.controller_selection import DOCUMENT_KEY, ControllerMode, replace_mode
 from openpilot.starpilot.lateral.tests.test_lane_runtime import feed, publish_corolla_params
-from openpilot.starpilot.lateral.torque_runtime import TorqueHost, TorqueSettings
+from openpilot.starpilot.lateral.torque_runtime import LEARNER_VERSION, TorqueHost, TorqueSettings
 from openpilot.starpilot.lateral.torque_tuning import TorqueSource
 
 BASE = 20_000_000_000
 
 
-def native_packet(cp, stamp, *, use_params=True, valid=True, version=1, outer_valid=True):
+def native_packet(cp, stamp, *, use_params=True, valid=True, version=LEARNER_VERSION, outer_valid=True):
   event = messaging.new_message('lateralTorqueParameters', valid=outer_valid, logMonoTime=stamp)
   row = event.lateralTorqueParameters
   row.useParams, row.valid, row.version = use_params, valid, version
@@ -51,7 +51,7 @@ def test_actual_controls_host_rejects_bad_native_before_cursor_and_controller_mu
       controls.sm.update_msgs(stamp / 1e9, [native_packet(controls.CP, stamp, valid=False)])
     stamp = BASE + 1 if case == 'future_at_receipt' else BASE - 500_000_001 if case == 'stale_source' else BASE
     event = native_packet(controls.CP, stamp, valid=case != 'invalid_inner',
-                          version=99 if case == 'wrong_version' else 1, outer_valid=case != 'invalid_outer')
+                          version=99 if case == 'wrong_version' else LEARNER_VERSION, outer_valid=case != 'invalid_outer')
     controls.sm.update_msgs(BASE / 1e9, [event])
     for tick in range(20):
       now = BASE + tick * 10_000_000
