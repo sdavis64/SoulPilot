@@ -10,8 +10,12 @@ and friction as the bins interpolated at the current speed, and controlsd applie
 global fit. The global fit and its LiveTorqueParameters cache are untouched. The bin cache (restore
 key, seed version, centers, values, decays and point buckets) is a numpy file of its own.
 """
+import functools
 import json
 import os
+import zipfile
+from typing import NamedTuple
+
 import numpy as np
 
 from openpilot.common.filter_simple import FirstOrderFilter
@@ -72,6 +76,77 @@ def interpolate_bins(v_ego, centers, lafs, frictions):
   return float(np.interp(v_ego, centers, lafs)), float(np.interp(v_ego, centers, frictions))
 
 
+def cache_restore_key(CP):
+  """Identifies the car and tune a bin cache was learned on."""
+  torqued = _torqued()
+  key = torqued.TorqueEstimator.get_restore_key(CP, torqued.VERSION)
+  return json.dumps([str(key[0]), str(key[1]), None if key[2] is None else float(key[2]),
+                     None if key[3] is None else float(key[3]), int(key[4]), CACHE_FORMAT])
+
+
+class SavedSpeedBin(NamedTuple):
+  low: float  # m/s
+  high: float  # m/s
+  seed_factor: float
+  seed_friction: float
+  factor: float
+  friction: float
+  learned: bool  # fitted at least once; until then the bin holds its seed
+  percent: int  # progress to the first fit
+
+
+@functools.lru_cache(maxsize=1)
+def _read_saved_bins(path, stamp, restore_key, seed_version, centers, seeds):
+  """Per bin (factor, friction, learned, percent), or None without a usable cache. stamp makes a rewritten file a new read."""
+  torqued = _torqued()
+  n_bins = len(centers)
+  try:
+    with np.load(path, allow_pickle=False) as cache:
+      stored, lafs, frictions, decays = (np.asarray(cache[name], dtype=float) for name in ('centers', 'lafs', 'frictions', 'decays'))
+      if (str(cache['restore_key']) != restore_key or int(cache['seed_version']) != seed_version or
+          any(values.shape != (n_bins,) for values in (stored, lafs, frictions, decays)) or not np.allclose(stored, centers, atol=0.01)):
+        return None
+      steers = [np.asarray(cache[f'points_{i}'], dtype=float).reshape(-1, 2)[:, 0] for i in range(n_bins)]
+  except (OSError, EOFError, KeyError, TypeError, ValueError, zipfile.BadZipFile):
+    return None
+  ok = (within_bounds(lafs, [((1 - torqued.FACTOR_SANITY) * f, (1 + torqued.FACTOR_SANITY) * f) for f, _ in seeds])
+        & within_bounds(frictions, [((1 - torqued.FRICTION_SANITY) * r, (1 + torqued.FRICTION_SANITY) * r) for _, r in seeds])
+        & np.isfinite(decays))
+  needed = np.maximum(torqued.MIN_BUCKET_POINTS // n_bins, 1)
+  bins = []
+  for i, steer in enumerate(steers):
+    counts = np.array([np.count_nonzero((steer >= lo) & (steer < hi)) for lo, hi in torqued.STEER_BUCKET_BOUNDS])
+    # PointBuckets.get_valid_percent
+    percent = int((min(counts.sum() / needed.sum(), 1) + min((counts / needed).min(), 1)) * 50)
+    values = (float(lafs[i]), float(frictions[i])) if ok[i] else seeds[i]
+    # update_speed_bins raises a bin's decay with every fit
+    bins.append((*values, bool(ok[i] and decays[i] > torqued.MIN_FILTER_DECAY), percent))
+  return tuple(bins)
+
+
+def read_saved_speed_bins(CP, path=None) -> tuple[SavedSpeedBin, ...]:
+  """The bins as torqued last saved them, for display. Same checks as restore_speed_bins: a bin torqued would reseed
+  shows its seed. Empty when the car has no speed-bin table."""
+  from opendbc.car.mazda.speed_bins import get_speed_dep_config_for_car
+  cfg = get_speed_dep_config_for_car(CP)
+  if not cfg:
+    return ()
+  centers = tuple(float(c) for c in cfg['speed_bp'])
+  seeds = tuple((float(f), float(r)) for f, r in zip(cfg['laf_bp'], cfg['friction_bp'], strict=True))
+  path = SPEED_BINS_CACHE_PATH if path is None else path
+  saved = None
+  try:
+    stat = os.stat(path)
+    saved = _read_saved_bins(path, (stat.st_mtime_ns, stat.st_size, stat.st_ino), cache_restore_key(CP),
+                             int(cfg.get('seed_version', 0)), centers, seeds)
+  except OSError:
+    pass  # nothing saved yet
+  if saved is None:
+    saved = tuple((*seed, False, 0) for seed in seeds)
+  return tuple(SavedSpeedBin(*bounds, *seed, *values)
+               for bounds, seed, values in zip(centers_to_bounds(centers, cfg.get('min_speed')), seeds, saved, strict=True))
+
+
 class SpeedBinLearner:
   """Mixed into TorqueEstimator, which must have set CP, factor_sanity, friction_sanity, min_bucket_points
   and fit_points before init_speed_bins runs."""
@@ -113,10 +188,7 @@ class SpeedBinLearner:
     self.restore_speed_bins()
 
   def speed_bins_restore_key(self):
-    torqued = _torqued()
-    key = torqued.TorqueEstimator.get_restore_key(self.CP, torqued.VERSION)
-    return json.dumps([str(key[0]), str(key[1]), None if key[2] is None else float(key[2]),
-                       None if key[3] is None else float(key[3]), int(key[4]), CACHE_FORMAT])
+    return cache_restore_key(self.CP)
 
   def _make_speed_bin_bucket(self):
     """One speed bin's buckets. Each bin sees a fraction of the data, so the per-bucket minimums are

@@ -1096,11 +1096,19 @@ class FeatureSettingsOwner:
         numeric_rows = tuple(row for row in numeric_rows if not row.key.startswith(('torque:full_delay:', 'torque:automatic_delay:')))
         end = max((i for i, row in enumerate(numeric_rows) if row.key.startswith(('torque:factor:', 'torque:friction:'))), default=-1) + 1
         numeric_rows = numeric_rows[:end] + (delay_row,) + numeric_rows[end:]
-      from openpilot.starpilot.ui.learned_steering import learned_references
+      from openpilot.starpilot.ui.learned_steering import TORQUE_FIELDS, learned_references, speed_bin_rows
       references = learned_references(self)
+      bin_rows = speed_bin_rows(self, self._value("IsMetric")[0] == "1")
+      if bin_rows:
+        from openpilot.starpilot.lateral.torque_runtime import manual_overrides_present
+        # A saved custom value takes over from the speed ranges, so the rows then keep their own reasons.
+        if not manual_overrides_present(self.vehicle_params(), self.params):
+          numeric_rows = tuple(replace(row, reason='ZoomPilot uses the values by speed below; a custom value replaces them')
+                               if row.key in TORQUE_FIELDS else row for row in numeric_rows)
       fields = {'steering_delay', 'torque:factor:value', 'torque:friction:value', 'torque:ratio:value'}
       rows.extend(replace(row, learned_value=references.get(row.key, 'Learned · —')) if row.key in fields else row
                   for row in numeric_rows)
+      rows.extend(bin_rows)
     elif page == FeaturePage.AOL:
       title = "Always On Lateral"
       rows.extend(self._lateral_pause_rows(configurable))
