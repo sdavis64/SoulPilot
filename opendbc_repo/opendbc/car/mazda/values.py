@@ -2,6 +2,8 @@ from dataclasses import dataclass, field
 from enum import Enum, IntFlag
 from functools import cache
 
+import numpy as np
+
 from opendbc.car import Bus, CarSpecs, DbcDict, DT_CTRL, PlatformConfig, Platforms
 from opendbc.car.common.conversions import Conversions as CV
 from opendbc.car.structs import CarParams
@@ -61,12 +63,18 @@ class CarControllerParams:
   WHEEL_STOP_LAG = 0.1                                   # s: the firmware answers a reversal in 12-40 ms; the rest is the loop
   WHEEL_STOP_SPRING_MIN = 3.5                            # delivered counts per deg: tyre scrub, what is left at a crawl
   WHEEL_STOP_SPEED_FADE = ([3., 4.5], [1., 0.])          # m/s, factor: above it the tune does as well on its own
-  # The delivered ceiling by speed (m/s, counts): 1117 to 30 km/h, 995 at 40, 622 from 50. controlsd sees saturation.
+  # The delivered ceiling by speed (m/s, counts): 1117 to 30 km/h, 995 at 40, 622 from 50. The torque controller limits
+  # itself to it, so reaching it counts as saturation, and the torque bar is drawn against it.
   EPS_CEILING_LOOKUP = ceiling_lookup()
   # The EPS engaged but refusing torque (LKAS_BLOCK without TRACK_STATE) this long at road speed, with torque asked
   # for during it, is a lost steering stream: steerFaultTemporary.
   STEER_REFUSED_ALERT_T = 1.0
   STEER_REFUSED_ALERT_MIN_SPEED = 12. * CV.MPH_TO_MS
+
+  @classmethod
+  def eps_torque_limit(cls, v_ego: float) -> float:
+    """The most actuators.torque the steer-to-zero EPS delivers at this speed (m/s): 0.93 at low speed, 0.52 from 50 km/h."""
+    return float(np.interp(v_ego, *cls.EPS_CEILING_LOOKUP)) / cls.EPS_DELIVERED_MAX
 
   @classmethod
   def request_delta(cls, last: int, new: int) -> int:

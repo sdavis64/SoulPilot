@@ -114,7 +114,7 @@ def test_aol_model_geometry_uses_fresh_lateral_display_context(monkeypatch):
   sm = NS(recv_frame={'extrinsicsCalibration': 2, 'modelV2': 2},
           updated={'carParams': False, 'modelV2': False, 'radarState': False},
           valid={'radarState': False})
-  values = {'carOutput': NS(actuatorsOutput=NS(torque=0.0)),
+  values = {'carOutput': NS(actuatorsOutput=NS(torque=0.0)), 'carState': NS(vEgo=20.0),
             'selfdriveState': NS(experimentalMode=False),
             'extrinsicsCalibration': NS(height=[]), 'modelV2': NS()}
   class SubMaster:

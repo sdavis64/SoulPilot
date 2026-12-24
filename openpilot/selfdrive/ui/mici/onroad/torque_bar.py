@@ -12,7 +12,7 @@ from openpilot.system.ui.lib.application import gui_app
 from openpilot.system.ui.lib.shader_polygon import draw_polygon, Gradient
 from openpilot.system.ui.widgets import Widget
 from openpilot.common.filter_simple import FirstOrderFilter
-from openpilot.starpilot.ui.torque_feedback import accord_angle_error_bar, accord_angle_error_fraction
+from openpilot.starpilot.ui.torque_feedback import accord_angle_error_bar, accord_angle_error_fraction, full_scale_torque
 
 # TODO: arc_bar_pts doesn't consider rounded end caps part of the angle span
 TORQUE_ANGLE_SPAN = 12.7
@@ -195,7 +195,7 @@ class TorqueBar(Widget):
 
       torque = (lateral_acceleration + accel_diff) / max_lateral_acceleration if car_control.latActive else 0.0
     else:
-      torque = -ui_state.sm['carOutput'].actuatorsOutput.torque
+      torque = -ui_state.sm['carOutput'].actuatorsOutput.torque / full_scale_torque(ui_state.CP, ui_state.sm['carState'].vEgo)
     self._torque_filter.update(float(np.clip(np.nan_to_num(torque), -1, 1)))
 
   def _render(self, rect: rl.Rectangle) -> None:

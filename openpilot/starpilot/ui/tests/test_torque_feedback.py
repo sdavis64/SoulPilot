@@ -5,6 +5,7 @@ from types import SimpleNamespace as NS
 import unittest
 
 from opendbc.car.honda.values import HondaFlags
+from opendbc.car.mazda.values import MazdaFlags
 from openpilot.starpilot.ui.torque_feedback import observe_torque_feedback
 
 
@@ -40,6 +41,20 @@ class TorqueFeedbackTests(unittest.TestCase):
     self.assertEqual((zero.utilization, zero.source, zero.reason), (0, "actuator_output", "observed"))
     del sm["carOutput"]
     self.assertIsNone(observe(sm).utilization)
+
+  def test_steer_to_zero_mazda_fills_the_bar_at_what_its_eps_delivers(self):
+    sm = Messages()
+    eps, stock = NS(brand="mazda", flags=int(MazdaFlags.STEER_TO_ZERO_EPS)), NS(brand="mazda", flags=0)
+    for speed, delivered in ((5.0, 0.931), (12.5, 0.674), (30.0, 0.5184)):
+      with self.subTest(speed=speed):
+        sm["carState"].vEgo = speed
+        sm["carOutput"].actuatorsOutput.torque = delivered
+        self.assertAlmostEqual(observe(sm, eps).utilization, -1.0, places=2)
+        sm["carOutput"].actuatorsOutput.torque = -delivered / 2
+        self.assertAlmostEqual(observe(sm, eps).utilization, 0.5, places=2)
+        self.assertEqual(observe(sm, stock).utilization, delivered / 2)
+    sm["carOutput"].actuatorsOutput.torque = -0.9
+    self.assertEqual(observe(sm, eps).utilization, 1.0)
 
   def test_angle_demand_uses_configured_scale_without_roll_bias(self):
     cases = ((0, 0.0), (5, 0.1 / 3), (10, 0.4 / 3), (15, 0.9 / 3), (20, 1.6 / 3))

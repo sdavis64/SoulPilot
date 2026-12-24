@@ -16,6 +16,7 @@ from openpilot.system.ui.lib.application import gui_app
 from openpilot.system.ui.lib.shader_polygon import draw_polygon, Gradient
 from openpilot.system.ui.widgets import Widget
 from openpilot.selfdrive.ui.onroad.model_renderer import ModelGeometry, ModelPoints
+from openpilot.starpilot.ui.torque_feedback import full_scale_torque
 
 try:
   from openpilot.starpilot.ui.native._ribbon import project as project_ribbons, shade as shade_ribbon
@@ -106,7 +107,7 @@ class ModelRenderer(PathMarkers, ModelGeometry, Widget):
                       for service in ('modelV2', 'extrinsicsCalibration')):
       return
 
-    self._torque_filter.update(-ui_state.sm['carOutput'].actuatorsOutput.torque)
+    self._torque_filter.update(-sm['carOutput'].actuatorsOutput.torque / full_scale_torque(ui_state.CP, sm['carState'].vEgo))
 
     # Check if data is up-to-date
     if (sm.recv_frame["extrinsicsCalibration"] < ui_state.started_frame or

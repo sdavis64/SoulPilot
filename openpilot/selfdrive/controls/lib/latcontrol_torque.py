@@ -2,6 +2,7 @@ from openpilot.starpilot.flm import torque_stages as auto_stages
 import math
 import numpy as np
 from collections import deque
+from collections.abc import Callable
 
 from openpilot.cereal import log
 from opendbc.car import structs
@@ -78,6 +79,7 @@ class LatControlTorque(LatControl):
     self.torque_from_lateral_accel = CI.torque_from_lateral_accel()
     self.lateral_accel_from_torque = CI.lateral_accel_from_torque()
     self.pid = PIDController([INTERP_SPEEDS, KP_INTERP], KI, rate=1 / self.dt)
+    self.torque_limit_at: Callable[[float], float] | None = None
     self.chronos_active = False
     self.chronos_response = None
     if CP.brand == 'volkswagen' and self.controller_mode == ControllerMode.STANDARD:
@@ -98,6 +100,8 @@ class LatControlTorque(LatControl):
       # The steer-to-zero EPS sticks and slips at a crawl behind its slow slew, and upstream's low-speed gain
       # limit-cycles on it (ZoomPilot by Zeph Leggett). A scale on whichever kp table runs, so saved gain tables stay comparable.
       self.pid.k_p_scale = MazdaCarControllerParams.LOW_SPEED_KP_SCALE_LOOKUP
+      # It also delivers only about half of full scale from 50 km/h, so the limit follows the speed
+      self.torque_limit_at = MazdaCarControllerParams.eps_torque_limit
     # The same EPS's slow slew carries the wheel past its target at parking speed: steer on where it will stop
     self.wheel_stop = WheelStop.for_car(CP, self.dt)
     self.flm_source = flm.GmLiveSource(CP, self.controller_mode)
@@ -141,6 +145,20 @@ class LatControlTorque(LatControl):
     return friction
 
   def update(self, active, CS, VM, params, steer_limited_by_safety, desired_curvature, curvature_limited, lat_delay):
+    if self.torque_limit_at is None:
+      return self.update_selected(active, CS, VM, params, steer_limited_by_safety, desired_curvature, curvature_limited, lat_delay)
+    # What the EPS can deliver at this speed is full torque for this frame, as in ZoomPilot by Zeph Leggett: the output stops
+    # there and it counts as saturation. Put back after, because the learners identify a controller by its fixed limits.
+    fixed = self.steer_max, self.pid.pos_limit, self.pid.neg_limit
+    self.steer_max = self.torque_limit_at(CS.vEgo)
+    self.update_limits()
+    try:
+      return self.update_selected(active, CS, VM, params, steer_limited_by_safety, desired_curvature, curvature_limited, lat_delay)
+    finally:
+      self.steer_max, pos_limit, neg_limit = fixed
+      self.pid.set_limits(pos_limit, neg_limit)
+
+  def update_selected(self, active, CS, VM, params, steer_limited_by_safety, desired_curvature, curvature_limited, lat_delay):
     self.flm_surface = self.flm_source.sample(active=active, speed=CS.vEgo)
     if self.manual_flm_effects is not None:
       self.manual_flm_effects.begin_frame()

@@ -6,6 +6,7 @@ from typing import Any, Literal
 
 import numpy as np
 from opendbc.car.honda.values import CarControllerParams as HondaParams, HondaFlags
+from opendbc.car.mazda.values import CarControllerParams as MazdaParams, MazdaFlags
 
 
 DEFAULT_MAX_LATERAL_ACCELERATION = 3.0
@@ -34,6 +35,15 @@ def accord_angle_error_fraction(setpoint_deg: float, angle_deg: float, v_ego: fl
   right, so the bar must point the way the EPS is pulling the wheel (left pull = bar left)."""
   error_max = float(np.interp(v_ego, HondaParams.ANGLE_ERROR_MAX_BP, HondaParams.ANGLE_ERROR_MAX_V))
   return float(np.clip(-(setpoint_deg - angle_deg) / error_max, -1.0, 1.0))
+
+
+def full_scale_torque(car_params: Any, v_ego: float) -> float:
+  """The actuator torque that fills the bar: what the Mazda steer-to-zero EPS can deliver at this speed, 1.0 everywhere else."""
+  try:
+    limited = car_params.brand == "mazda" and bool(car_params.flags & MazdaFlags.STEER_TO_ZERO_EPS)
+  except (AttributeError, TypeError):
+    return 1.0
+  return MazdaParams.eps_torque_limit(v_ego) if limited else 1.0
 
 
 def _finite(value: Any) -> float | None:
@@ -76,7 +86,8 @@ def observe_torque_feedback(car_state: Any, car_control: Any, controls_state: An
     torque = _finite(getattr(getattr(output, "actuatorsOutput", None), "torque", None))
     if torque is None or not -1 <= torque <= 1:
       return TorqueFeedback(reason="actuator_output_unavailable")
-    return TorqueFeedback(-torque, "actuator_output", "observed")
+    full_scale = full_scale_torque(car_params, _finite(getattr(car, "vEgo", None)) or 0.0)
+    return TorqueFeedback(max(-1.0, min(1.0, -torque / full_scale)), "actuator_output", "observed")
 
   if control is None or type(getattr(control, "latActive", None)) is not bool:
     return TorqueFeedback(reason="lateral_activity_unavailable")
