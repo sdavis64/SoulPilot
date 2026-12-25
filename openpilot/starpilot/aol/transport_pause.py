@@ -1309,6 +1309,10 @@ class TransportPauseFeedback(HondaTransportPause):
         if (cp.brand == 'hyundai' and not axis.lateralActive and previous is not None and previous[9] and previous[11] and previous[13] and
             0 < previous[8] <= previous[2] <= now_ns <= previous[4] and now_ns - previous[8] <= AXIS_MAX_AGE_NS):
           self.hkg_eps_join_until_ns = min(previous[4], self.lateral_source_ns + AXIS_MAX_AGE_NS)
+        if cp.brand == 'mazda' and not axis.lateralActive:
+          # Panda reports at 10 Hz, so its last denial from the stop is still current when the car moves off.
+          from openpilot.starpilot.car.mazda.aol import retain_pending_restriction
+          retain_pending_restriction(self, sm, cp, cs, axis, stamp, now_ns, latched=latched, producer=intent_producer_session)
         self.sequence, self.signature = int(axis.sequence), signature
         return False
       if current and continuity and (reason == 'critical' or self.lag_withdrawal_ns and not axis.lateralActive or

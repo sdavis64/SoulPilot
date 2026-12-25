@@ -2,7 +2,13 @@ from dataclasses import replace
 
 import pytest
 
+from opendbc.car import gen_empty_fingerprint, structs
+from opendbc.car.mazda.interface import CarInterface
+from opendbc.car.mazda.tests.test_steer_to_zero_eps import CX5_2022_EPS
+from opendbc.car.mazda.values import CAR
 from openpilot.starpilot.aol.tests.test_mazda_eps_recovery import output, set_events, setup
+from openpilot.starpilot.aol.transport_pause import TransportPauseFeedback
+from openpilot.starpilot.aol.vehicle import native_latch_rejected
 from openpilot.starpilot.tests.test_ford_reverse_intent import NOW, PRODUCER, change, native_change, sample
 
 
@@ -51,3 +57,60 @@ def test_pending_restriction_keeps_only_existing_intent(approach, fault):
   set_events(active)
   assert not feedback.observe(active, cp, state, recovery + 10_000_000, latched=True, intent_producer_session=PRODUCER)
   assert output(state, grant).lateral_active
+
+
+MS = 1_000_000
+
+
+def drive_through_stop(identity, stop_ms, *, granted=True, main_off=False):
+  """Stop and move off with Panda reporting at 10 Hz and no EPS fault.
+
+  Returns (when the latch was lost, when steering came back), in ms after moving off."""
+  fw = [structs.CarParams.CarFw(ecu=structs.CarParams.Ecu.eps, address=0x730, fwVersion=CX5_2022_EPS, brand='mazda')]
+  cp = CarInterface.get_params(identity, gen_empty_fingerprint(), fw, False, False, False)
+  cp.alternativeExperience = 32
+  cp.fingerprintSource = 'fw'
+  state = structs.CarState(canValid=True, gearShifter='drive')
+  state.cruiseState.available = True
+  feedback = TransportPauseFeedback(cp)
+  stop_at, move_at, steering_at = 200, 200 + stop_ms, None
+  for seq, t in enumerate(range(0, move_at + 600, 10), start=1):
+    now, report = NOW + t * MS, t // 100 * 100
+    state.standstill = stop_at <= t < move_at
+    state.vEgo = 0. if state.standstill else 3.
+    state.brakePressed = stop_at <= t < move_at - 500
+    state.gasPressed = t >= move_at - 300
+    if main_off and t >= move_at:
+      state.cruiseState.available = False
+    allowed = report < stop_at or granted and report >= move_at
+    sm, native = sample(cp, now, NOW + report * MS, seq, active=allowed and not state.standstill,
+                        requested=True, allowed=allowed, event_stamp=now)
+    change(sm, 'aolAxisState', lambda axis: setattr(axis, 'desiredLateral', True))
+    set_events(sm, {'name': 'pcmDisable', 'userDisable': True})
+    lost = feedback.observe(sm, cp, state, now, latched=True, intent_producer_session=PRODUCER)
+    pending = not lost and getattr(feedback, 'mazda_restriction_native_ns', 0) == native.observedMonoTime
+    if lost or not pending and native_latch_rejected(cp, native, state=state):
+      return t - move_at, steering_at
+    if t >= move_at and steering_at is None and output(state, native).lateral_active:
+      steering_at = t - move_at
+  return None, steering_at
+
+
+@pytest.mark.parametrize('identity', [CAR.MAZDA_3_2014, CAR.MAZDA_CX5, CAR.MAZDA_CX5_2022, CAR.MAZDA_CX9_2021])
+@pytest.mark.parametrize('stop_ms', [1500, 1510, 1550, 1590, 14270])
+def test_latch_survives_a_stop_with_a_late_panda_report(identity, stop_ms):
+  lost, steering_at = drive_through_stop(identity, stop_ms)
+  assert lost is None
+  assert steering_at is not None and 0 <= steering_at <= 100
+
+
+@pytest.mark.parametrize('identity', [CAR.MAZDA_3_2014, CAR.MAZDA_CX5_2022])
+def test_latch_still_drops_when_panda_keeps_refusing(identity):
+  lost, steering_at = drive_through_stop(identity, 1550, granted=False)
+  assert lost is not None and 0 < lost <= 210
+  assert steering_at is None
+
+
+def test_stop_does_not_hold_the_latch_after_main_off():
+  lost, steering_at = drive_through_stop(CAR.MAZDA_3_2014, 1550, main_off=True)
+  assert lost == 0 and steering_at is None
