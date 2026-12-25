@@ -16,6 +16,7 @@ from openpilot.starpilot.schema_cache import get_cache, prewarm_cache_contracts
 from openpilot.starpilot.feature_runtime import enabled as feature_enabled
 from openpilot.starpilot.ui.display_preferences import AUTO, DisplayPreferences, read_preferences
 from openpilot.starpilot.ui.temperature import read_temperature_metric
+from openpilot.starpilot.ui.heading import HeadingKeeper
 from openpilot.starpilot.ui.trip_meter import TripMeter
 from openpilot.common.realtime import drop_realtime
 from openpilot.common.swaglog import cloudlog
@@ -122,6 +123,7 @@ class UIState:
         "extrinsicsCalibration",
         "radarState",
         "deviceState",
+        "deviceMotion",
         "pandaStates",
         "carParams",
         "driverMonitoringState",
@@ -209,6 +211,7 @@ class UIState:
 
     self._params_thread: threading.Thread | None = None
     self._trip_meter = TripMeter()
+    self._heading_keeper = HeadingKeeper()
     self._projection_params_at: float | None = None
 
     # Callbacks
@@ -296,6 +299,7 @@ class UIState:
     self._update_status()
     self._update_chestnut_state()
     self._trip_meter.update(self.sm)
+    self._heading_keeper.update(self.sm)
     device.update()
 
   def refresh_projection_params(self) -> bool:

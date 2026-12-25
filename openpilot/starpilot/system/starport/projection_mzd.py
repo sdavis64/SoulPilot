@@ -22,7 +22,7 @@ WIDGETS = {
   IELOOP: ('i-ELOOP', 'Capacitor charge, and whether it is charging or discharging. Only on cars that report it.', (612, 356, 170, 32)),
   SPEED: ('Speed and cruise', 'Current speed, with the cruise symbol and set speed next to it.', (16, 9, 180, 114)),
   LIMIT: ('Speed limit', 'A new limit waiting for your answer shows here too, larger.', (18, 125, 62, 77)),
-  COMPASS: ('Compass', 'Needs GPS. Holds the last direction while stopped.', (258, 9, 284, 55)),
+  COMPASS: ('Compass', 'Uses GPS and the gyro, and remembers your direction when you park.', (258, 9, 284, 55)),
   TOP: ('Directions, temperature, clock',
         'Turn directions show under the clock, and as a card once the turn is close. Temperature needs an internet connection.',
         (588, 12, 200, 296)),

@@ -12,9 +12,9 @@ START = 5_000_000_000
 
 class Messages(dict):
   def __init__(self, start=START, started=True, speed=10., stamp=0, probs=(.9, .9, .9, .9)):
-    super().__init__(deviceState=NS(started=started, startedMonoTime=start), carState=NS(vEgo=speed), modelV2=NS(laneLineProbs=probs))
-    self.logMonoTime = {'carState': stamp}
-    self.valid = {'carState': True}
+    super().__init__(deviceState=NS(started=started, startedMonoTime=start), carState=NS(vEgo=speed, gearShifter='drive'), modelV2=NS(laneLineProbs=probs))
+    self.logMonoTime = {'carState': stamp, 'deviceMotion': 0}
+    self.valid = {'carState': True, 'deviceMotion': False}
 
 
 def drive(meter, first, last, speed=10., start=START):
@@ -61,9 +61,9 @@ def test_a_damaged_trip_file_is_ignored(tmp_path, content):
 def test_compass_holds_when_stopped_and_slides_the_short_way(monkeypatch, tmp_path):
   now, gps = [10.], NS(latitude=1., longitude=2., speed=20., heading=350.)
   from openpilot.starpilot.gps import source
-  monkeypatch.setattr(source, 'select_source', lambda sm, now_ns: ('gps', (0, gps)))
+  monkeypatch.setattr(source, 'select_source', lambda sm, now_ns: ('gps', (int(now[0] * 1e9), gps)))
   monkeypatch.setattr(source, 'bearing', lambda chosen: chosen.heading)
-  feed = DriveFeed(TripReader(str(tmp_path / 'none'), lambda: now[0]), lambda: now[0], lambda: 0)
+  feed = DriveFeed(TripReader(str(tmp_path / 'none'), lambda: now[0]), lambda: now[0], lambda: int(now[0] * 1e9), str(tmp_path / 'heading'))
   assert feed.update(Messages()).heading == 350.
   gps.heading = 10.
   now[0] += .25
@@ -81,7 +81,7 @@ def test_missing_lane_lines_have_to_last_a_second(monkeypatch, tmp_path):
   from openpilot.starpilot.gps import source
   monkeypatch.setattr(source, 'select_source', lambda sm, now_ns: None)
   now = [10.]
-  feed = DriveFeed(TripReader(str(tmp_path / 'none')), lambda: now[0], lambda: 0)
+  feed = DriveFeed(TripReader(str(tmp_path / 'none')), lambda: now[0], lambda: 0, str(tmp_path / 'heading'))
   none = Messages(probs=(.9, .1, .1, .9))
   assert feed.update(none).lanes_found
   now[0] += .5

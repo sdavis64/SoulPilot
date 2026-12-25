@@ -3,11 +3,10 @@ from dataclasses import dataclass
 import math
 import time
 
+from openpilot.starpilot.ui.heading import PATH as HEADING_PATH, HeadingTracker, read_heading
 from openpilot.starpilot.ui.trip_meter import TripReader
 
-MIN_HEADING_SPEED = 1.5  # m/s; below this GPS heading is noise, so the compass holds
-HEADING_RATE = 3.0  # 1/s, how fast the strip slides to a new heading
-SOURCE_SECONDS = .2
+HEADING_SECONDS = 1.0
 LANE_PROB = .3
 LANE_SECONDS = 1.0
 
@@ -28,15 +27,14 @@ SAMPLE = DriveInfo(heading=45., trip_seconds=42 * 60, trip_meters=29612.)
 class DriveFeed:
   """Reads StarPort's own messages once per frame."""
 
-  def __init__(self, trip=None, clock=time.monotonic, clock_ns=time.monotonic_ns):
+  def __init__(self, trip=None, clock=time.monotonic, clock_ns=time.monotonic_ns, heading_path=HEADING_PATH):
     self.trip = trip or TripReader()
     self.clock = clock
-    self.clock_ns = clock_ns
+    self.heading_path = heading_path
+    self.compass = HeadingTracker(clock, clock_ns)
     self.info = DriveInfo()
     self._drive = None
-    self._gps_at = self._updated_at = -math.inf
-    self._heading = self._target = None
-    self._location = None
+    self._heading_at = -math.inf
     self._lanes_found = True
     self._lanes_since = None
 
@@ -49,36 +47,19 @@ class DriveFeed:
       return self.info
     drive = int(sm['deviceState'].startedMonoTime)
     if drive != self._drive:
-      self._drive, self._heading, self._target, self._location = drive, None, None, None
+      self._drive, self._heading_at = drive, -math.inf
+      self.compass.reset()
+      self.compass.location = None
       self._lanes_found, self._lanes_since = True, None
-    if now - self._gps_at >= SOURCE_SECONDS:
-      self._gps_at = now
-      self._read_gps(sm)
-    self._slide(now)
+    if self.compass.heading is None and now - self._heading_at >= HEADING_SECONDS:
+      self._heading_at = now
+      saved = read_heading(self.heading_path)  # what the comma's own UI has for this drive
+      if saved is not None and saved[0] == drive:
+        self.compass.reset(*saved[1:])
+    self.compass.update(sm)
     self._read_lanes(sm, now)
-    self.info = DriveInfo(self._heading, *trip, self._location, self._lanes_found)
+    self.info = DriveInfo(self.compass.heading, *trip, self.compass.location, self._lanes_found)
     return self.info
-
-  def _read_gps(self, sm) -> None:
-    from openpilot.starpilot.gps.source import bearing, select_source
-    chosen = select_source(sm, self.clock_ns())
-    if chosen is None:
-      return
-    gps = chosen[1][1]
-    self._location = gps.latitude, gps.longitude
-    heading, speed = bearing(gps), float(getattr(gps, 'speed', math.nan))
-    if heading is not None and speed > MIN_HEADING_SPEED:
-      self._target = heading
-
-  def _slide(self, now) -> None:
-    elapsed, self._updated_at = now - self._updated_at, now
-    if self._target is None:
-      return
-    if self._heading is None or elapsed > 1:
-      self._heading = self._target
-      return
-    delta = (self._target - self._heading + 540) % 360 - 180
-    self._heading = (self._heading + delta * min(1., max(0., elapsed) * HEADING_RATE)) % 360
 
   def _read_lanes(self, sm, now) -> None:
     """Whether the model sees either line of my lane. It has to hold for a second, so the tab doesn't blink."""
