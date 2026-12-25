@@ -14,7 +14,7 @@ from pathlib import Path
 import time
 import hashlib
 import json
-from typing import Protocol
+from typing import TYPE_CHECKING, Protocol
 
 from openpilot.starpilot.ui.raylib import rl
 
@@ -51,6 +51,9 @@ from openpilot.starpilot.ui.onroad_navigation import NavigationCard
 from openpilot.starpilot.ui.onroad_navigation_favorites import NavigationFavorites
 from openpilot.starpilot.ui.presentation import BitmapFonts, FontRole, Profile
 from openpilot.starpilot.conditional_mode.policy import ModeChoice
+
+if TYPE_CHECKING:
+  from openpilot.starpilot.ui.onroad_mzd import MzdLook
 
 
 CameraLayer = Callable[[rl.Rectangle, OnroadState], None]
@@ -157,6 +160,7 @@ class OnroadView:
   boost_display: BoostDisplay | None = None
   rail_motion: RailMotion | None = None
 
+  mzd: "MzdLook | None" = None  # the MZD look, on StarPort screens it fits
   preview_pip_layer: PipLayer | None
   jetlink_status: JetlinkRenderLayer
 
@@ -189,6 +193,10 @@ class OnroadView:
     if projection_viewport is not None:
       from openpilot.starpilot.ui.onroad_now_playing import NowPlayingWidget
       self.now_playing = NowPlayingWidget(fonts)
+      from openpilot.starpilot.system.starport.projection_mzd import fits
+      if fits(projection_viewport):
+        from openpilot.starpilot.ui.onroad_mzd import MzdLook
+        self.mzd = MzdLook(fonts, projection_viewport, self.navigation, self.now_playing, self.wall_clock)
     self.torque_bar = TorqueBarWidget()
     gui_app.add_render_prepare(self.torque_bar.prepare, self.torque_bar.close)
     if fonts.profile == Profile.LARGE:
@@ -264,8 +272,14 @@ class OnroadView:
     traffic_color = (rl.Color(200, 32, 48, 255) if state.traffic_display.state == 'active' else
                      rl.Color(255, 155, 63, 255) if state.traffic_display.state in ('paused', 'unavailable_profile', 'unavailable_source') else
                      rl.Color(165, 175, 180, 255))
-    x = 1390 + (self.projection_viewport[0] if self.projection_viewport else state.viewport_width) - 1860
-    self.fonts.draw(state.traffic_display.label, FontRole.SEMI_BOLD, 25, x, y, traffic_color)
+    self.fonts.draw(state.traffic_display.label, FontRole.SEMI_BOLD, 25, *self._status_spot(state, state.traffic_display.label, 25, y), traffic_color)
+
+  def _status_spot(self, state: OnroadState, text: str, size: int, y: float) -> tuple[float, float]:
+    """Where a line of status text goes: near the top right, or in the MZD look centered under the compass."""
+    width = self.projection_viewport[0] if self.projection_viewport else state.viewport_width
+    if self._mzd(state) is None:
+      return 1390 + width - 1860, y
+    return (width - self.fonts.measure(text, FontRole.SEMI_BOLD, size).width) / 2, y + 120
 
   def _driving_mode(self, state: OnroadState, center_shift: float = 0) -> None:
     profile = self.fonts.profile
@@ -351,10 +365,13 @@ class OnroadView:
     callbacks = {}
     def submit(key, draw):
       callbacks[key] = draw
+    mzd = getattr(self, "mzd", None) if large and state.customization.get("look") == "MZD" else None
     pip = getattr(self, "pip_layer", None) if state.camera_available else getattr(self, "preview_pip_layer", None)
     if pip is not None and (large or not driver_camera and state.appearance.camera_view != CameraViewChoice.NONE):
       pip(content, state, submit=submit)
-    if large:
+    if mzd is not None:
+      mzd.submit(state, callbacks, monitor=getattr(self, "driver_monitor_layer", None), content=content)
+    elif large:
       submit('following_distance', lambda: self.personality.render(state))
       if "nav_map" in state.customization["layouts"]["large"] and state.alert.size != AlertSize.FULL:
         if map_layer := getattr(self, "map_layer", None):
@@ -414,7 +431,7 @@ class OnroadView:
         else:
           for key in RAIL_WIDGETS:
             submit(key, lambda key=key: self.compact_sidebar.render(rl.Rectangle(0, 0, 536, 240), state, widget=key, sprite=only_widget is not None))
-    if monitor := getattr(self, "driver_monitor_layer", None):
+    if (monitor := getattr(self, "driver_monitor_layer", None)) and mzd is None:
       submit("driver_monitor", lambda: monitor(content, state))
     submit(MODE_WIDGET, lambda: self._driving_mode(state, (width - 1860) / 2 if large else 0))
     submit(CLOCK_WIDGET, lambda: self._clock(state, (width - 1860) / 2 if large else 0))
@@ -433,8 +450,11 @@ class OnroadView:
           late_rail.append(draw)
         else:
           draw()
-    if pending and (only_widget is None or only_widget == ('cruise_limits' if large else 'speed_limit')) and not driver_camera:
+    if pending and only_widget in (None, 'mzd_limit' if mzd is not None else 'cruise_limits' if large else 'speed_limit') and not driver_camera:
       self._slc_actions(state)
+
+  def _mzd(self, state: OnroadState) -> "MzdLook | None":
+    return self.mzd if state.customization.get("look") == "MZD" else None
 
   def _legacy_pip_layer(self, state):
     return getattr(self, "pip_layer", None) if state.camera_available else getattr(self, "preview_pip_layer", None)
@@ -457,7 +477,10 @@ class OnroadView:
         self.camera_layer(road, state)
       elif self.background_layer is not None:
         self.background_layer(road, state)
-      draw_top_scrim(road)
+      if (mzd := self._mzd(state)) is not None:
+        mzd.top_fade(road)
+      else:
+        draw_top_scrim(road)
       if state.horizon_layout:
         feather_height = road.height * .46
         horizon.draw_art('bottom-feather.png', rl.Rectangle(road.x, road.y + road.height - feather_height, road.width, feather_height))
@@ -541,7 +564,7 @@ class OnroadView:
       curve_color = glow_color(intensity(preview.curve_curvature)) if preview is not None and preview.curve_curvature is not None else \
         glow_color(intensity(state.curve.road_curvature)) if curve_controlling(state) and state.curve is not None else \
         rl.Color(112, 192, 216, 255)
-      self.fonts.draw(label, FontRole.SEMI_BOLD, 29, 1390 + right_shift, 56,
+      self.fonts.draw(label, FontRole.SEMI_BOLD, 29, *self._status_spot(state, label, 29, 56),
                       curve_color)
     self._traffic_badge(state, 56 + 45 * int(label is not None))
     curvature = active_curve_curvature(state)
@@ -732,6 +755,8 @@ class OnroadView:
     self.navigation.close()
     if now_playing := getattr(self, "now_playing", None):
       now_playing.close()
+    if self.mzd is not None:
+      self.mzd.close()
     if signal := getattr(self, "network_signal", None):
       signal.close()
     if self.fonts.profile == Profile.LARGE:

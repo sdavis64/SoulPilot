@@ -7,7 +7,7 @@ import { guardUnload } from "./unload-guard.js"
 import { PollTimer, connectionError } from "./polling.js"
 import { nextTick, reactive, watch } from "../vendor/vue/vue.esm-browser.js"
 import { LayoutPreviewFeed, PREVIEW_SCENES, PreviewQueue, previewScene, sceneHidesWidget } from "./layout-preview.js"
-import { CAMERA_VIEWS, LEAD_INFO, PROJECTION_WORDMARK, editorSnapshot, projectionPayload } from "./projection-layout.js"
+import { CAMERA_VIEWS, LEAD_INFO, MZD, OVER_LIMIT, PROJECTION_WORDMARK, editorSnapshot, lookOf, projectionPayload, withLook } from "./projection-layout.js"
 import { GalaxySelect } from "./galaxy-select.js"
 import { GxNotice } from "./notice.js"
 import { GxDialog } from "./dialog.js"
@@ -78,6 +78,7 @@ let makerPagesOpen = 0
 // Screen pixels a pointer may wobble before a press on a preview widget becomes a drag.
 const DRAG_SLOP = 6
 const CAMERA_IDS = ["pip_left", "pip_right"]
+const EXIT_IDS = ["car_exit", "mzd_exit"]
 const SPEED_DISPLAY_CHOICES = [{ id: "speed", label: "Current speed" }, { id: "both", label: "Both" }, { id: "max", label: "Set speed" }]
 // Let swipes scroll before an unarmed widget grabs.
 const HOLD_MS = 220
@@ -616,6 +617,13 @@ export const OnroadLayoutPage = {
       const document = props.projection ? projectionPayload({document: state.draft}, state.data.metadata).document : previewDocument(state.draft)
       backdropFeed.update(document, props.projection ? "projection" : state.profile, state.scene, false, backdropKey(state.draft))
     }, {flush: "sync"})
+    // The selected widget always belongs to the picked look.
+    watch(() => state.draft?.look, () => {
+      const profile = withLook(state.data?.metadata.profiles[state.profile], state.draft)
+      if (!profile?.looks || state.selected == null || profile.widgets[state.selected]?.hidden !== true) return
+      state.selected = Object.keys(profile.widgets).find(id => profile.widgets[id].hidden !== true) || null
+      state.removeConfirm = state.pipUnlockConfirm = state.touchArmed = null
+    }, { flush: "sync" })
     watch(() => props.mode, (mode) => {
       if (mode !== "local") { backdropFeed.stop(); artFeed.stop() }
     })
@@ -646,7 +654,7 @@ export const OnroadLayoutPage = {
     saveAvailable() { return !!this.state.data?.editable && !this.state.error && !this.state.needsReload && this.dirty && !this.state.drag && !this.state.layerDrag },
     canSavePending() { return this.saveAvailable && !this.busy },
     profile() {
-      const profile = this.state.data?.metadata.profiles[this.state.profile], cruise = profile?.widgets?.cruise_limits
+      const profile = withLook(this.state.data?.metadata.profiles[this.state.profile], this.state.draft), cruise = profile?.widgets?.cruise_limits
       // Speed-limit sources draw inside the cruise card or as a small card under it, so its box grows to match.
       if (!cruise?.sourcesExtent || this.state.draft?.speedSources !== true) return withSpeedDisplay(profile, this.state.draft)
       const grow = this.state.draft.speedSourcesCard === true ? cruise.sourcesExtent.card : cruise.sourcesExtent.inline
@@ -742,8 +750,10 @@ export const OnroadLayoutPage = {
     // The last screen for this profile stays up while the next scene renders, instead of flashing the sketch.
     nativeBackdropReady() { return !!this.layers.backdrop.url && this.layers.backdrop.profile === (this.projection ? "projection" : this.state.profile) },
     layout() { return this.state.draft?.layouts[this.state.profile] },
+    looks() { return this.projection && this.profile?.looks || [] },
+    mzd() { return this.looks.length > 0 && this.state.draft?.look === MZD },
     projectionHasPipWidget() {
-      return ["pip_left", "pip_right"].some(id => this.state.draft?.layouts?.large?.[id]?.enabled === true)
+      return (this.mzd ? ["mzd_pip_left", "mzd_pip_right"] : ["pip_left", "pip_right"]).some(id => this.state.draft?.layouts?.large?.[id]?.enabled === true)
     },
     widgets() { return Object.entries(this.profile?.widgets || {})
       .filter(([id, widget]) => widget.hidden !== true && (widget.available !== false || this.layout?.[id]?.enabled))
@@ -752,11 +762,11 @@ export const OnroadLayoutPage = {
       return orderedWidgetIds(this.state.draft, this.state.data.metadata, this.state.profile)
         .slice().reverse().map(id => this.widgets.find(widget => widget.id === id)).filter(widget => widget && this.layout[widget.id].enabled)
     },
-    cameraIds() { return CAMERA_IDS.filter(id => Object.hasOwn(this.profile?.widgets || {}, id)) },
+    cameraIds() { return CAMERA_IDS.filter(id => Object.hasOwn(this.profile?.widgets || {}, id) && this.profile.widgets[id].hidden !== true) },
     // Cameras directly below the frontmost controls.
     camerasOnTop() {
       const order = orderedWidgetIds(this.state.draft, this.state.data.metadata, this.state.profile)
-        .filter(id => !this.profile.widgets[id]?.frontmost)
+        .filter(id => !this.profile.widgets[id]?.frontmost && !this.profile.widgets[id]?.hidden)
       const top = []
       for (let index = order.length - 1; index >= 0 && this.cameraIds.includes(order[index]); index--) top.push(order[index])
       return top
@@ -962,7 +972,8 @@ export const OnroadLayoutPage = {
       return sceneHidesWidget(scene, profile, id, this.layout, this.profile?.widgets, sprites)
     },
     previewHidden(id) {
-      if (this.projection && id === "car_exit") return false
+      if (this.profile?.widgets?.[id]?.hidden) return true
+      if (this.projection && EXIT_IDS.includes(id)) return false
       if (this.sceneHidden(id)) return true
       const hidden = this.state.scene === "general" ? this.state.hiddenPreviewWidgets : this.state.sceneHiddenPreviewWidgets[this.state.scene]
       return hidden?.[this.state.profile]?.[id] === true
@@ -972,7 +983,7 @@ export const OnroadLayoutPage = {
         (this.previewHidden(id) ? 'Show ' : 'Hide ') + label + ' in this preview only'
     },
     togglePreviewVisibility(id) {
-      if (this.state.drag || this.state.layerDrag || (this.projection && id === "car_exit") || this.sceneHidden(id)) return
+      if (this.state.drag || this.state.layerDrag || (this.projection && EXIT_IDS.includes(id)) || this.sceneHidden(id)) return
       const preferences = this.state.scene === "general" ? this.state.hiddenPreviewWidgets :
         (this.state.sceneHiddenPreviewWidgets[this.state.scene] ||= {})
       const hidden = preferences[this.state.profile] ||= {}
@@ -1377,7 +1388,7 @@ export const OnroadLayoutPage = {
       this.remove(id)
     },
     setClock24Hour(event) {
-      if (!this.editable || this.state.drag || this.state.layerDrag || this.selectedWidget?.kind !== "clock") return
+      if (!this.editable || this.state.drag || this.state.layerDrag || !["clock", "mzd_top"].includes(this.selectedWidget?.kind)) return
       const before = clone(this.state.draft)
       this.state.draft.clock24Hour = event.target.checked
       this.recordChange(before)
@@ -1540,6 +1551,54 @@ export const OnroadLayoutPage = {
     projectionCameraViewRow() {
       return { label: "Camera View", value: CAMERA_VIEWS.includes(this.state.draft.cameraView) ? this.state.draft.cameraView : CAMERA_VIEWS[0],
         choices: CAMERA_VIEWS, available: true, reason: "", action: true }
+    },
+    projectionLookRow() {
+      return { label: "Look", value: this.mzd ? MZD : this.looks[0], choices: this.looks, available: true, action: true,
+        reason: "Each look keeps its own layout, so switching never changes the other one." }
+    },
+    setProjectionLook(value) {
+      if (!this.projection || !this.editable || this.state.drag || this.state.layerDrag || !this.looks.includes(value)) return
+      this.finishColorEdit()
+      const before = clone(this.state.draft)
+      this.state.draft.look = value
+      this.recordChange(before)
+      this.state.placementError = ""
+      this.state.notice = "Save to apply the look on StarPort."
+    },
+    overLimitRow(key) {
+      const amber = key === "speedAmber"
+      return { label: (amber ? "Amber" : "Red") + " When Over the Limit By", value: this.state.draft[key], minimum: OVER_LIMIT.min, maximum: OVER_LIMIT.max,
+        step: 1, unit: "mph", available: true, action: true,
+        reason: amber ? "" : "Set this to the same number as amber to skip amber." }
+    },
+    // Red never comes before amber: moving one past the other takes it along.
+    setOverLimit(key, value) {
+      const speed = Number(value)
+      if (!this.mzd || !this.editable || this.state.drag || this.state.layerDrag || !["speedAmber", "speedRed"].includes(key) ||
+        !Number.isInteger(speed) || speed < OVER_LIMIT.min || speed > OVER_LIMIT.max) return
+      const before = clone(this.state.draft), draft = this.state.draft
+      draft[key] = speed
+      if (draft.speedRed < draft.speedAmber) draft[key === "speedAmber" ? "speedRed" : "speedAmber"] = speed
+      this.recordChange(before)
+      this.state.notice = "Save to apply the screen options on StarPort."
+    },
+    setSpeedColor(value) {
+      if (!this.mzd || !this.editable || this.state.drag || this.state.layerDrag) return
+      const before = clone(this.state.draft)
+      this.state.draft.speedColor = value === "On"
+      this.recordChange(before)
+      this.state.notice = "Save to apply the screen options on StarPort."
+    },
+    // Resets the picked look only.
+    resetLook() {
+      const { widgets, widgetOrder } = this.state.data.metadata.profiles.large, defaults = this.state.data.defaults.layouts.large
+      const look = this.mzd ? MZD : this.looks[0], own = id => lookOf(widgets[id]) === look
+      for (const id of Object.keys(widgets)) if (own(id)) this.state.draft.layouts.large[id] = clone(defaults[id])
+      const saved = this.state.draft.widgetOrder?.large
+      if (!saved) return
+      const last = id => widgets[id].frontmost === true
+      const others = saved.filter(id => !own(id) && !last(id)), stock = widgetOrder.filter(id => own(id) && !last(id))
+      this.state.draft.widgetOrder.large = [...others, ...stock, ...widgetOrder.filter(last)]
     },
     setFavoriteDisplay(display) {
       if (!this.editable || this.state.drag || this.state.layerDrag || !this.selectedWidget?.iconSize ||
@@ -1852,9 +1911,10 @@ export const OnroadLayoutPage = {
     resetLayout() {
       if (!this.editable || this.state.drag) return
       const before = clone(this.state.draft)
-      this.state.draft.layouts[this.state.profile] = clone(this.state.data.defaults.layouts[this.state.profile])
+      if (this.looks.length) this.resetLook()
+      else this.state.draft.layouts[this.state.profile] = clone(this.state.data.defaults.layouts[this.state.profile])
       if (!this.projection && this.state.profile === 'large') delete this.state.draft.centerSpeedDisplay
-      if (this.state.draft.widgetOrder) {
+      if (this.state.draft.widgetOrder && !this.looks.length) {
         delete this.state.draft.widgetOrder[this.state.profile]
         if (!Object.keys(this.state.draft.widgetOrder).length) delete this.state.draft.widgetOrder
       }

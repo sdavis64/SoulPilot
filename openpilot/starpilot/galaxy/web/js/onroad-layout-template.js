@@ -58,6 +58,8 @@ export const ONROAD_LAYOUT_TEMPLATE = `
             :disabled="!editAvailable || !!state.drag || !!state.layerDrag" :save-value="(index, value) => setBigDisplayPreference('reduceMotion', value === 'On')" />
           <GalaxySettingRow feedback="draft" v-if="!projection && state.profile === 'large'" :row="switchRow('Center speed display', state.draft.centerSpeedDisplay === true)" :index="0"
             :disabled="!editAvailable || !!state.drag || !!state.layerDrag" :save-value="(index, value) => setBigDisplayPreference('centerSpeedDisplay', value === 'On')" />
+          <GalaxySettingRow feedback="draft" v-if="looks.length" :row="projectionLookRow()" :index="0"
+            :disabled="!editAvailable || !!state.drag || !!state.layerDrag" :save-value="(index, value) => setProjectionLook(value)" />
           <p v-if="quickSelectBlocked" class="gx-note" role="status">Quick Select needs space. Move a speed widget clear of either shelf area. Show tap areas to see them.</p>
           <div class="gx-layout__workspace" :inert="busy">
             <section ref="pinned" class="gx-card gx-layout__preview-card" :class="{'is-stuck': state.stuck.pinned}" aria-label="Driving screen preview" :style="{'--layout-ratio': profile.width / profile.height}">
@@ -199,7 +201,7 @@ export const ONROAD_LAYOUT_TEMPLATE = `
                     <path d="M-6 6 L6 -6 M0 6 L6 0" stroke="#1c1113" stroke-width="3" stroke-linecap="round" />
                   </g>
                 </g>
-                <image v-if="projection && !nativeBackdropReady" data-preview-source="fixed-wordmark" role="img" aria-label="SoulPilot, fixed logo" pointer-events="none"
+                <image v-if="projection && !mzd && !nativeBackdropReady" data-preview-source="fixed-wordmark" role="img" aria-label="SoulPilot, fixed logo" pointer-events="none"
                   href="./assets/soulpilot-wordmark.png" :x="profile.width - projectionWordmark.right" :y="profile.height - projectionWordmark.bottom"
                   :width="projectionWordmark.width" :height="projectionWordmark.height" />
                 <g v-if="state.showEditingAids && state.snapGuides.length" class="gx-layout__guides" aria-hidden="true" pointer-events="none">
@@ -263,7 +265,7 @@ export const ONROAD_LAYOUT_TEMPLATE = `
                   :aria-pressed="cameraLocked(widget.id)" @click="toggleCameraLock(widget.id)">
                   <i class="bi" :class="cameraLocked(widget.id) ? 'bi-lock-fill' : 'bi-unlock'" aria-hidden="true"></i>
                 </button>
-                <button v-if="!projection || widget.id !== 'car_exit'" class="gx-layout__visibility gx-icon-btn" type="button" :disabled="!!state.drag || !!state.layerDrag || sceneHidden(widget.id)"
+                <button v-if="!projection || !['car_exit', 'mzd_exit'].includes(widget.id)" class="gx-layout__visibility gx-icon-btn" type="button" :disabled="!!state.drag || !!state.layerDrag || sceneHidden(widget.id)"
                   :aria-label="visibilityTitle(widget.id, widget.label)"
                   :title="visibilityTitle(widget.id, widget.label)"
                   :aria-pressed="!previewHidden(widget.id)" @click="togglePreviewVisibility(widget.id)">
@@ -347,7 +349,7 @@ export const ONROAD_LAYOUT_TEMPLATE = `
                   :disabled="!editAvailable || !!state.drag || !!state.layerDrag" :save-value="(index, value) => setWidgetToggle('wifiName', value)" />
                 <p v-if="selectedWidget.defaultAnchor === 'driver_side'" class="gx-note">The default position follows the driver’s side. A moved position stays where you place it.</p>
                 <p v-if="selectedWidget.note" class="gx-note">{{ selectedWidget.note }}</p>
-                <div v-if="selectedWidget.kind === 'clock'" class="gx-row"><div class="gx-row__info"><span class="gx-row__label">Use 24-hour time</span></div>
+                <div v-if="['clock', 'mzd_top'].includes(selectedWidget.kind)" class="gx-row"><div class="gx-row__info"><span class="gx-row__label">Use 24-hour time</span></div>
                   <label class="gx-switch"><input type="checkbox" role="switch" aria-label="Use 24-hour time" :checked="!!state.draft.clock24Hour" :disabled="!editAvailable || !!state.drag || !!state.layerDrag" @change="setClock24Hour"><span class="gx-switch__track"></span><span class="gx-switch__thumb"></span></label></div>
                 <GalaxySettingRow feedback="draft" v-if="selectedWidget.kind === 'nav_map'" :row="{label: 'Map orientation', value: state.draft.mapNorthUp === true ? 'North Up' : 'Heading Up', choices: ['Heading Up', 'North Up'], available: true, action: true, reason: 'North Up keeps street names upright and turns only the car marker. Heading Up turns the map so travel is toward the top.'}" :index="0"
                   :disabled="!editAvailable || !!state.drag || !!state.layerDrag" :save-value="(index, value) => setMapNorthUp(value === 'North Up')" />
@@ -393,7 +395,7 @@ export const ONROAD_LAYOUT_TEMPLATE = `
                       @click="setFavoriteDisplay(display)">{{ display === 'icons' ? 'Icons' : 'Words' }}</button>
                   </div>
                 </div>
-                <div class="gx-layout__coordinates"><label>X<input class="gx-field" type="number" step="1" :min="limits.minX" :max="limits.maxX" :value="selectedPosition.x" :disabled="!editAvailable || !!state.drag" @change="positionInput('x', $event)"></label>
+                <div v-if="selectedWidget.kind !== 'mzd_panel'" class="gx-layout__coordinates"><label>X<input class="gx-field" type="number" step="1" :min="limits.minX" :max="limits.maxX" :value="selectedPosition.x" :disabled="!editAvailable || !!state.drag" @change="positionInput('x', $event)"></label>
                   <label>Y<input class="gx-field" type="number" step="1" :min="limits.minY" :max="limits.maxY" :value="selectedPosition.y" :disabled="!editAvailable || !!state.drag" @change="positionInput('y', $event)"></label><template v-if="selectedWidget.box">
                   <label>Width<input class="gx-field" type="number" step="10" :min="selectedWidget.box.minWidth" :max="selectedWidget.box.maxWidth" :value="selectedPosition.width" :disabled="!editAvailable || !!state.drag" @change="boxInput('width', $event)"></label>
                   <label>Height<input class="gx-field" type="number" step="10" :min="selectedWidget.box.minHeight" :max="selectedWidget.box.maxHeight" :value="selectedPosition.height" :disabled="!editAvailable || !!state.drag" @change="boxInput('height', $event)"></label></template></div>
@@ -406,7 +408,7 @@ export const ONROAD_LAYOUT_TEMPLATE = `
                     :value="selectedPosition.height" :disabled="!editAvailable || !!state.drag || !!state.layerDrag" @input="boxSlider('height', $event)" @change="finishColorEdit" @blur="finishColorEdit">
                   <span class="gx-note">Smaller sizes let more of the road show through.</span>
                 </template>
-                <span class="gx-note gx-layout__keys-note">Use arrow keys on a preview widget to move 1 pixel, or Shift + arrow for 10.</span>
+                <span v-if="selectedWidget.kind !== 'mzd_panel'" class="gx-note gx-layout__keys-note">Use arrow keys on a preview widget to move 1 pixel, or Shift + arrow for 10.</span>
                 <section v-if="!projection && colorFields.length" class="gx-layout__colors" :aria-label="selectedWidget.label + ' colors'">
                   <div class="gx-layout__subhead"><h4>{{ selectedWidget.label }} colors</h4><button class="gx-btn gx-btn--tonal" type="button" :disabled="!editAvailable" @click="resetColors" aria-label="Reset widget colors" title="Reset widget colors">Reset</button></div>
                   <p class="gx-note">Changes this widget in the {{ state.profile === 'large' ? 'Big' : 'Small' }} layout only. Status indicators keep their meaning.</p>
@@ -487,6 +489,15 @@ export const ONROAD_LAYOUT_TEMPLATE = `
             <section v-if="projection" v-show="state.inspectorPanel === 'display'" class="gx-layout__colors gx-layout__display" aria-label="StarPort screen options">
               <div class="gx-layout__subhead"><h4>StarPort screen options</h4></div>
               <p class="gx-note">Only the StarPort screen uses these. The comma screen has its own options on the Comma tab. Save to apply.</p>
+              <template v-if="mzd">
+                <h5 class="gx-layout__display-group">Speed</h5>
+                <GalaxySettingRow feedback="draft" :row="switchRow('Speed Color', state.draft.speedColor !== false, 'Turn the speed amber, then red, when you are over the speed limit.')" :index="0"
+                  :disabled="!editable || !!state.drag || !!state.layerDrag" :save-value="(index, value) => setSpeedColor(value)" />
+                <template v-if="state.draft.speedColor !== false">
+                  <GalaxySettingRow feedback="draft" v-for="(key, index) in ['speedAmber', 'speedRed']" :key="key" :row="overLimitRow(key)" :index="index + 1"
+                    :disabled="!editable || !!state.drag || !!state.layerDrag" :save-value="(_, value) => setOverLimit(key, value)" />
+                </template>
+              </template>
               <h5 class="gx-layout__display-group">Alerts and borders</h5>
               <p class="gx-note">Personality alerts and Hide Path When Stopped follow the comma screen settings.</p>
               <GalaxySettingRow feedback="draft" :row="switchRow('Red Blind-Spot Border', state.draft.blindSpotBorder === true)" :index="1"

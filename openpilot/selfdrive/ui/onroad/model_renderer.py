@@ -8,7 +8,7 @@ from openpilot.common.filter_simple import FirstOrderFilter
 from openpilot.common.params import Params
 from openpilot.starpilot.ui.path_markers import PathMarkers
 from openpilot.starpilot.ui.rainbow_path import RainbowPath
-from openpilot.starpilot.ui.road_colors import edge_gradient, lane_color, path_mode, solid_gradient
+from openpilot.starpilot.ui.road_colors import edge_fill, edge_width, lane_color, path_mode, solid_gradient
 from openpilot.starpilot.ui.onroad_customization import ROAD_COLORS
 from openpilot.starpilot.lateral.lane_feedback import BLUE, direction as lane_centering_direction
 from openpilot.selfdrive.locationd.calibrationd import HEIGHT_INIT
@@ -254,9 +254,10 @@ class ModelRenderer(PathMarkers, ModelGeometry, Widget):
     max_idx = self._get_path_length_idx(path_x_array, max_distance)
     if "pathEdge" in getattr(self, "road_style", {}):
       left, right = self._path.raw_points.copy(), self._path.raw_points.copy()
-      left[:, 1] -= 0.81
-      right[:, 1] += 0.81
-      polygons = self._map_lines_to_polygons([self._path.raw_points, left, right], [0.72, 0.09, 0.09],
+      edge = edge_width(self.road_style)
+      left[:, 1] -= 0.9 - edge
+      right[:, 1] += 0.9 - edge
+      polygons = self._map_lines_to_polygons([self._path.raw_points, left, right], [0.9 - 2 * edge, edge, edge],
                                            self._path_offset_z, max_idx, max_distance, allow_invert=False)
       self._path.projected_points, *self._path_edges = polygons
     else:
@@ -351,7 +352,7 @@ class ModelRenderer(PathMarkers, ModelGeometry, Widget):
     if "pathEdge" in style:
       for edge in getattr(self, "_path_edges", []):
         if edge.size:
-          draw_polygon(self._rect, edge, gradient=edge_gradient(style["pathEdge"]))
+          draw_polygon(self._rect, edge, gradient=edge_fill(style))
     mode = path_mode(style)
     if mode == "rainbow":
       car_fresh = bool(sm.valid.get('carState', False) and sm.alive.get('carState', False) and

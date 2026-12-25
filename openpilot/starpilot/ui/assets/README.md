@@ -69,3 +69,7 @@ Open confirmations use 180 × 128 logical touch areas on large UI and 150 × 112
 on compact UI. The `Now:` header carries the current controller target once;
 the proposed target and unit are inside Accept. The same dimensions drive
 rendering, touch handling, layout validation, and native editor artwork.
+
+`mzd/` is the artwork for StarPort's MZD look: `art.png` holds the digits, icons and signs, and `panel.png`
+holds the bottom panel at 11 torque bar heights. Both are drawn at twice the 800 × 480 screen size from the
+SVG files next to them. The positions of each piece are in `onroad_mzd.py`.

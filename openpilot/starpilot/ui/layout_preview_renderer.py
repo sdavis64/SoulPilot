@@ -33,7 +33,7 @@ from openpilot.starpilot.ui.layout_preview_sidebar import SIDEBAR_WIDTH, render_
 from openpilot.starpilot.ui.presentation import BitmapFonts, FontRole, Profile, configured_font_directory, shared_gui_fonts
 from openpilot.starpilot.speed_limits.speed_domain import OffsetBand, OffsetSchedule
 from openpilot.starpilot.ui.rainbow_path import RainbowPath
-from openpilot.starpilot.ui.road_colors import edge_gradient, lane_color, path_mode, road_style, solid_gradient
+from openpilot.starpilot.ui.road_colors import edge_fill, edge_width, lane_color, path_mode, road_style, solid_gradient
 from openpilot.starpilot.ui.onroad_customization import ROAD_COLORS
 from openpilot.system.ui.lib.shader_polygon import Gradient, draw_polygon
 
@@ -55,11 +55,13 @@ def render_sample_road(rect: rl.Rectangle, state: OnroadState, profile: Profile)
   draw_polygon(rect, points([(0, 1), (.4, .45), (.55, .45), (.83, 1)]), rl.Color(48, 57, 67, 255))
   hidden = style.get("hidePath", False)
   if profile == Profile.LARGE and "pathEdge" in style:
-    for strip in ([(.18, 1), (.44, .45), (.447, .45), (.231, 1)],
-                  [(.639, 1), (.503, .45), (.51, .45), (.69, 1)]):
+    share = edge_width(style) / .9
+    near, far = .51 * share, .07 * share
+    for strip in ([(.18, 1), (.44, .45), (.44 + far, .45), (.18 + near, 1)],
+                  [(.69 - near, 1), (.51 - far, .45), (.51, .45), (.69, 1)]):
       if not hidden:
-        draw_polygon(rect, points(strip), gradient=edge_gradient(style["pathEdge"]))
-    path = [(.231, 1), (.447, .45), (.503, .45), (.639, 1)]
+        draw_polygon(rect, points(strip), gradient=edge_fill(style))
+    path = [(.18 + near, 1), (.44 + far, .45), (.51 - far, .45), (.69 - near, 1)]
   else:
     path = [(.18, 1), (.44, .45), (.51, .45), (.69, 1)]
   mode = path_mode(style)
@@ -171,6 +173,7 @@ def _png_rgba(width: int, height: int, pixels: bytes, *, widget_art: dict | None
 
 
 class _DriverMonitorArt:
+  mzd = None  # StarPort's MZD look, when it draws the monitor
   def __init__(self, profile: Profile):
     from openpilot.selfdrive.ui.mici.onroad.driver_state import DriverStateRenderer
 
@@ -207,6 +210,10 @@ class _DriverMonitorArt:
       raise
 
   def render(self, _content: rl.Rectangle, state: OnroadState, *, top_icons: bool = False, y_offset=0) -> None:
+    if self.mzd is not None and state.customization.get('look') == 'MZD':
+      if state.alert.size != AlertSize.FULL:
+        self.mzd.monitor(state, self.renderer)
+      return
     bounds = monitor_bounds(state.customization, self.profile, state.right_hand_drive, horizon=state.horizon_layout)
     bounds.y += y_offset
     if not monitor_visible(self.profile, state, fresh=True, onroad=True, top_icons=top_icons, bounds=bounds):
@@ -277,7 +284,11 @@ class _Canvas:
         self.view.uniden.preview_data = {'config': {'enabled': True}, 'connected': True, 'model': 'R8', 'can_mute': True,
                                         'alerts': [{'band': 'KA', 'strength': 6, 'frequency': 35.5, 'direction': 'rear', 'muted': False},
                                                    {'band': 'K', 'strength': 3, 'frequency': 24.15, 'direction': 'front', 'muted': False}]}
+      if self.view.mzd is not None:
+        from openpilot.starpilot.ui.mzd_drive import SAMPLE
+        self.view.mzd.drive = SAMPLE
       self.monitor = _DriverMonitorArt(profile)
+      self.monitor.mzd = self.view.mzd
       self.view.driver_monitor_layer = self._render_driver_monitor
       self.view.preview_pip_layer = self._render_preview_pip
       self.target = rl.load_render_texture(*(viewport or profile.size))
@@ -320,7 +331,7 @@ class _Canvas:
         target = rl.Rectangle(position["x"], position["y"], widget["width"], widget["height"])
         rl.draw_rectangle_rounded(target, 2 * COMPACT_CORNER_FRACTION, 16, rl.Color(21, 44, 57, 90))
         continue
-      radius = widget["width"] / 2
+      radius = position.get("width", widget["width"]) / 2  # StarPort's can be resized
       shift = state.viewport_width - 1860 if self.profile == Profile.LARGE and key == "pip_right" and self.viewport is None else 0
       center = rl.Vector2(position["x"] + shift + radius, position["y"] + radius)
       rl.draw_circle_v(center, radius, rl.Color(21, 44, 57, 90))
@@ -356,7 +367,7 @@ class _Canvas:
         icon_height = 104 * icon.height / icon.width
         rl.draw_texture_pro(icon, rl.Rectangle(0, 0, icon.width, icon.height),
                             rl.Rectangle(state.viewport_width - 419, 920 - icon_height / 2, 104, icon_height), rl.Vector2(0, 0), 0, rl.WHITE)
-      if self.viewport is not None:
+      if self.viewport is not None and state.customization.get('look') != 'MZD':
         # ProjectionOnroad adds this permanent brand after the shared onroad view.
         from openpilot.system.ui.lib.application import gui_app
         rl.draw_texture(gui_app.texture('images/soulpilot_wordmark.png', 176, 30), width - 216, height - 88, rl.WHITE)
@@ -399,7 +410,11 @@ class _Canvas:
     if self.viewport is not None:
       from openpilot.starpilot.system.starport.projection_layout import SPRITE_WIDGETS, layout_metadata_for_viewport, placement_size
       metadata = layout_metadata_for_viewport(self.viewport)['widgets']
-      extra = {key: metadata[key] for key in SPRITE_WIDGETS if positions.get(key, {}).get('enabled')}
+      own = SPRITE_WIDGETS
+      if state.customization.get('look') == 'MZD':
+        from openpilot.starpilot.system.starport.projection_mzd import KEYS
+        keys, own = (), KEYS
+      extra = {key: metadata[key] for key in own if positions.get(key, {}).get('enabled')}
       keys = (*keys, *extra)
     base_state, base_width = state, content.width
     software = software_readback()
@@ -581,6 +596,8 @@ class _Canvas:
     # A still frame shows the scene's settled border, not the sweep from the last scene.
     edge = self.view.status_edge
     edge.sweep.role = edge.sweep.started = edge.cruise_mode = edge.pending_since = edge.established_role = None
+    if (mzd := getattr(self.view, 'mzd', None)) is not None:
+      mzd.settle()
     if gauge := getattr(self.view, 'cem_gauge', None):
       from openpilot.starpilot.ui.onroad_cem_gauge import gauge_data, _get_road_height
       data = gauge_data(state)
@@ -659,6 +676,9 @@ class LayoutPreviewRenderer:
                                                           152.0, 6800.0, 540.0, False, "turn", "right", 300.0,
                                                           ((True, ("left",), "left"), (True, ("left",), "left"), (False, ("straight",), ""),
                                                            (False, ("straight",), ""), (False, ("right",), ""))))
+      if state.customization.get('look') == 'MZD':
+        state = replace(state, gear_shifter='drive', gear_number=5, ieloop_available=True, ieloop_charge_percent=78, ieloop_charge_level=4,
+                        ieloop_regen=True, ieloop_regen_level=8)
     if not rl.is_window_ready():
       raise RuntimeError("Layout preview requires the UI graphics context")
     if self._canvas is None or self._canvas.profile != profile or self._canvas.viewport != viewport:

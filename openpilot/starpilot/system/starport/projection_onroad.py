@@ -10,6 +10,7 @@ from openpilot.starpilot.system.starport.identity import EXPIRY_WARNING_DAYS
 from openpilot.starpilot.system.starport.projection_exit import ProjectionExit
 from openpilot.starpilot.system.starport.projection_geometry import FALLBACK_VIEWPORT
 from openpilot.starpilot.system.starport.projection_map_lease import MapLeaseWriter
+from openpilot.starpilot.system.starport.projection_mzd import effective_layout, is_mzd, now_playing_enabled
 
 CERTIFICATE_NOTICE_NS = 10_000_000_000  # how long the expiry heads-up stays at the start of a drive
 BOOKMARK_NOTICE_NS = 2_000_000_000  # how long "Bookmark Saved" stays after the drive is bookmarked
@@ -173,7 +174,7 @@ class ProjectionOnroad:
                layout_watcher=None, reconnect_notice=""):
     viewport = FALLBACK_VIEWPORT if viewport is None else viewport
     self.width, self.height = viewport
-    self.customization = customization
+    self.customization = effective_layout(customization)
     self._certificate_notice = certificate_notice(certificate_days)
     self._certificate_notice_until_ns: int | None = None
     self._reconnect_notice = reconnect_notice
@@ -222,6 +223,9 @@ class ProjectionOnroad:
       self.exit = ProjectionExit(native.rl, lambda: self.native_focus())
       self.onroad.projection_exit_layer = self.exit.render
       self.monitor = native.monitor(native.profile.LARGE)
+      self.mzd = getattr(self.onroad, 'mzd', None)
+      self.monitor.mzd = self.mzd
+      self._drive_feed = None
       self._monitor_pair = None
       self._monitor_pair_ns = None
       self.onroad.driver_monitor_layer = self._driver_monitor_layer
@@ -338,7 +342,7 @@ class ProjectionOnroad:
 
   def apply_layout(self, customization):
     """Switch to a newly saved Android Auto layout without reconnecting."""
-    self.customization = customization
+    self.customization = effective_layout(customization)
     self._base_customization = self._projection_customization = None
     self._base_appearance = self._projection_appearance = None
     self.camera.large_ui_gamma_trial = bool((customization or {}).get('largeUiGammaTrial', False))
@@ -370,10 +374,14 @@ class ProjectionOnroad:
     """Before the frame's render target is bound: offscreen map work happens here."""
     self._check_layout()
     if self.now_playing_feed is not None:
-      placed = (self.customization or {}).get('widgets', {}).get('now_playing', {})
-      self.now_playing_feed.set_enabled(bool(placed.get('enabled')))
+      self.now_playing_feed.set_enabled(now_playing_enabled(self.customization))
       self.onroad.now_playing.track = self.now_playing_feed.snapshot()
       self.onroad.now_playing.artwork = self.now_playing_feed.artwork()
+    if self.mzd is not None and is_mzd(self.customization):
+      if self._drive_feed is None:
+        from openpilot.starpilot.ui.mzd_drive import DriveFeed
+        self._drive_feed = DriveFeed()
+      self.mzd.drive = self._drive_feed.update(self.native.ui_state.sm)
     if self.jetlink_feed is not None:
       placed = (self.customization or {}).get('widgets', {}).get('jetlink_status', {})
       self.jetlink_feed.set_enabled(bool(placed.get('enabled') and self.native.ui_state.started))
@@ -474,6 +482,8 @@ class ProjectionOnroad:
     self._set_pip_showing(result == 'rendered')
 
   def _set_pip_showing(self, showing):
+    if self.mzd is not None:
+      self.mzd.pip_showing = showing
     alert = getattr(self.onroad, 'alert', None)
     if alert is not None:
       alert.text_only_alert_names = BUBBLE_REDUNDANT_ALERTS if showing else frozenset()
@@ -576,6 +586,8 @@ class ProjectionOnroad:
     self._logos.clear()
 
   def _draw_wordmark(self):
+    if is_mzd(self.customization):
+      return  # the bottom panel fills this corner
     card = getattr(getattr(self.onroad, 'now_playing', None), 'drawn', None)
     if card is not None and card.x + card.width > self.width - 216 and card.y + card.height > self.height - 88:
       return  # the now-playing card has this corner

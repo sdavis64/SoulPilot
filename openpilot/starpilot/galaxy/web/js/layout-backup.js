@@ -154,6 +154,9 @@ export function importLayout(draft, defaults, screen, metadata, file) {
   const valid = (scalars, slice) => validDocument(assemble(draft, profile, skip, scalars, slice), metadata)
   const base = defaults.layouts[profile]
   const layout = Object.fromEntries(Object.keys(draft.layouts[profile]).map(id => [id, { ...clone(base[id]), enabled: base[id].enabled && widgets[id].required === true }]))
+  // A file saved before a look existed leaves that look's layout as it is.
+  const absent = new Set(Object.values(widgets).map(widget => widget.look).filter(look => look && !Object.keys(sourceLayout).some(id => widgets[id]?.look === look)))
+  for (const [id, widget] of Object.entries(widgets)) if (absent.has(widget.look)) layout[id] = clone(draft.layouts[profile][id])
   const slice = { layouts: layout, widgetColors: {}, roadColors: {}, widgetOrder: undefined }
   const scalars = {}
   for (const [key, value] of Object.entries(source)) {
@@ -171,7 +174,7 @@ export function importLayout(draft, defaults, screen, metadata, file) {
     else misfit.push(widgets[id].label || id)
   }
   for (const [id, widget] of Object.entries(widgets)) {
-    if (!Object.hasOwn(sourceLayout, id) && !widget.required && widget.hidden !== true && widget.available !== false) missing.push(widget.label || id)
+    if (!Object.hasOwn(sourceLayout, id) && !absent.has(widget.look) && !widget.required && widget.hidden !== true && widget.available !== false) missing.push(widget.label || id)
   }
   const colors = {}
   for (const [id, overrides] of Object.entries(source.widgetColors?.[profile] || {})) {

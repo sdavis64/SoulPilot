@@ -102,6 +102,7 @@ class LargeDriverStateRenderer(StableDriverStateRenderer):
 class DriverMonitorLayer:
   def __init__(self, profile):
     self.profile = profile
+    self.mzd = None  # StarPort's MZD look, which draws this in its own place and colors
     self.renderer = LargeDriverStateRenderer() if profile == Profile.LARGE else StableDriverStateRenderer()
     if profile == Profile.LARGE:
       self.renderer.set_rect(rl.Rectangle(0, 0, 128, 128))
@@ -132,7 +133,11 @@ class DriverMonitorLayer:
     is_rhd = monitor.isRHD if ready else getattr(self.renderer, '_is_rhd', False)
     bounds = monitor_bounds(state.customization, self.profile, is_rhd, horizon=state.horizon_layout)
     bounds.y += y_offset
-    visible = monitor_visible(self.profile, state, fresh=ready, onroad=onroad, top_icons=top_icons, bounds=bounds)
+    mzd = self.mzd if state.customization.get('look') == 'MZD' else None
+    if mzd is not None:
+      visible = bool(onroad and state.alert.size != AlertSize.FULL)
+    else:
+      visible = monitor_visible(self.profile, state, fresh=ready, onroad=onroad, top_icons=top_icons, bounds=bounds)
     self.renderer.set_should_draw(visible)
     self.renderer.set_position(bounds.x, bounds.y)
     if ready:
@@ -141,6 +146,8 @@ class DriverMonitorLayer:
       self.renderer._is_active = False
       self.renderer._awareness_unfull = False
       self.renderer._fade_filter.update(0.35 if visible else 0.0)
-    if visible:
+    if visible and mzd is not None:
+      mzd.monitor(state, self.renderer)
+    elif visible:
       draw_widget_frame(bounds, state.customization, self.profile, "driver_monitor")
       draw_monitor_art(self.renderer, bounds, self.profile, horizon=state.horizon_layout)

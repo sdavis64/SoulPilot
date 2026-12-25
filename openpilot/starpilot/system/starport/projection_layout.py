@@ -4,6 +4,7 @@ import json
 import math
 from pathlib import Path
 
+from openpilot.starpilot.system.starport import projection_mzd as mzd
 from openpilot.starpilot.system.starport.identity import DATA_DIR
 from openpilot.starpilot.system.starport.display_profile import screen_geometry
 from openpilot.starpilot.ui.onroad_customization import (CEM_GAUGE_WIDGET, CLOCK_WIDGET, GEAR_WIDGET, IELOOP_WIDGET, JETLINK_WIDGET,
@@ -161,7 +162,12 @@ def layout_metadata_for_viewport(viewport):
   cameras = ('pip_left', 'pip_right')
   profile["widgetOrder"] = [NAV_MAP, *[key for key in profile["widgetOrder"] if key not in (NAV_MAP, NAV_CARD, STOPPED_TIMER_WIDGET, *cameras)],
                             STOPPED_TIMER_WIDGET, NAV_CARD, *DISPLAY_WIDGETS, NOW_PLAYING_WIDGET, JETLINK_WIDGET, *cameras, CAR_EXIT]
-  profile["runtimePreviewWidgets"].extend(key for key in SPRITE_WIDGETS if key in widgets and key not in profile["runtimePreviewWidgets"])
+  if mzd.fits(viewport):
+    # The second look's own widgets. Both looks are saved together, so switching never loses either layout.
+    profile['looks'] = list(mzd.LOOKS)
+    widgets.update(mzd.metadata(viewport))
+    profile['widgetOrder'][-1:] = [*mzd.KEYS, CAR_EXIT]
+  profile["runtimePreviewWidgets"].extend(key for key in (*SPRITE_WIDGETS, *mzd.KEYS) if key in widgets and key not in profile["runtimePreviewWidgets"])
   return profile
 
 
@@ -171,7 +177,9 @@ DISPLAY_DEFAULTS = {'blindSpotBorder': False, 'signalBorder': False, 'blindSpotC
                     'hidePersonalityAlerts': False, 'wheelPedalFeedback': False,
                     'leadIndicator': False, 'leadInfo': 'Off', 'speedSources': False,
                     'speedSourcesCard': False, 'speedAlign': 'left', 'showMaxSpeed': True, 'hideCurrentSpeed': False,
-                    'mapNorthUp': False, 'cameraView': 'Same as comma'}
+                    'mapNorthUp': False, 'cameraView': 'Same as comma',
+                    'look': mzd.CLASSIC, 'speedColor': True, 'speedAmber': 5, 'speedRed': 15}
+OVER_LIMIT_FIELDS = ('speedAmber', 'speedRed')
 # Lead info shown below the lead line, in LeadInfoMode order.
 LEAD_INFO_CHOICES = ('Off', 'Distance', 'Speed', 'Relative speed')
 # The car screen's own road camera, named like the comma's Camera View. The driver camera is not offered here.
@@ -271,7 +279,7 @@ def validate_layout_for_viewport(value, viewport, *, _legacy_geometry=False):
       value['canvas'] != {key: metadata[key] for key in ('width', 'height')} or
       type(value['widgets']) is not dict or not set(value['widgets']) <= set(metadata['widgets']) or
       not set(metadata['widgets']) - set(value['widgets']) <= {CEM_GAUGE_WIDGET, MODE_WIDGET, CLOCK_WIDGET, WEATHER_WIDGET, GEAR_WIDGET, IELOOP_WIDGET,
-                                                                    PARKING_WIDGET, *PROJECTION_WIDGETS}):
+                                                                    PARKING_WIDGET, *PROJECTION_WIDGETS, *mzd.KEYS}):
     raise ValueError('Projection layout does not match saved screen')
   result = copy.deepcopy(value)
   if 'clock24Hour' in value and type(value['clock24Hour']) is not bool:
@@ -284,16 +292,20 @@ def validate_layout_for_viewport(value, viewport, *, _legacy_geometry=False):
     if field in value and (type(value[field]) is not type(default) or
                            (field == 'leadInfo' and value[field] not in LEAD_INFO_CHOICES) or
                            (field == 'cameraView' and value[field] not in CAMERA_VIEW_CHOICES) or
+                           (field == 'look' and value[field] not in metadata.get('looks', (mzd.CLASSIC,))) or
+                           (field in OVER_LIMIT_FIELDS and not mzd.OVER_LIMIT_RANGE[0] <= value[field] <= mzd.OVER_LIMIT_RANGE[1]) or
                            (field == 'speedAlign' and value[field] not in SPEED_ALIGNMENTS)):
       raise ValueError('Invalid projection display setting')
     result.setdefault(field, default)
+  if result['speedRed'] < result['speedAmber']:
+    raise ValueError('The speed cannot turn red before amber')
   for key in set(metadata['widgets']) - set(value['widgets']):
     result['widgets'][key] = dict(metadata['widgets'][key]['default'])
   if 'widgetOrder' in value:
     order = value['widgetOrder']
     if type(order) is list:
       order = [*order, *(key for key in (CEM_GAUGE_WIDGET, MODE_WIDGET, CLOCK_WIDGET, WEATHER_WIDGET, GEAR_WIDGET, IELOOP_WIDGET, PARKING_WIDGET,
-                                                *PROJECTION_WIDGETS)
+                                                *PROJECTION_WIDGETS, *(mzd.KEYS if 'looks' in metadata else ()))
                          if key not in order)]
     order = validate_widget_order(order, metadata['widgets'])
     # Older or hand-edited documents may put the escape control underneath
@@ -417,10 +429,11 @@ def validate_layout_for_viewport(value, viewport, *, _legacy_geometry=False):
       for (axis, extent), dimension in zip((('x', 'width'), ('y', 'height')), dimensions, strict=True):
         if type(placement[axis]) in (int, float) and math.isfinite(placement[axis]):
           placement[axis] = min(placement[axis], bounds[axis] + bounds[extent] - dimension)
+    limits = widget.get('bounds', bounds)
     for (axis, extent), dimension in zip((('x', 'width'), ('y', 'height')), dimensions, strict=True):
       number = placement[axis]
       if (type(number) not in (int, float) or not math.isfinite(number) or
-          not bounds[axis] <= number <= bounds[axis] + bounds[extent] - dimension):
+          not limits[axis] <= number <= limits[axis] + limits[extent] - dimension):
         raise ValueError('Projection widget outside screen')
     if old_gauge and not _legacy_geometry:
       placement.update(x=placement['x'] + CEM_GAUGE_INSET[0], y=placement['y'] + CEM_GAUGE_INSET[1])
@@ -490,7 +503,7 @@ def _salvage_layout(value, viewport):
     merged = {**defaults[key], **{field: placement[field] for field in placement if field in defaults[key]}}
     clamped = dict(merged)
     try:
-      bounds, size = metadata['bounds'], placement_size(key, metadata['widgets'][key], merged, result)
+      bounds, size = metadata['widgets'][key].get('bounds', metadata['bounds']), placement_size(key, metadata['widgets'][key], merged, result)
       for (axis, extent), dimension in zip((('x', 'width'), ('y', 'height')), size, strict=True):
         clamped[axis] = max(bounds[axis], min(clamped[axis], bounds[axis] + bounds[extent] - dimension))
     except (KeyError, TypeError, ValueError):
@@ -513,6 +526,7 @@ def projection_customization(document, base_customization):
   Colors and native compact placement are copied from the caller's document.
   """
   from openpilot.starpilot.ui.onroad_customization import PROFILES
+  document = mzd.effective_layout(document)
   width, height = document['canvas']['width'], document['canvas']['height']
   shifts = {'current_speed': ((width - 1860) / 2, 0),
             MODE_WIDGET: ((width - 1860) / 2, 0),
@@ -535,4 +549,6 @@ def projection_customization(document, base_customization):
   for key in ('speedSources', 'speedSourcesCard', 'speedAlign', 'showMaxSpeed', 'hideCurrentSpeed', 'mapNorthUp'):
     if key in document:
       result[key] = document[key]
+  if mzd.is_mzd(document):
+    result.update({key: document[key] for key in ('look', 'speedColor', *OVER_LIMIT_FIELDS)}, speedSources=False)
   return result
