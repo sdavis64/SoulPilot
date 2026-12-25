@@ -41,6 +41,7 @@ ART = {
 }
 DIGIT_PITCH = 406 * 70 / 578
 PANEL_FRAMES, PANEL_SIZE, PANEL_TOP = 11, (256, 96), 386
+PANEL_TRIM = 4, 2  # empty pixels left off the inner side and top, or the graphics chip blends in the next frame there
 
 # (top, middle, bottom) of the tabs at both ends of the panel
 TAB_RED = ((142, 21, 18, 255), (201, 40, 31, 255), (240, 72, 58, 255))
@@ -707,11 +708,12 @@ class MzdLook:
   def _glass(self) -> None:
     """Both halves of the panel. The line ends where the torque bar does, so it follows the bar as it swells."""
     frame = round(self.torque_bar.swell(self._torque) * (PANEL_FRAMES - 1))
-    (width, height), k = PANEL_SIZE, ART_SCALE
+    (width, height), (side, above), k = PANEL_SIZE, PANEL_TRIM, ART_SCALE
     texture = sheet('panel.png')
-    x, y = frame % 2 * width * k, frame // 2 * height * k
+    x, y = frame % 2 * width * k, (frame // 2 * height + above) * k
+    width, height = width - side, height - above
     for left, flip in ((0, 1), (800 - width, -1)):
-      rl.draw_texture_pro(texture, rl.Rectangle(x, y, flip * width * k, height * k), rl.Rectangle(left, PANEL_TOP, width, height),
+      rl.draw_texture_pro(texture, rl.Rectangle(x, y, flip * width * k, height * k), rl.Rectangle(left, PANEL_TOP + above, width, height),
                           rl.Vector2(0, 0), 0., rl.WHITE)
 
   @staticmethod

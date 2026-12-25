@@ -1,5 +1,6 @@
 from types import SimpleNamespace as NS
 
+import numpy as np
 import pytest
 
 from openpilot.starpilot.ui import onroad_mzd
@@ -77,3 +78,13 @@ def test_the_art_is_only_smoothed_once(monkeypatch):
                                           TextureFilter=NS(TEXTURE_FILTER_TRILINEAR=2)))
   assert all(onroad_mzd.sheet('art.png') is texture for _ in range(5))
   assert made == [texture], 'doing this every frame costs more than the rest of the look'
+
+
+def test_only_empty_pixels_are_trimmed_off_the_panel():
+  from PIL import Image
+  alpha = np.array(Image.open(onroad_mzd.ASSETS / 'panel.png'))[..., 3]
+  (width, height), (side, above), k = onroad_mzd.PANEL_SIZE, onroad_mzd.PANEL_TRIM, onroad_mzd.ART_SCALE
+  for frame in range(onroad_mzd.PANEL_FRAMES):
+    x, y = frame % 2 * width * k, frame // 2 * height * k
+    picture = alpha[y:y + height * k, x:x + width * k]
+    assert picture[:, 100 * k:].any() and not picture[:, -(side + 1) * k:].any() and not picture[:(above + 1) * k].any()
