@@ -4,6 +4,8 @@ const clone = (value) => JSON.parse(JSON.stringify(value))
 export const LEAD_INFO = ["Off", "Distance", "Speed", "Relative speed"]
 // The road camera on the car screen, matching projection_layout.CAMERA_VIEW_CHOICES.
 export const CAMERA_VIEWS = ["Same as comma", "Auto", "Standard", "Wide"]
+// How the road video is dimmed on the car screen, matching projection_video.CHOICES.
+export const VIDEO_LOOKS = ["Vignette", "Off"]
 // The two looks, matching projection_mzd.LOOKS. Each keeps its own widgets in the one saved layout.
 export const CLASSIC = "Classic", MZD = "MZD"
 // mph over the limit at which the MZD speed turns amber, then red, matching projection_mzd.OVER_LIMIT_RANGE.
@@ -32,7 +34,7 @@ export function editorSnapshot(raw) {
   const document = (value) => {
     if (![4, 5, 6, 7].includes(value.version) || value.canvas?.width !== raw.metadata.width || value.canvas?.height !== raw.metadata.height)
       throw new Error("The saved StarPort layout does not match its screen. Reload before editing.")
-    return { version: 8, clock24Hour: value.clock24Hour === true, largeUiGammaTrial: value.largeUiGammaTrial === true, blindSpotBorder: value.blindSpotBorder === true, signalBorder: value.signalBorder === true, blindSpotCamera: value.blindSpotCamera === true, hidePersonalityAlerts: value.hidePersonalityAlerts === true, wheelPedalFeedback: value.wheelPedalFeedback === true, leadIndicator: value.leadIndicator === true, mapNorthUp: value.mapNorthUp === true, leadInfo: LEAD_INFO.includes(value.leadInfo) ? value.leadInfo : "Off", cameraView: CAMERA_VIEWS.includes(value.cameraView) ? value.cameraView : CAMERA_VIEWS[0], ...mzdFields(value), speedSources: value.speedSources === true, speedSourcesCard: value.speedSourcesCard === true, speedAlign: ["center", "right"].includes(value.speedAlign) ? value.speedAlign : "left", showMaxSpeed: value.showMaxSpeed !== false, hideCurrentSpeed: value.hideCurrentSpeed === true, ...(value.widgetOrder ? { widgetOrder: { large: clone(value.widgetOrder) } } : {}), palette: clone(colors.palette), layouts: { large: clone(value.widgets) },
+    return { version: 8, clock24Hour: value.clock24Hour === true, largeUiGammaTrial: value.largeUiGammaTrial === true, blindSpotBorder: value.blindSpotBorder === true, signalBorder: value.signalBorder === true, blindSpotCamera: value.blindSpotCamera === true, hidePersonalityAlerts: value.hidePersonalityAlerts === true, wheelPedalFeedback: value.wheelPedalFeedback === true, leadIndicator: value.leadIndicator === true, mapNorthUp: value.mapNorthUp === true, leadInfo: LEAD_INFO.includes(value.leadInfo) ? value.leadInfo : "Off", cameraView: CAMERA_VIEWS.includes(value.cameraView) ? value.cameraView : CAMERA_VIEWS[0], videoLook: VIDEO_LOOKS.includes(value.videoLook) ? value.videoLook : VIDEO_LOOKS[0], ...mzdFields(value), speedSources: value.speedSources === true, speedSourcesCard: value.speedSourcesCard === true, speedAlign: ["center", "right"].includes(value.speedAlign) ? value.speedAlign : "left", showMaxSpeed: value.showMaxSpeed !== false, hideCurrentSpeed: value.hideCurrentSpeed === true, ...(value.widgetOrder ? { widgetOrder: { large: clone(value.widgetOrder) } } : {}), palette: clone(colors.palette), layouts: { large: clone(value.widgets) },
       widgetColors: { large: clone(colors.widgetColors) }, roadColors: { large: clone(colors.roadColors) } }
   }
   return { ...raw, projection: true, activeProfile: "large", document: document(raw.document), defaults: document(raw.defaults),
@@ -56,6 +58,7 @@ export function projectionPayload(body, metadata) {
     mapNorthUp: body.document.mapNorthUp === true,
     leadInfo: LEAD_INFO.includes(body.document.leadInfo) ? body.document.leadInfo : "Off",
     cameraView: CAMERA_VIEWS.includes(body.document.cameraView) ? body.document.cameraView : CAMERA_VIEWS[0],
+    videoLook: VIDEO_LOOKS.includes(body.document.videoLook) ? body.document.videoLook : VIDEO_LOOKS[0],
     ...mzdFields(body.document),
     speedSources: body.document.speedSources === true,
     speedSourcesCard: body.document.speedSourcesCard === true,

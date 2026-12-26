@@ -11,6 +11,7 @@ from openpilot.starpilot.system.starport.projection_exit import ProjectionExit
 from openpilot.starpilot.system.starport.projection_geometry import FALLBACK_VIEWPORT
 from openpilot.starpilot.system.starport.projection_map_lease import MapLeaseWriter
 from openpilot.starpilot.system.starport.projection_mzd import effective_layout, is_mzd, now_playing_enabled
+from openpilot.starpilot.system.starport.projection_video import VIGNETTE, VideoLook, with_video_look
 
 CERTIFICATE_NOTICE_NS = 10_000_000_000  # how long the expiry heads-up stays at the start of a drive
 BOOKMARK_NOTICE_NS = 2_000_000_000  # how long "Bookmark Saved" stays after the drive is bookmarked
@@ -82,7 +83,7 @@ def native_dependencies():
   from openpilot.cereal.visionipc import VisionStreamType
   from openpilot.common.transformations.camera import view_frame_from_device_frame
   from openpilot.selfdrive.ui.onroad.augmented_road_view import AugmentedRoadView, BORDER_COLORS
-  from openpilot.selfdrive.ui.onroad.cameraview import CameraView
+  from openpilot.selfdrive.ui.onroad.cameraview import CameraView, ROAD_STREAMS
   from openpilot.selfdrive.ui.onroad.model_renderer import ModelRenderer
   from openpilot.selfdrive.ui.ui_state import ui_state, UIStatus
   from openpilot.starpilot.ui.onroad import OnroadView
@@ -107,6 +108,8 @@ def native_dependencies():
 
   class ProjectionRoadCamera(AugmentedRoadView):
     """Current native calibrated camera/model without stock action widgets."""
+    FRAGMENT_SHADER = with_video_look(AugmentedRoadView.FRAGMENT_SHADER)
+    TEXTURE_FRAGMENT_SHADER = with_video_look(AugmentedRoadView.TEXTURE_FRAGMENT_SHADER)
 
     def __init__(self):
       stream = VisionStreamType.VISION_STREAM_NARROW_ROAD
@@ -120,6 +123,8 @@ def native_dependencies():
         self._cached_matrix = None
         self._content_rect = rl.Rectangle()
         self.model_renderer = ModelRenderer()
+        self.video = VideoLook(rl, self.shader)
+        self._picture = self._content_rect
       except BaseException:
         callbacks = ui_state._offroad_transition_callbacks
         if self._offroad_transition in callbacks:
@@ -130,10 +135,19 @@ def native_dependencies():
           pass
         raise
 
+    def _render_frame(self, src_rect, dst_rect):
+      self._picture = dst_rect
+      super()._render_frame(src_rect, dst_rect)
+
     def _update_texture_color_filtering(self):
       if getattr(self, 'large_ui_gamma_trial', False):
-        return super()._update_texture_color_filtering()
-      apply_plain_camera_look(self, rl)
+        super()._update_texture_color_filtering()
+      else:
+        apply_plain_camera_look(self, rl)
+      # A copied frame's texture is as wide as its stride, which is wider than the picture.
+      coord_scale = 1.0 if self._use_egl else self.texture_y.width / self.frame.width
+      self.video.apply(road_camera=self.stream_type in ROAD_STREAMS, transform=self.model_renderer._car_space_transform,
+                       rect=self._content_rect, picture=self._picture, coord_scale=coord_scale)
 
   def logo_texture(name, height):
     """A logo image, shrunk once on the CPU to the height it is drawn at; None if it cannot be loaded."""
@@ -205,7 +219,7 @@ class ProjectionOnroad:
       self.fonts = native.fonts(native.profile.LARGE, native.font_directory(), headless_context=True)
       self._resources.callback(self.fonts.close)
       self.camera = native.camera()
-      self.camera.large_ui_gamma_trial = bool((customization or {}).get('largeUiGammaTrial', False))
+      self._apply_camera_options(customization)
       self._resources.callback(self._close_camera)
       self.onroad = self.create_view(native.onroad, self.fonts, camera_layer=self._camera_layer, viewport=viewport)
       self._resources.callback(self._close_onroad)
@@ -345,11 +359,18 @@ class ProjectionOnroad:
     self.customization = effective_layout(customization)
     self._base_customization = self._projection_customization = None
     self._base_appearance = self._projection_appearance = None
-    self.camera.large_ui_gamma_trial = bool((customization or {}).get('largeUiGammaTrial', False))
+    self._apply_camera_options(customization)
     invalidate = getattr(self.adapter, 'invalidate_appearance', None)
     if invalidate is not None:
       invalidate()
     self._ensure_map()
+
+  def _apply_camera_options(self, customization):
+    options = customization or {}
+    self.camera.large_ui_gamma_trial = bool(options.get('largeUiGammaTrial', False))
+    video = getattr(self.camera, 'video', None)
+    if video is not None:
+      video.choice = options.get('videoLook', VIGNETTE)
 
   def _own_appearance(self, appearance):
     if self.customization is None:

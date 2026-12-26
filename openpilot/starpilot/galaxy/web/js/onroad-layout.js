@@ -7,7 +7,7 @@ import { guardUnload } from "./unload-guard.js"
 import { PollTimer, connectionError } from "./polling.js"
 import { nextTick, reactive, watch } from "../vendor/vue/vue.esm-browser.js"
 import { LayoutPreviewFeed, PREVIEW_SCENES, PreviewQueue, previewScene, sceneHidesWidget } from "./layout-preview.js"
-import { CAMERA_VIEWS, LEAD_INFO, MZD, OVER_LIMIT, PROJECTION_WORDMARK, editorSnapshot, lookOf, projectionPayload, withLook } from "./projection-layout.js"
+import { CAMERA_VIEWS, LEAD_INFO, MZD, OVER_LIMIT, PROJECTION_WORDMARK, VIDEO_LOOKS, editorSnapshot, lookOf, projectionPayload, withLook } from "./projection-layout.js"
 import { GalaxySelect } from "./galaxy-select.js"
 import { GxNotice } from "./notice.js"
 import { GxDialog } from "./dialog.js"
@@ -1551,6 +1551,17 @@ export const OnroadLayoutPage = {
     projectionCameraViewRow() {
       return { label: "Camera View", value: CAMERA_VIEWS.includes(this.state.draft.cameraView) ? this.state.draft.cameraView : CAMERA_VIEWS[0],
         choices: CAMERA_VIEWS, available: true, reason: "", action: true }
+    },
+    setVideoLook(value) {
+      if (!this.projection || !this.editable || this.state.drag || this.state.layerDrag || !VIDEO_LOOKS.includes(value)) return
+      const before = clone(this.state.draft)
+      this.state.draft.videoLook = value
+      this.recordChange(before)
+      this.state.notice = "Save to apply the camera effect on StarPort."
+    },
+    videoLookRow() {
+      return { label: "Video Dimming", value: VIDEO_LOOKS.includes(this.state.draft.videoLook) ? this.state.draft.videoLook : VIDEO_LOOKS[0],
+        choices: VIDEO_LOOKS, available: true, reason: "", action: true }
     },
     projectionLookRow() {
       return { label: "Look", value: this.mzd ? MZD : this.looks[0], choices: this.looks, available: true, action: true,

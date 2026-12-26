@@ -513,10 +513,13 @@ export const ONROAD_LAYOUT_TEMPLATE = `
               <GalaxySettingRow feedback="draft" :row="projectionCameraViewRow()" :index="0"
                 :disabled="!editable || !!state.drag || !!state.layerDrag" :save-value="(index, value) => setProjectionCameraView(value)" />
               <p class="gx-note">Standard is the narrow road camera. Same as comma follows the comma screen's Camera View. Not shown in the preview.</p>
-              <GalaxySettingRow feedback="draft" :row="switchRow('Show Camera on Blind-Spot Warning', state.draft.blindSpotCamera === true)" :index="1"
+              <GalaxySettingRow feedback="draft" :row="videoLookRow()" :index="1"
+                :disabled="!editable || !!state.drag || !!state.layerDrag" :save-value="(index, value) => setVideoLook(value)" />
+              <p class="gx-note">Vignette darkens the top, left and right edges of the road video to make it less distracting. Not shown in the preview.</p>
+              <GalaxySettingRow feedback="draft" :row="switchRow('Show Camera on Blind-Spot Warning', state.draft.blindSpotCamera === true)" :index="2"
                 :disabled="!editable || !!state.drag || !!state.layerDrag || !projectionHasPipWidget" :save-value="(index, value) => setProjectionDisplay('blindSpotCamera', value)" />
               <p v-if="!projectionHasPipWidget" class="gx-note">Add a left or right Adj Spot Camera widget to enable this option.</p>
-              <GalaxySettingRow feedback="draft" :row="switchRow('Large UI Gamma Effect', state.draft.largeUiGammaTrial)" :index="2"
+              <GalaxySettingRow feedback="draft" :row="switchRow('Large UI Gamma Effect', state.draft.largeUiGammaTrial)" :index="3"
                 :disabled="!editable || !!state.drag || !!state.layerDrag" :save-value="(index, value) => setLargeUiGammaTrial(value)" />
               <p class="gx-note">The large UI road-camera color effect on StarPort (not shown in the preview).</p>
             </section>

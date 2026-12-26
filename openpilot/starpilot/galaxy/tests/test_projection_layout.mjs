@@ -25,7 +25,7 @@ metadata.widgets.jetlink_status = { label: "Jetlink status", kind: "jetlink_stat
 metadata.widgetOrder = [...(metadata.widgetOrder || Object.keys(native.metadata.profiles.large.widgets)), "jetlink_status", "car_exit"]
 const widgets = Object.fromEntries(Object.entries(metadata.widgets).map(([id, widget]) => [id,
   { ...widget.default, ...(widget.resizable ? { size: widget.resizable.default } : {}) }]))
-const doc = { version: 7, clock24Hour: false, largeUiGammaTrial: false, blindSpotBorder: false, signalBorder: false, blindSpotCamera: false, hidePersonalityAlerts: false, wheelPedalFeedback: false, leadIndicator: false, mapNorthUp: false, leadInfo: "Off", cameraView: "Same as comma", look: "Classic", speedColor: true, speedAmber: 5, speedRed: 15, speedSources: false, speedSourcesCard: false, speedAlign: "center", showMaxSpeed: true, hideCurrentSpeed: false, canvas: { width: 2880, height: 1080 }, widgets }
+const doc = { version: 7, clock24Hour: false, largeUiGammaTrial: false, blindSpotBorder: false, signalBorder: false, blindSpotCamera: false, hidePersonalityAlerts: false, wheelPedalFeedback: false, leadIndicator: false, mapNorthUp: false, leadInfo: "Off", cameraView: "Same as comma", videoLook: "Vignette", look: "Classic", speedColor: true, speedAmber: 5, speedRed: 15, speedSources: false, speedSourcesCard: false, speedAlign: "center", showMaxSpeed: true, hideCurrentSpeed: false, canvas: { width: 2880, height: 1080 }, widgets }
 const raw = { version: 1, document: doc, defaults: copy(doc), metadata,
   screen: { width: 1280, height: 720, margin_width: 0, margin_height: 240 },
   revision: "aa-screen-and-layout", editable: true, valid: true,
@@ -161,6 +161,26 @@ OnroadLayoutPage.methods.setProjectionCameraView.call(cameraViewVm, "Driver")
 for (const blocked of [{ projection: false }, { editable: false }]) OnroadLayoutPage.methods.setProjectionCameraView.call({ ...cameraViewVm, ...blocked }, "Auto")
 assert.deepEqual([cameraViewVm.state.draft.cameraView, cameraViewChanges.length], ["Wide", 1])
 assert.match(cameraViewVm.state.notice, /Save to apply/)
+// The road video is dimmed by a vignette unless another look is chosen.
+assert.equal(data.document.videoLook, "Vignette")
+assert.equal(editorSnapshot({ ...raw, document: { ...raw.document, videoLook: undefined } }).document.videoLook, "Vignette")
+for (const videoLook of ["Vignette", "Off"]) {
+  assert.equal(validDocument({ ...data.document, videoLook }, data.metadata), true)
+  assert.equal(editorSnapshot({ ...raw, document: { ...raw.document, videoLook } }).document.videoLook, videoLook)
+  assert.equal(projectionPayload({ document: { ...data.document, videoLook } }, data.metadata).document.videoLook, videoLook)
+}
+for (const videoLook of ["vignette", "On", 3, null]) assert.equal(validDocument({ ...data.document, videoLook }, data.metadata), false)
+assert.equal(validDocument({ ...native.document, videoLook: "Off" }, native.metadata), false, "the comma screen's video is never dimmed")
+const videoChanges = []
+const videoVm = { projection: true, editable: true, state: { draft: {}, drag: null, layerDrag: null, notice: "" }, recordChange: before => videoChanges.push(before) }
+assert.equal(OnroadLayoutPage.methods.videoLookRow.call(videoVm).value, "Vignette")
+OnroadLayoutPage.methods.setVideoLook.call(videoVm, "Off")
+OnroadLayoutPage.methods.setVideoLook.call(videoVm, "Blur")
+for (const blocked of [{ projection: false }, { editable: false }]) OnroadLayoutPage.methods.setVideoLook.call({ ...videoVm, ...blocked }, "Off")
+assert.equal(OnroadLayoutPage.methods.videoLookRow.call(videoVm).value, "Off")
+assert.equal(videoChanges.length, 1)
+assert.match(videoVm.state.notice, /Save to apply/)
+assert.match(OnroadLayoutPage.template, /videoLookRow\(\)/)
 assert.match(OnroadLayoutPage.template, /projectionCameraViewRow\(\)/)
 assert.equal(validDocument({ ...native.document, signalBorder: true }, native.metadata), false, "the comma screen keeps its C4 settings")
 assert.match(OnroadLayoutPage.template, /Personality alerts and Hide Path When Stopped follow the comma screen settings\./)
@@ -286,7 +306,7 @@ draft.layouts.large.current_speed.x += 20
 assert.equal(await feed.save(draft), true)
 assert.equal(requests[0].url, "./api/starport/layout")
 assert.equal(requests[1].body.document.version, 7)
-assert.deepEqual(Object.keys(requests[1].body.document).sort(), ["blindSpotBorder", "blindSpotCamera", "cameraView", "canvas", "clock24Hour", "hideCurrentSpeed", "hidePersonalityAlerts", "largeUiGammaTrial", "leadIndicator", "leadInfo", "look", "mapNorthUp", "showMaxSpeed", "signalBorder", "speedAlign", "speedAmber", "speedColor", "speedRed", "speedSources", "speedSourcesCard", "version", "wheelPedalFeedback", "widgets"])
+assert.deepEqual(Object.keys(requests[1].body.document).sort(), ["blindSpotBorder", "blindSpotCamera", "cameraView", "canvas", "clock24Hour", "hideCurrentSpeed", "hidePersonalityAlerts", "largeUiGammaTrial", "leadIndicator", "leadInfo", "look", "mapNorthUp", "showMaxSpeed", "signalBorder", "speedAlign", "speedAmber", "speedColor", "speedRed", "speedSources", "speedSourcesCard", "version", "videoLook", "wheelPedalFeedback", "widgets"])
 assert.equal(requests[1].body.document.widgets.current_speed.x, 1170)
 assert.equal(requests[1].body.document.speedAlign, "center")
 assert.equal(updates.at(-1).notice, "StarPort layout saved.")

@@ -5,6 +5,7 @@ import math
 from pathlib import Path
 
 from openpilot.starpilot.system.starport import projection_mzd as mzd
+from openpilot.starpilot.system.starport import projection_video as video
 from openpilot.starpilot.system.starport.identity import DATA_DIR
 from openpilot.starpilot.system.starport.display_profile import screen_geometry
 from openpilot.starpilot.ui.onroad_customization import (CEM_GAUGE_WIDGET, CLOCK_WIDGET, GEAR_WIDGET, IELOOP_WIDGET, JETLINK_WIDGET,
@@ -177,7 +178,7 @@ DISPLAY_DEFAULTS = {'blindSpotBorder': False, 'signalBorder': False, 'blindSpotC
                     'hidePersonalityAlerts': False, 'wheelPedalFeedback': False,
                     'leadIndicator': False, 'leadInfo': 'Off', 'speedSources': False,
                     'speedSourcesCard': False, 'speedAlign': 'left', 'showMaxSpeed': True, 'hideCurrentSpeed': False,
-                    'mapNorthUp': False, 'cameraView': 'Same as comma',
+                    'mapNorthUp': False, 'cameraView': 'Same as comma', 'videoLook': video.VIGNETTE,
                     'look': mzd.CLASSIC, 'speedColor': True, 'speedAmber': 5, 'speedRed': 15}
 OVER_LIMIT_FIELDS = ('speedAmber', 'speedRed')
 # Lead info shown below the lead line, in LeadInfoMode order.
@@ -292,6 +293,7 @@ def validate_layout_for_viewport(value, viewport, *, _legacy_geometry=False):
     if field in value and (type(value[field]) is not type(default) or
                            (field == 'leadInfo' and value[field] not in LEAD_INFO_CHOICES) or
                            (field == 'cameraView' and value[field] not in CAMERA_VIEW_CHOICES) or
+                           (field == 'videoLook' and value[field] not in video.CHOICES) or
                            (field == 'look' and value[field] not in metadata.get('looks', (mzd.CLASSIC,))) or
                            (field in OVER_LIMIT_FIELDS and not mzd.OVER_LIMIT_RANGE[0] <= value[field] <= mzd.OVER_LIMIT_RANGE[1]) or
                            (field == 'speedAlign' and value[field] not in SPEED_ALIGNMENTS)):
