@@ -12,7 +12,7 @@ class ParkedPowerSettingsTest(settings_tests.SettingsGatewayFixture):
     page = self.page('power')
     self.assertIsNone(self.params.get(KEY))
     self.assertEqual([(r['value'], r['minimum'], r['maximum'], r['step'], r['unit']) for r in page['rows'][1:]],
-                     [('30', 1, 30, 1, 'h'), ('11.8', 11.8, 12.5, 0.1, 'V')])
+                     [('30', 1, 30, 1, 'h'), ('11.8', 11.5, 12.5, 0.1, 'V')])
     for index, value in ((1, 6), (2, 12.1), (0, 'Custom limits')):
       page = self.page('power')
       intent = self.gateway.preview(page['view'], index, 0, self.session, self.generation, value=value)
@@ -30,7 +30,7 @@ class ParkedPowerSettingsTest(settings_tests.SettingsGatewayFixture):
 
   def test_parked_power_refuses_invalid_values_stale_source_and_onroad_save(self):
     from openpilot.starpilot.power.offroad_preferences import KEY, to_value, PowerPolicy
-    for index, value in ((1, 0), (1, 31), (1, 1.5), (2, 11.7), (2, 12.6), (2, 12.15)):
+    for index, value in ((1, 0), (1, 31), (1, 1.5), (2, 11.4), (2, 12.6), (2, 12.15)):
       page = self.page('power')
       with self.assertRaises(SettingsChanged):
         self.gateway.preview(page['view'], index, 0, self.session, self.generation, value=value)

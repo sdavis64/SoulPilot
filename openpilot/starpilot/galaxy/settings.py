@@ -28,6 +28,7 @@ from openpilot.starpilot.ui.conditional_feature import confirmation_question as 
 from openpilot.starpilot.ui.appearance_owner import AppearanceOwner, LABELS as APPEARANCE_LABELS
 from openpilot.starpilot.ui.display_owner import AUTO_PREFIX as DISPLAY_AUTO_PREFIX, DisplayOwner, LABELS as DISPLAY_LABELS
 from openpilot.starpilot.ui.sounds_owner import SoundsOwner
+from openpilot.starpilot.power.offroad_preferences import MAX_VOLTS_TENTHS, MIN_VOLTS_TENTHS
 from openpilot.starpilot.ui.power_owner import PowerOwner, HOURS, VOLTS, POWER_KEYS, confirm_question as power_question
 from openpilot.starpilot.audio.alert_volume import SPECS as SOUND_SPECS
 from openpilot.starpilot.ui.presentation import Profile
@@ -843,7 +844,8 @@ class SettingsGateway:
       state = self._power_owner(ctx).snapshot()
       rows = tuple(replace(row, value=row.value.removesuffix(" h").removesuffix(" V"), choices=(),
                            default_value=None if row.default_value is None else row.default_value.removesuffix(" h").removesuffix(" V"),
-                           minimum=1 if row.key == HOURS else 11.8, maximum=30 if row.key == HOURS else 12.5,
+                           minimum=1 if row.key == HOURS else MIN_VOLTS_TENTHS / 10,
+                           maximum=30 if row.key == HOURS else MAX_VOLTS_TENTHS / 10,
                            step=1 if row.key == HOURS else 0.1, unit="h" if row.key == HOURS else "V")
                    if row.key in (HOURS, VOLTS) else row for row in state.rows)
       cooling = self._owner(ctx).snapshot("power", parked=ctx.parked, system_long=False, lateral_context=False,

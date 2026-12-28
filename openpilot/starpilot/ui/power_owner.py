@@ -3,7 +3,7 @@
 from collections.abc import Callable
 from dataclasses import replace
 
-from openpilot.starpilot.power.offroad_preferences import KEY, PowerPolicy, SavedPower, decode, read_saved, to_value
+from openpilot.starpilot.power.offroad_preferences import KEY, MAX_VOLTS_TENTHS, MIN_VOLTS_TENTHS, PowerPolicy, SavedPower, decode, read_saved, to_value
 from openpilot.starpilot.ui.feature_settings_state import FeatureRow, FeatureSettingsRequest, FeatureSettingsState, row_change
 
 
@@ -14,7 +14,7 @@ POWER_DESCRIPTION = ("Stock uses the standard shutdown policy. Custom limits use
                      "other protections can shut down earlier.")
 POWER_KEYS = frozenset((ENABLED, HOURS, VOLTS))
 HOUR_CHOICES = tuple(f"{hour} h" for hour in range(1, 31))
-VOLT_CHOICES = tuple(f"{tenths / 10:.1f} V" for tenths in range(118, 126))
+VOLT_CHOICES = tuple(f"{tenths / 10:.1f} V" for tenths in range(MIN_VOLTS_TENTHS, MAX_VOLTS_TENTHS + 1))
 
 
 def power_row_change(row: FeatureRow, direction: int = 1) -> FeatureSettingsRequest | None:

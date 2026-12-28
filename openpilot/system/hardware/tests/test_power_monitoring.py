@@ -195,3 +195,14 @@ class TestPowerMonitoring(OpenpilotTestCase):
                                        offroad_timestamp,
                                        started_seen), \
                     f"Should shutdown after {DELAY_SHUTDOWN_TIME_S} seconds offroad time"
+
+  def test_custom_cutoff_below_stock(self):
+    from openpilot.starpilot.power.offroad_preferences import KEY, PowerPolicy, to_value
+    self.params.put(KEY, to_value(PowerPolicy(True, 30, 115)), block=True)
+    for volts, off in ((11.6, False), (11.4, True)):
+      set_mock_time(0)
+      pm = PowerMonitoring()
+      pm.car_battery_capacity_uWh = CAR_BATTERY_CAPACITY_uWh
+      pm.car_voltage_mV = volts * 1e3
+      set_mock_time(DELAY_SHUTDOWN_TIME_S + 600)
+      assert pm.should_shutdown(False, True, 0, True) is off

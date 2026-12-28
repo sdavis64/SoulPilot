@@ -58,6 +58,7 @@ class PowerSettingsTests(unittest.TestCase):
     for raw in (b"{}", b"[]", b"{", b"{\"version\":1,\"enabled\":1,\"delayHours\":6,\"cutoffTenths\":123}",
                 b"{\"version\":1,\"enabled\":true,\"delayHours\":0,\"cutoffTenths\":123}",
                 b"{\"version\":1,\"enabled\":true,\"delayHours\":6,\"cutoffTenths\":126}",
+                b"{\"version\":1,\"enabled\":true,\"delayHours\":6,\"cutoffTenths\":114}",
                 b"{\"version\":1,\"version\":1,\"enabled\":true,\"delayHours\":6,\"cutoffTenths\":123}",
                 b"[" * 250 + b"0" + b"]" * 250, b"\xff"):
       self.assertIsNone(decode(raw))
@@ -82,9 +83,16 @@ class PowerSettingsTests(unittest.TestCase):
     self.assertTrue(self.owner.apply(request))
     self.assertEqual(read_saved(self.params).policy, PowerPolicy())
 
+  def test_cutoff_goes_down_to_11_5_volts(self):
+    self.path.write_bytes(encode(PowerPolicy(True, 30, 118)))
+    for _ in range(3):
+      self.assertTrue(self.owner.apply(self.request(VOLTS, -1)))
+    self.assertEqual(self.row(VOLTS).value, "11.5 V")
+    self.assertEqual(effective(read_saved(self.params)), PowerPolicy(True, 30, 115))
+    self.assertIsNone(power_row_change(self.row(VOLTS), -1))  # 11.5 V must not wrap to 12.5 V
+
   def test_atomic_edits_and_final_source_and_parked_guards(self):
     self.assertIsNone(power_row_change(self.row(HOURS), 1))  # 30 h must not wrap to 1 h
-    self.assertIsNone(power_row_change(self.row(VOLTS), -1))  # 11.8 V must not wrap to 12.5 V
     request = self.request(ENABLED)
     self.parked = False
     self.assertFalse(self.owner.apply(request))

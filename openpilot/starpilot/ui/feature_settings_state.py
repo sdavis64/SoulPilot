@@ -37,7 +37,7 @@ SYSTEM_PRESETS = {
   "ScreenTimeout": tuple((str(value), f"{value} s") for value in (5, 10, 15, 30, 60)),
   "OnroadScreenOffMinutes": tuple((str(value), f"{value} min") for value in (0, 1, 3, 5, 10, 15, 30)),
   "power:hours": tuple((f"{value} h", f"{value} h") for value in (1, 3, 6, 12, 24, 30)),
-  "power:volts": tuple((f"{value} V", f"{value} V") for value in ("11.8", "12.0", "12.2", "12.5")),
+  "power:volts": tuple((f"{value} V", f"{value} V") for value in ("11.5", "11.8", "12.0", "12.2", "12.5")),
 }
 SYSTEM_PRESETS["ScreenBrightnessOnroad"] = SYSTEM_PRESETS["ScreenBrightness"]
 SYSTEM_PRESETS["ScreenTimeoutOnroad"] = SYSTEM_PRESETS["ScreenTimeout"]

@@ -11,6 +11,7 @@ KEY = "OffroadPowerPreferences"
 MAX_BYTES = 512
 STOCK_HOURS = 30
 STOCK_VOLTS_TENTHS = 118
+MIN_VOLTS_TENTHS, MAX_VOLTS_TENTHS = 115, 125  # stock stays at 11.8 V; a custom cutoff can go lower
 
 
 @dataclass(frozen=True)
@@ -50,7 +51,7 @@ def decode(raw: bytes) -> PowerPolicy | None:
   hours, tenths = data["delayHours"], data["cutoffTenths"]
   if (type(version) is not int or version != 1 or type(enabled) is not bool or
       type(hours) is not int or not 1 <= hours <= 30 or
-      type(tenths) is not int or not 118 <= tenths <= 125):
+      type(tenths) is not int or not MIN_VOLTS_TENTHS <= tenths <= MAX_VOLTS_TENTHS):
     return None
   return PowerPolicy(enabled, hours, tenths)
 
@@ -62,7 +63,7 @@ def encode(policy: PowerPolicy) -> bytes:
 def to_value(policy: PowerPolicy) -> dict[str, int | bool]:
   if (type(policy.enabled) is not bool or type(policy.delay_hours) is not int or
       type(policy.cutoff_tenths) is not int or not 1 <= policy.delay_hours <= 30 or
-      not 118 <= policy.cutoff_tenths <= 125):
+      not MIN_VOLTS_TENTHS <= policy.cutoff_tenths <= MAX_VOLTS_TENTHS):
     raise ValueError("invalid parked-power policy")
   return {"version": 1, "enabled": policy.enabled, "delayHours": policy.delay_hours,
           "cutoffTenths": policy.cutoff_tenths}
