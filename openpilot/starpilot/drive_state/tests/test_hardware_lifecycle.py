@@ -20,6 +20,13 @@ def hardware_body():
   return next(node for node in function.body if isinstance(node, ast.While)).body
 
 
+def eps_page(held=lambda: False):
+  """What the loop needs for the EPS firmware page's hold."""
+  from openpilot.common.params import ParamKeyFlag
+  return {'offroad_page_holds': lambda *_: held(), 'eps_page_held': False, 'params': Mock(), 'time': NS(monotonic=lambda: 0.),
+          'cloudlog': Mock(), 'ParamKeyFlag': ParamKeyFlag}
+
+
 def executable(nodes):
   return compile(ast.fix_missing_locations(ast.Module(body=nodes, type_ignores=[])), 'current-hardware', 'exec')
 
@@ -46,6 +53,7 @@ def test_forced_modes_poll_at_nominal_cadence_without_repeated_edges_and_observe
       'DT_HW': 0.5,
       'SERVICE_LIST': {'pandaStates': NS(frequency=10)},
       'effective_onroad': effective_onroad,
+      **eps_page(),
     }
     for frame in range(1, 101):
       values.update(sm=NS(frame=frame, updated={'pandaStates': True}, valid={'pandaStates': True}),
@@ -68,6 +76,36 @@ def test_forced_modes_poll_at_nominal_cadence_without_repeated_edges_and_observe
       exec(code, values)
       assert values['physical_edge'] == expected
       assert values['ign_edge'] == expected
+
+
+def test_the_eps_firmware_page_takes_the_device_offroad_while_it_is_open():
+  from openpilot.starpilot.drive_state.resolver import effective_onroad
+
+  body = hardware_body()
+  start = next(i for i, node in enumerate(body) if isinstance(node, ast.Assign) and ast.unparse(node.targets[0]) == 'physical_ignition')
+  end = next(i for i, node in enumerate(body) if isinstance(node, ast.Assign) and ast.unparse(node.targets[0]) == 'ign_edge')
+  code = executable(body[start:end + 1])
+  for mode, onroad_after in ((Mode.AUTO, True), (Mode.ONROAD, True), (Mode.OFFROAD, False)):
+    is_open = [False]
+    values: dict[str, Any] = {
+      'Mode': Mode, 'drive_mode': mode, 'requested_mode': mode,
+      'tesla_park': NS(refresh_preference=lambda: None, effective_mode=lambda mode, **kwargs: mode),
+      'drive_state': NS(snapshot=lambda mode=mode: NS(mode=mode)), 'physical_ignition_prev': None, 'requested_onroad_prev': None,
+      'started_ts': None, 'DT_HW': 0.5, 'SERVICE_LIST': {'pandaStates': NS(frequency=10)}, 'effective_onroad': effective_onroad,
+      **eps_page(lambda is_open=is_open: is_open[0]),
+    }
+    seen = []
+    for frame, opened in enumerate((False, False, True, True, False, False), 1):
+      is_open[0] = opened
+      values.update(sm=NS(frame=frame, updated={'pandaStates': True}, valid={'pandaStates': True}), pandaStates=[object()],
+                    onroad_conditions={'ignition': True, 'not_onroad_cycle': True})
+      exec(code, values)
+      seen.append((values['requested_onroad'], values['ign_edge']))
+      values['started_ts'] = 1 if values['requested_onroad'] else None   # as the rest of the loop does
+    # processed at once, not at the next slow poll
+    assert seen[1:] == [(onroad_after, False), (False, onroad_after), (False, False), (onroad_after, onroad_after), (onroad_after, False)]
+    # the drive after it starts like a boot: the car is fingerprinted again before the panda is set up
+    assert values['params'].clear_all.call_count == int(onroad_after)
 
 
 def power_branch():
@@ -257,7 +295,7 @@ def test_forced_onroad_startup_blocked_uses_nominal_hardware_cadence_and_keeps_e
     'drive_state': NS(snapshot=lambda: reads.append(True) or NS(mode=Mode.ONROAD)),
     'physical_ignition_prev': None, 'requested_onroad_prev': None,
     'started_ts': None, 'DT_HW': 0.5,
-    'SERVICE_LIST': {'pandaStates': NS(frequency=10)}, 'effective_onroad': effective_onroad,
+    'SERVICE_LIST': {'pandaStates': NS(frequency=10)}, 'effective_onroad': effective_onroad, **eps_page(),
   }
   full_frames = []
   for frame in range(1, 101):

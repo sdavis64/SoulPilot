@@ -113,7 +113,7 @@ class TorqueEstimator(ParameterEstimator, SpeedBinLearner):
     # The opt-in selector must learn from this session, never an inherited cache.
     # Other vehicles and the ordinary runtime retain upstream cache behavior.
     fresh_session = not self.learning_allowed or torque_runtime_manual_override(CP, params)
-    params_cache = None if fresh_session else get_cache(params, "CarParamsPrevRoute")
+    params_cache = None if fresh_session else cache_car_params(params, CP)
     torque_cache = None if fresh_session else get_cache(params, "LiveTorqueParameters")
     if params_cache is not None and torque_cache is not None:
       try:
@@ -288,6 +288,18 @@ class TorqueEstimator(ParameterEstimator, SpeedBinLearner):
     return msg
 
 
+def cache_car_params(params, CP):
+  """The CarParams the torque cache was written under. On a Mazda they're kept beside it (ZoomPilot by Zeph Leggett): the last
+  route may have steered by angle on the same car, and that one wrote no torque cache."""
+  own = get_cache(params, "LiveTorqueCarParams") if CP.brand == 'mazda' else None
+  return own if own is not None else get_cache(params, "CarParamsPrevRoute")
+
+
+def writes_cache(CP) -> bool:
+  """A Mazda angle EPS steering by angle learns no torque, so it leaves the cache for the next torque drive."""
+  return CP.brand != 'mazda' or CP.steerControlType == car.CarParams.SteerControlType.torque
+
+
 def save_caches(params, estimator, msg, points, speed_bins):
   """Build and write the torque caches off the 20 Hz loop. Threads inherit torqued's SCHED_FIFO priority 5, above
   sensord's on the shared cores, and turning thousands of points into a message and writing them can hold the IMU samples
@@ -299,6 +311,8 @@ def save_caches(params, estimator, msg, points, speed_bins):
       cloudlog.exception("torqued: failed to lower cache save priority")
   msg.lateralTorqueParameters.points = points.tolist()
   put_cache(params, "LiveTorqueParameters", msg, block=True)
+  if estimator.CP.brand == 'mazda':
+    put_cache(params, "LiveTorqueCarParams", estimator.CP, block=True)
   if speed_bins is not None:
     estimator.write_speed_bins_cache(speed_bins)
 
@@ -338,7 +352,7 @@ def main():
 
     # Cache points every 240 deviceMotion frames (12 s) while onroad. Only numpy snapshots are taken on this loop; the
     # message is built and both caches written in save_caches at normal priority, and a save still running skips this one.
-    if sm.frame % 240 == 0 and estimator.learning_allowed and (save_thread is None or not save_thread.is_alive()):
+    if sm.frame % 240 == 0 and estimator.learning_allowed and writes_cache(CP) and (save_thread is None or not save_thread.is_alive()):
       msg = estimator.get_msg(valid=sm.all_checks(native_sources))
       points = estimator.filtered_points.get_points()[:, [0, 2]]
       speed_bins = estimator.speed_bins_snapshot() if estimator.speed_binned else None

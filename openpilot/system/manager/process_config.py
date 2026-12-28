@@ -237,6 +237,7 @@ procs = [
   PythonProcess("usage_stats", "openpilot.starpilot.analytics.runtime", always_run, enabled=False),
   PythonProcess("tombstoned", "openpilot.system.tombstoned", always_run, enabled=not PC),
   PythonProcess("updated", "openpilot.system.updated.updated", only_offroad, enabled=not PC),
+  PythonProcess("epsflashd", "openpilot.starpilot.system.eps_flash.epsflashd", only_offroad, enabled=not PC, restart_on_exit=True),
   PythonProcess("uploader", "openpilot.system.loggerd.uploader", always_run),
   # debug procs
   PythonProcess("webrtcd", "openpilot.system.webrtc.webrtcd", or_(livestream, notcar)),

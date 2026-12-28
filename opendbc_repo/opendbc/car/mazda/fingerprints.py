@@ -8,6 +8,8 @@ FW_VERSIONS = {
   CAR.MAZDA_CX5_2022: {
     (Ecu.eps, 0x730, None): [
       b'KBST-3210X-A-00\x00\x00\x00\x00\x00\x00\x00\x00\x00',
+      b'KSD5+3210X+C+00\x00\x00\x00\x00\x00\x00\x00\x00\x00',
+      b'KSD5+3210X+D+00\x00\x00\x00\x00\x00\x00\x00\x00\x00',
       b'KSD5-3210X-C-00\x00\x00\x00\x00\x00\x00\x00\x00\x00',
     ],
     (Ecu.engine, 0x7e0, None): [
@@ -220,6 +222,8 @@ FW_VERSIONS = {
   # My 2014 Mazda3: i-ELOOP, a retrofitted 2017+ camera and a 2022 CX-5 EPS
   CAR.MAZDA_3_2014: {
     (Ecu.eps, 0x730, None): [
+      b'KSD5+3210X+C+00\x00\x00\x00\x00\x00\x00\x00\x00\x00',
+      b'KSD5+3210X+D+00\x00\x00\x00\x00\x00\x00\x00\x00\x00',
       b'KSD5-3210X-C-00\x00\x00\x00\x00\x00\x00\x00\x00\x00',
     ],
     (Ecu.engine, 0x7e0, None): [

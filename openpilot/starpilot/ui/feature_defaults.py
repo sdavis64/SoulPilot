@@ -25,6 +25,7 @@ BOOL_DEFAULTS = {
   "SubaruRedneckCruise": False,
   "RedneckCruise": False,
   "ReverseCruise": False, "ToyotaAutoHold": False, "SNGHack": False, "JeepBrakeHold": False, "MazdaLidarLead": False,
+  "MazdaEpsAngleMode": True,
   "VoltSNG": False, "GMAutoHold": False, "VoltOnePedalMode": False,
   "RemapCancelToDistance": False, "LongPitch": True, "DisableOpenpilotLongitudinal": False,
   "SpeedLimitController": False, "ShowSpeedLimits": True,

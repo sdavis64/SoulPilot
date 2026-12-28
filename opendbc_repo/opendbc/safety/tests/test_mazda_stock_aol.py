@@ -1,9 +1,11 @@
 import unittest
 
 from opendbc.car import structs
+from opendbc.car.mazda import angle
 from opendbc.can.dbc import DBC
 from opendbc.safety.tests.common import CANPackerSafety, make_msg
 from opendbc.safety.tests.libsafety import libsafety_py
+from opendbc.safety.tests.test_mazda_angle import angle_frame, fast_bytes, slow_bytes, steer_bytes
 
 
 class TestMazdaStockAol(unittest.TestCase):
@@ -394,6 +396,75 @@ class TestMazdaStockAolRelay(TestMazdaStockAol):
     self.assertEqual(self.safety.aol_get_permission_mask(), 0)
     self.feed()
     self.assertEqual(self.safety.aol_get_permission_mask(), 0)
+
+
+class TestMazdaStockAolAngleRelay(TestMazdaStockAolRelay):
+  """The same car with the angle EPS (mazda_angle.h, from ZoomPilot by Zeph Leggett), EPS_HW | ANGLE. Every permission
+  case is the torque EPS's: a request is a DRIVE frame, no request is STANDBY at the wheel."""
+
+  def configure(self, experience=32, word=66):
+    super().configure(experience, word)
+    self.ctr = self.fb_ctr = 0
+
+  def lkas(self, torque):
+    # the feedback and the wheel angle stay fresh, so only the permission decides
+    self.fresh()
+    self.ctr += 1
+    return libsafety_py.make_CANPacket(0x243, 0, angle_frame(self.ctr, angle.MODE_DRIVE if torque else angle.MODE_STANDBY, 0))
+
+  def fresh(self):
+    self.safety.safety_rx_hook(libsafety_py.make_CANPacket(angle.FB_SLOW_ADDR, 0, slow_bytes(self.fb_ctr)))
+    for _ in range(3):
+      self.fb_ctr = angle.next_counter(self.fb_ctr)
+      self.safety.safety_rx_hook(libsafety_py.make_CANPacket(angle.FB_FAST_ADDR, 0, fast_bytes(self.fb_ctr)))
+
+  def feed(self, *args, **kwargs):
+    # the angle mode's two extra rx checks, which always-on lateral's own health rests on as well
+    self.safety.safety_rx_hook(libsafety_py.make_CANPacket(0x082, 0, steer_bytes(0)))
+    self.safety.safety_rx_hook(self.packet('WHEEL_SPEEDS', dict.fromkeys(('FL', 'FR', 'RL', 'RR'), 80)))
+    super().feed(*args, **kwargs)
+
+  def test_uses_the_eps_envelope_and_only_that_param(self):
+    self.configure()
+    self.arm()
+    self.assertTrue(self.safety.safety_tx_hook(self.lkas(10)))
+    self.assertFalse(self.safety.safety_tx_hook(self.packet('CAM_LKAS', {'LKAS_REQUEST': 0})))  # never a torque frame
+    for word in (64, 65, 67, 70, 65535):  # ANGLE alone has no always-on lateral
+      self.configure(word=word)
+      self.feed()
+      self.assertFalse(self.safety.safety_tx_hook(self.lkas(0)))
+    self.configure(experience=0)
+    for _ in range(10):
+      self.feed()
+    self.feed(main=False)
+    self.feed(main=True)
+    self.assertEqual(self.safety.aol_get_permission_mask(), 0)
+    self.assertTrue(self.safety.safety_tx_hook(self.lkas(0)))
+    self.assertFalse(self.safety.safety_tx_hook(self.lkas(10)))
+    self.assertEqual(self.safety.safety_fwd_hook(2, 0x243), -1)
+
+  def test_drive_needs_the_eps_ready_too(self):
+    # permission alone is not enough: no telemetry, a stale one or an EPS fault keeps DRIVE out
+    self.configure()
+    self.arm()
+    drive = libsafety_py.make_CANPacket(0x243, 0, angle_frame(1, angle.MODE_DRIVE, 0))
+    self.assertFalse(self.safety.safety_tx_hook(drive))
+    self.fresh()
+    self.assertTrue(self.safety.safety_tx_hook(drive))
+    self.fb_ctr = angle.next_counter(self.fb_ctr)
+    self.safety.safety_rx_hook(libsafety_py.make_CANPacket(angle.FB_FAST_ADDR, 0, fast_bytes(self.fb_ctr, fault=True)))
+    drive = libsafety_py.make_CANPacket(0x243, 0, angle_frame(2, angle.MODE_DRIVE, 0))
+    self.assertFalse(self.safety.safety_tx_hook(drive))
+    self.assertEqual(self.safety.aol_get_permission_mask(), 1)
+
+  def test_speed_mismatch_refuses_drive(self):
+    self.configure()
+    self.arm()
+    self.safety.safety_rx_hook(self.packet('WHEEL_SPEEDS', dict.fromkeys(('FL', 'FR', 'RL', 'RR'), 90)))
+    self.assertEqual(self.safety.aol_get_permission_mask(), 1)
+    self.assertFalse(self.safety.safety_tx_hook(self.lkas(10)))
+    self.safety.safety_rx_hook(self.packet('WHEEL_SPEEDS', dict.fromkeys(('FL', 'FR', 'RL', 'RR'), 80)))
+    self.assertTrue(self.safety.safety_tx_hook(self.lkas(10)))
 
 
 if __name__ == "__main__":

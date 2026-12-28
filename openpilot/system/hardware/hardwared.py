@@ -13,6 +13,7 @@ from openpilot.starpilot.drive_state.owner import DriveStateOwner
 from openpilot.starpilot.drive_state.tesla_park import TeslaParkOffroad
 from openpilot.starpilot.drive_state.resolver import Mode, effective_onroad, should_start as resolve_start
 from openpilot.starpilot.storage import starpilot_storage_root
+from openpilot.starpilot.system.eps_flash.page import offroad_page_holds
 from collections import OrderedDict, namedtuple
 
 import openpilot.cereal.messaging as messaging
@@ -20,7 +21,7 @@ from openpilot.cereal import log
 from openpilot.cereal.services import SERVICE_LIST
 from openpilot.common.utils import strip_deprecated_keys
 from openpilot.common.filter_simple import FirstOrderFilter
-from openpilot.common.params import Params, UnknownKeyName
+from openpilot.common.params import Params, ParamKeyFlag, UnknownKeyName
 from openpilot.common.realtime import DT_HW
 from openpilot.selfdrive.selfdrived.alertmanager import set_offroad_alert
 from openpilot.common.hardware import HARDWARE, COMMA_HARDWARE
@@ -280,6 +281,7 @@ def hardware_thread(end_event, hw_queue, power_telemetry: PowerTelemetry) -> Non
   engaged_prev = False
   pwrsave = False
   offroad_cycle_count = 0
+  eps_page_held = False
 
   params = Params()
   drive_state = DriveStateOwner(params, starpilot_storage_root() / "drive-state")
@@ -341,6 +343,19 @@ def hardware_thread(end_event, hw_queue, power_telemetry: PowerTelemetry) -> Non
       tesla_park.refresh_preference()
     drive_mode = tesla_park.effective_mode(requested_mode, started=started_ts is not None, ignition=physical_ignition,
                                            panda_current=sm.updated['pandaStates'] and sm.valid['pandaStates'], pandas=pandaStates)
+
+    # the EPS firmware page holds the device offroad while it is on screen (its heartbeat, page.py); also an onroad condition:
+    # opened while parked onroad, the page takes the device offroad like Force Offroad
+    eps_page = offroad_page_holds(params, time.monotonic())
+    if eps_page != eps_page_held:
+      eps_page_held = eps_page
+      cloudlog.warning(f"{'entering' if eps_page else 'leaving'} the offroad page hold")
+      # an exit that goes straight onroad races pandad, which would apply the last drive's CarParams at once; after an
+      # install they also name the old firmware's safety. Clear them first, so the drive starts like a boot.
+      if not eps_page and (drive_mode == Mode.ONROAD or (drive_mode == Mode.AUTO and physical_ignition)):
+        params.clear_all(ParamKeyFlag.CLEAR_ON_ONROAD_TRANSITION)
+    onroad_conditions["not_on_eps_page"] = not eps_page_held
+
     requested_onroad = effective_onroad(drive_mode, onroad_conditions)
     request_edge = requested_onroad_prev is not None and requested_onroad != requested_onroad_prev
     requested_onroad_prev = requested_onroad
@@ -440,6 +455,8 @@ def hardware_thread(end_event, hw_queue, power_telemetry: PowerTelemetry) -> Non
     startup_conditions["device_temp_engageable"] = thermal_status < ThermalStatus.overheated
 
     startup_conditions["not_flashing_chestnut"] = not chestnut.flashing
+    startup_conditions["not_flashing_eps"] = not params.get_bool("EpsFlashSession")
+    startup_conditions["not_on_eps_page"] = not eps_page_held
 
     # ensure device is fully booted
     startup_conditions["device_booted"] = startup_conditions.get("device_booted", False) or HARDWARE.booted()

@@ -30,10 +30,12 @@ CONTRACTS = {
   "CarParamsCache": CacheContract(car.CarParams, None, "identified-car-params-v2"),
   "CarParamsPersistent": CacheContract(car.CarParams, None, "identified-car-params-v2"),
   "CarParamsPrevRoute": CacheContract(car.CarParams, None, "identified-car-params-v2"),
+  "LiveTorqueCarParams": CacheContract(car.CarParams, None, "identified-car-params-v2"),
   "CalibrationParams": CacheContract(log.Event, "extrinsicsCalibration", "calibration-state-v1"),
   "LiveParametersV2": CacheContract(log.Event, "vehicleParameters", "vehicle-learner-v1"),
   "LiveTorqueParameters": CacheContract(log.Event, "lateralTorqueParameters", "torque-learner-v1"),
   "LiveDelay": CacheContract(log.Event, "lateralDelay", "delay-learner-v1"),
+  "LiveDelayAngle": CacheContract(log.Event, "lateralDelay", "delay-learner-v1"),
 }
 CACHE_KEYS = frozenset(CONTRACTS)
 

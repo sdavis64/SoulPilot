@@ -241,6 +241,169 @@ struct StarPilotCarState @0xf35cc4560bbf6ec2 {
   lidarAvailable @52 :Bool;
   lidarDistance @53 :Float32;  # m to the nearest target of the three channels; 0 = no target (placeholder scale)
   lidarBlocked @54 :Bool;  # the car reports the sensor blocked
+  # An EPS that steers by angle (the Mazda angle EPS, opendbc car/mazda/angle.py). Default on every other car.
+  angleEps @55 :AngleEps;
+
+  # From ZoomPilot by Zeph Leggett (CarStateZP.AngleEps), field for field.
+  struct AngleEps {
+    # why the car side is not sending a steering angle while lateral is active (the controller's
+    # AngleSender.cause): none while steering or while lateral is inactive; in between it holds
+    # the reason the last DRIVE ended until DRIVE resumes
+    cause @0 :Cause;
+    # the EPS's own reason code from its latest feedback frame (the EPS protocol's REASON),
+    # raw, so codes added by a later EPS revision are logged before this side names them
+    epsReason @1 :UInt8;
+    # the EPS has been at its torque limit for about 0.3 s (0x6B3 AT_LIMIT, layout 5; was the always-0 AUTH_CLIP)
+    atLimit @2 :Bool;
+    # why DRIVE would not be available on the feedback's side alone (AngleFeedback.cause),
+    # whether lateral is active or not: cause goes to none as soon as a steer fault drops
+    # latActive, this one stays (noTelemetry while the EPS is in its stock mode)
+    feedbackCause @3 :Cause;
+    # the car side's steerFaultTemporary from the angle path rests only on a cause the EPS clears by
+    # itself (opendbc CarState.angle_fault_self_clearing: a call gap or a state fault, under 5 s):
+    # the only angle fault the silent banner may carry
+    faultSelfClearing @4 :Bool;
+    # the EPS's engage-seed count (page LAW's SEEDS, low byte, AngleFeedback.seeds); 0 until the
+    # first LAW page of the drive
+    seeds @5 :UInt8;
+    # the steering delay of the EPS firmware the IDENT page names (opendbc
+    # AngleFeedback.steer_actuator_delay), s; 0 while unknown: before the first IDENT page, on a
+    # firmware this side refuses or has no number for, after a permanent fault. lagd starts from it
+    # in place of CarParams.steerActuatorDelay, the longest of them, and keys its cache on the firmware
+    steerActuatorDelay @6 :Float32;
+    # that firmware: the BUILD and CAL_ID of the latest IDENT page whose pair this side accepts, 0
+    # until the first one
+    firmwareBuild @7 :UInt8;
+    firmwareCalId @8 :UInt16;
+    # The EPS's latest 0x6B3 flags and pages (opendbc angle.py decode_slow), for logs (zoomlink's lateral feature):
+    # D_SAT and STOCK_CLIP, the EPS's own clips; TGT_CLAMP, the target it was sent clamped; LAW's AUTH; MOTOR's
+    # demand (EPS native units and sign), HANDS (3 while latched), ASSIST (the driver helping in the direction of
+    # travel) and DRV_OPPOSE (counter-torque). Untouched (zero) before the first frame of each.
+    dSat @9 :Bool;
+    stockClip @10 :Bool;
+    targetClamp @11 :Bool;
+    authority @12 :UInt8;
+    motor @13 :Int16;
+    hands @14 :UInt8;
+    driverAssist @15 :Bool;
+    driverOppose @16 :Bool;
+    # The THETA trim the EPS learned (0x6B3 page TRIM, build 0x14; opendbc AngleFeedback.trim_deg), deg, sign of 0x082:
+    # 0x082 minus the EPS's raw angle, at most 1 deg either way; 0 before the first TRIM page of the ignition. Learn: that
+    # page came from a learning tick (>= 55 km/h, AngleFeedback.trim_learn), false once it is older than two of its periods.
+    thetaTrim @17 :Float32;
+    thetaTrimLearn @18 :Bool;
+    # EPS build 0x15 with item M (V5.3; opendbc AngleFeedback, measurement pages on page TRIM's slot, SET 11-14), raw as
+    # sent, latest value of each, for logs (zoomlink's angle report). hasMeasurement: at least one measurement page this
+    # ignition; until then the others are untouched (zero). coarseOffset: the coarse latch's offset (M_OFFSET, 1/16 deg,
+    # motor sign: M_REL minus it is the coarse-only absolute angle). coarseConf: its confidence word (ABS_OK_W).
+    # lagSample: SAS minus the coarse angle on the page's own tick, 1/16 deg, saturated at +-127, -128 while the SAS was
+    # invalid (and before the first sample). absOkB / fineBad: the flag bytes the lag pages carry (ABS_OK_B on LAG_A,
+    # FINE_BAD on LAG_F). passTimer: the cave's pass timer (SET 15, EPS rc4 on), TCNT_1 counts of 0.8 us from the main
+    # tick's start to the page's build (a 4 ms tick is 5000), 0 before the first such page. An EPS may send it alone: hasMeasurement
+    # stays false then.
+    hasMeasurement @19 :Bool;
+    coarseOffset @20 :Int16;
+    coarseConf @21 :UInt16;
+    lagSample @22 :Int8;
+    absOkB @23 :UInt8;
+    fineBad @24 :UInt8;
+    passTimer @25 :UInt16;
+    # The largest pass timer this ignition (AngleFeedback.pass_timer_max, counts as passTimer; D05 M10), 0 before the first.
+    passTimerMax @26 :UInt16;
+    # EPS build 0x16 (V6; opendbc AngleFeedback.limit and angle_v6.LimitWatch), for logs only (zoomlink's angle report):
+    # nothing on the car side acts on any of it. hasLimit: at least one LIMIT page (0x6B3 page 6, on the TRIM slot's
+    # sub-pages 3 and 5) this ignition; until then the four after it are untouched (zero). limitSetId: the assist set the EPS
+    # decoded; limitEnvK: its envelope gain env_k (sent >> 2, so 273 reads 272; 0 envelope off); limitFlags: the page's byte 6
+    # as sent (bit 0 RAISED, 1 C6_OK, 2 ZONE, 3 TWIN, 5:4 REL_X, 6 RATE). limitPages: LIMIT pages this ignition; zonePages,
+    # twinPages, ratePages: those with each flag; flagPagesHandsOff: those with any of the three while no hand was on the wheel.
+    hasLimit @27 :Bool;
+    limitSetId @28 :UInt8;
+    limitEnvK @29 :UInt16;
+    limitFlags @30 :UInt8;
+    limitPages @31 :UInt32;
+    zonePages @32 :UInt32;
+    twinPages @33 :UInt32;
+    ratePages @34 :UInt32;
+    flagPagesHandsOff @35 :UInt32;
+    # The ceiling (u, the EPS table's unit) and slew (0x241 counts/s) a V6 image applies at the SPEED page's speed, from its
+    # CAL_ID's D03 rows and RAISED (angle_v6.applied_limit, applied_slew); 0 while unknown (no SPEED page, not a V6 image).
+    appliedLimit @36 :UInt16;
+    appliedSlew @37 :UInt16;
+    # The EPS's speed (SPEED page SPD_USED) minus carState vEgoRaw, km/h, at the latest SPEED page, and the largest |value| this
+    # ignition: a cross-check, any build; hasSpeedCheck false (both zero) before the first SPEED page.
+    hasSpeedCheck @38 :Bool;
+    epsSpeedDiff @39 :Float32;
+    epsSpeedDiffMax @40 :Float32;
+    # The wheel rate (0x082 over 50 ms) while the EPS steers, against 1.5 x rate_row(v) + 5 deg/s (D02 section 5): excursions
+    # above it this ignition, those with no hand on the wheel, and the largest rate as a share of that line (1.0 = on it).
+    wheelRateExcursions @41 :UInt32;
+    wheelRateExcursionsHandsOff @42 :UInt32;
+    wheelRateRatioMax @43 :Float32;
+    # 0x241's applied command against the ceiling, frame by frame (D11 H2): frames whose step (LKAS_EFFECTIVE / 4) is beyond
+    # the applied limit as the EPS quantizes it ((L + 1) x 5912 >> 15), at the lower of the last two SPEED pages' speeds,
+    # while the EPS steers and in the 0.9 s release tail; and the largest excess in raw steps. V6 images only.
+    ceilingOverFrames @44 :UInt32;
+    ceilingOverMax @45 :Int16;
+    # The wheel-rate excursions above D02 section 10's stop line, 1.5 x rate_row(v) with no offset, with no hand on the wheel
+    # (D11 H3); same window and excursion logic as wheelRateExcursions.
+    wheelRateStopExcursionsHandsOff @46 :UInt32;
+    # EPS build 0x16: the EPS said that its own steering law is suspect while it goes on steering (0x6B3 page SPEED, LAW_SUSPECT;
+    # opendbc AngleFeedback.law_suspect). lawFault: it ended steering on its own tracking check (TRACK_FAULT). Both stay for the
+    # rest of the drive, and either refuses a new engagement and keeps steering off once it has ended by itself at a stop. lawWarning: what the driver gets while openpilot steers
+    # (angle_v6.LawWatch): takeControl with the sound, takeControlHeld without it while he holds against the law, holding the
+    # calm text because he already was when it came.
+    lawSuspect @47 :Bool;
+    lawFault @48 :Bool;
+    lawWarning @49 :LawWarning;
+    # any build: 0x241 shows steering torque though for 0.9 s nobody asked for any, neither openpilot nor the car's own lane keeping (opendbc
+    # unasked_torque.py). Until it is gone; Seen: for the rest of the drive, and refuses a new engagement.
+    unaskedTorque @50 :Bool;
+    unaskedTorqueSeen @51 :Bool;
+
+    enum LawWarning {
+      off @0;
+      takeControl @1;
+      takeControlHeld @2;
+      holding @3;
+    }
+
+    # opendbc angle.Cause, mapped by name (card_ext.py); a cause this schema does not name yet
+    # (a later EPS revision) is logged as other; the EPS's own code is in epsReason either way
+    enum Cause {
+      none @0;
+      noTelemetry @1;
+      build @2;
+      epsFault @3;
+      angleInvalid @4;
+      speedInvalid @5;
+      speedUnknown @6;
+      speedMismatch @7;
+      refPending @8;
+      refCheck @9;
+      targetClamp @10;
+      pandaRefused @11;
+      notRunning @12;
+      other @13;
+      callGap @14;
+      stateFault @15;
+      calUnknown @16;
+      tracking @17;
+      buildOld @18;
+      buildNew @19;
+      calInvalid @20;
+      protocol @21;
+      plausibility @22;
+      yawCheck @23;
+      senderCheck @24;
+      # EPS build 0x15 (V5.3): why it handed steering back (page TRIM / MOTOR flags)
+      authLost @25;
+      motorMode @26;
+      service @27;
+      setInvalid @28;
+      # EPS build 0x16 (V6) with "steer by angle" switched off: it never steers by torque
+      angleModeOff @29;
+    }
+  }
 
   struct ToyotaCruise {
     version @0 :UInt16;

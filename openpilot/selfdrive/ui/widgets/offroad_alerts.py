@@ -20,6 +20,12 @@ from openpilot.system.ui.widgets import DialogResult
 from openpilot.system.ui.widgets.confirm_dialog import ConfirmDialog, alert_dialog
 
 
+def reboot_unless_flashing() -> None:
+  """This button reboots without asking the manager, which would wait: a power steering computer being flashed must not be cut off."""
+  if not Params().get_bool("EpsFlashSession"):
+    HARDWARE.reboot()
+
+
 class AlertColors:
   HIGH_SEVERITY = rl.Color(226, 44, 44, 255)
   LOW_SEVERITY = rl.Color(41, 41, 41, 255)
@@ -126,7 +132,7 @@ class AbstractAlert(Widget, ABC):
     self.excessive_actuation_btn.set_click_callback(excessive_actuation_callback)
 
     self.reboot_btn = ActionButton(lambda: tr("Reboot and Update"), min_width=600)
-    self.reboot_btn.set_click_callback(lambda: HARDWARE.reboot())
+    self.reboot_btn.set_click_callback(reboot_unless_flashing)
 
     # TODO: just use a Scroller?
     self.content_rect = rl.Rectangle(0, 0, 0, 0)

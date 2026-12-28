@@ -160,6 +160,8 @@ class SelfdriveD:
     self.conditional_result = ConsumerResult(False, False, 'disabled')
 
     self.car_events = CarEvents(self.CP)
+    from openpilot.starpilot.car.mazda.angle_eps_events import AngleEpsEvents
+    self.angle_eps_events = AngleEpsEvents(self.CP, self.params)
     from openpilot.starpilot.car.tesla.stock_events import StockCruiseConsumer
     self.tesla_stock_consumer = StockCruiseConsumer(self.CP)
     self.tesla_stock_alerts = []
@@ -464,6 +466,8 @@ class SelfdriveD:
     self.car_event_sample_count = 0
     self.aol_reconciled_sources = ()
     self.tesla_stock_alerts = []
+    if (angle_eps_events := getattr(self, 'angle_eps_events', None)) is not None:
+      angle_eps_events.names = []
     self.nostalgia_paddle_cancel = False
     action_owner = getattr(self, 'controller_action_owner', None)
     action_sock = getattr(self, 'controller_action_sock', None)
@@ -724,6 +728,9 @@ class SelfdriveD:
     if any(physical_cancel(sample, self.CP) for sample, _ in samples):
       self.nostalgia_paddle_cancel = False
     if CS.canValid:
+      if (angle_eps_events := getattr(self, 'angle_eps_events', None)) is not None:
+        angle_eps_events.update(CS, self.sm['starpilotCarState'].angleEps, self.events, samples=tuple(sample for sample, _ in samples),
+          steering=self.aol_axis_decision.lateral_active if self.axis_transport_required else self.active)
       if self.tesla_stock_consumer.binding is not None:
         intent_companion = getattr(self, 'aol_intent_companion', None)
         drained = intent_companion is None or self.drain_axis_intent(intent_companion)
@@ -1336,6 +1343,12 @@ class SelfdriveD:
       alerts.extend(alert for alert in self.events.create_alerts(
         [ET.SOFT_DISABLE], [self.CP, CS, self.sm, self.is_metric, 0, pers]) if alert.alert_type != 'doorOpen/softDisable' and
         not (getattr(self, 'aol_traction_driver_override', False) and alert.alert_type == 'espActive/softDisable'))
+    if (angle_eps_events := getattr(self, 'angle_eps_events', None)) is not None:
+      from openpilot.starpilot.car.mazda.angle_eps_events import STEERING_WARNING
+      angle_steering = bool(self.enabled or self.aol_axis_decision.lateral_active)
+      alerts.extend(angle_eps_events.alerts(self.state_machine.current_alert_types, angle_steering))
+      if not angle_steering:
+        clear_event_types.add(STEERING_WARNING)
     alerts.extend(alert for alert in getattr(self, 'tesla_stock_alerts', [])
                   if alert.event_type in self.state_machine.current_alert_types)
     shift_alert_type = 'boltPedalShiftToLow/permanent'
@@ -2120,6 +2133,10 @@ class SelfdriveD:
     self.conditional_result = result
 
 
+  @property
+  def angle_eps_lateral_off(self) -> bool:
+    return getattr(getattr(self, 'angle_eps_events', None), 'lateral_off', False)
+
   def _decide_aol_axes(self, CS, intent, native, *, now_ns=0, ordinary_lag=False):
     from openpilot.starpilot.car.gm.aol import physical_cancel_lateral_allowed, stock_ascm_independent_lateral, independent_lateral_below_engage
     from openpilot.starpilot.car.hyundai.aol import physical_cancel_lateral_allowed as hkg_cancel_lateral_allowed
@@ -2221,7 +2238,7 @@ class SelfdriveD:
                         self.sm['driverMonitoringState'].alertLevel == AlertLevel.three)),
       pause_brake_mps=pause_brake_mps,
       gear_pause=gear_pause,
-      lateral_inhibit=self.aol_dm_lateral_inhibit or sng_standstill_lateral_inhibit(
+      lateral_inhibit=self.aol_dm_lateral_inhibit or self.angle_eps_lateral_off or sng_standstill_lateral_inhibit(
         self.CP, CS, initial_wait=bool(native is None or not native.lateralAllowed)) or
         volkswagen_lateral_output_inhibited(self.CP, CS) or any(
         sample.steerFaultTemporary or pause_brake_mps > 0 and sample.brakePressed and not sample.standstill and
@@ -2699,7 +2716,7 @@ class SelfdriveD:
         self.aol_axis_decision = AxisDecision(desired_lateral=bool(source_current and requested.desired_lateral))
     elif getattr(self, 'ordinary_axis_ack_required', False):
       self.aol_axis_decision = decide_ordinary_axis(
-        requested=bool(self.initialized and self.conditional_car_state_valid and
+        requested=bool(self.initialized and self.conditional_car_state_valid and not self.angle_eps_lateral_off and
                        CS.canValid and not CS.canTimeout and
                        ordinary_lateral_requested(self.active, CS, self.CP) and
                        ordinary_axis_request_allowed(self.CP, CS)), native=native)
@@ -2726,6 +2743,7 @@ class SelfdriveD:
       self.aol_traction_driver_override = bool(CS.espActive and CS.steeringPressed and CS.gasPressed and
         not previous.longitudinal_active and mqb_esc_state_current(self.CP, CS))
     if (self.aol_replay and intent is not None and intent.lateralArmed and
+        not getattr(getattr(self, 'angle_eps_events', None), 'law_fault', False) and  # it says "until you restart the car" instead
         CS.steerFaultTemporary and not CS.steerFaultPermanent and (not CS.steeringPressed or self.CP.brand == 'hyundai')):
       # An armed AOL session still needs the ordinary temporary-steering warning
       # while actual steering is suspended and the stock state machine is off.

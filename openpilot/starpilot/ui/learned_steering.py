@@ -130,11 +130,12 @@ def learned_references(owner, *, now_ns=None):
         cached = _basis(prior) == basis
   except ERRORS:
     pass
+  from openpilot.starpilot.car.mazda.angle_lag import lag_cache_key
   from openpilot.starpilot.lateral.gm_geometry_runtime import read_geometry
   geometry = read_geometry(owner.params, cp)
   manual_ratio = geometry.force_off or (geometry.profile is not None and
                  geometry.profile.ratio.mode == 'custom' and not geometry.force_auto)
-  for key, service in (('LiveDelay', 'lateralDelay'), ('LiveTorqueParameters', 'lateralTorqueParameters'),
+  for key, service in ((lag_cache_key(cp), 'lateralDelay'), ('LiveTorqueParameters', 'lateralTorqueParameters'),
                        ('LiveParametersV2', 'vehicleParameters')):
     try:
       message = _fresh(sm, service, now) if live and not (manual_ratio and service == 'vehicleParameters') else None

@@ -36,6 +36,7 @@ class TestCacheNormalization(unittest.TestCase):
       'LiveParametersV2': {'steerRatio': 15.25, 'stiffnessFactor': .875, 'roll': -.015625},
       'LiveTorqueParameters': {'latAccelFactorFiltered': 2.5, 'frictionCoefficientFiltered': .125, 'totalBucketPoints': 64},
       'LiveDelay': {'lateralDelay': .25},
+      'LiveDelayAngle': {'lateralDelay': .375},
     }
     result = {}
     for index, key in enumerate(normalize.EVENT_KEYS):

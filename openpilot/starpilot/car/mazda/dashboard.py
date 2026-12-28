@@ -3,6 +3,7 @@ import time
 
 from opendbc.car.mazda.values import CAR, MazdaFlags, base_flags
 from openpilot.cereal import messaging
+from openpilot.starpilot.car.mazda.angle_eps import fill_angle_eps
 
 MAX_AGE_NS = 150_000_000
 DASHBOARD_CARS = frozenset(CAR)
@@ -14,12 +15,14 @@ def capable(cp):
   return (cp.brand == 'mazda' and cp.carFingerprint in DASHBOARD_CARS and base_flags(cp.flags) == int(MazdaFlags.GEN1) and not cp.notCar)
 
 
-def compose(cp, parsed, state, message, *, car_state_stamp):
+def compose(cp, parsed, state, message, *, car_state_stamp, controller=None):
   if not capable(cp):
     return message
   message = write_stop_sign(parsed, state, message, car_state_stamp=car_state_stamp)
   message = write_gear(parsed, state, message)
   message = write_ieloop(parsed, state, message, car_state_stamp=car_state_stamp)
+  if getattr(parsed, 'angle_eps', False):
+    fill_angle_eps(message.starpilotCarState.angleEps, parsed, controller)
   return write_lidar(parsed, state, message, car_state_stamp=car_state_stamp)
 
 

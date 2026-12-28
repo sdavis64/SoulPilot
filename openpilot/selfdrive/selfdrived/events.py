@@ -256,7 +256,8 @@ def user_soft_disable_alert(alert_text_2: str) -> AlertCallbackType:
 def temporary_steering_advisory(CP, CS, sm, metric, soft_disable_time, personality) -> Alert:
   from opendbc.car.mazda.stock_aol import qualified as mazda_aol_qualified
 
-  mazda_aol = mazda_aol_qualified(CP, marked_only=True)
+  # The torque EPS's own standby is routine there. The angle EPS's faults are not: they keep the chime.
+  mazda_aol = mazda_aol_qualified(CP, marked_only=True) and CP.steerControlType != car.CarParams.SteerControlType.angle
   return Alert("Steering Assist Temporarily Unavailable", "", AlertStatus.userPrompt, AlertSize.small,
                Priority.LOW, VisualAlert.none if mazda_aol else VisualAlert.steerRequired,
                AudibleAlert.none if mazda_aol else AudibleAlert.prompt, 1.8)

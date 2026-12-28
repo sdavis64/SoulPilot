@@ -16,6 +16,7 @@ openpilot/common/timezone_grid.bin -text
 openpilot/starpilot/galaxy/web/vendor/vue/vue.esm-browser.js -text
 *.apk -text
 openpilot/starpilot/galaxy/bin/hev-socks5-tunnel_linux_arm64 -text
+openpilot/starpilot/system/eps_flash/drivers/*.bin -text
 openpilot/starpilot/galaxy/bin/hostapd_linux_arm64 -text
 openpilot/starpilot/galaxy/bin/hostapd_cli_linux_arm64 -text
 openpilot/starpilot/soloist/pulseaudio/bin/pulseaudio -text

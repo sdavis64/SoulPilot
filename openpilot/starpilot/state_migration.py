@@ -31,7 +31,7 @@ VEHICLE_PREFERENCE_KEYS = frozenset({
   'VoltOnePedalMode', 'TeslaCoopSteering', 'TeslaAOLScreenTap',
   'TeslaAOLDisengageOnBrake', 'SubaruAvhStartup', 'SubaruStopStartOff',
   'SubaruSNG', 'SubaruRedneckCruise', 'ToyotaAutoHold',
-  'JeepBrakeHold', 'PacificaHybridEcoMaxFutureSpeed', 'MazdaLidarLead', 'DriveModeProfiles', 'DriveModeAcceleration',
+  'JeepBrakeHold', 'PacificaHybridEcoMaxFutureSpeed', 'MazdaLidarLead', 'MazdaEpsAngleMode', 'DriveModeProfiles', 'DriveModeAcceleration',
   'DriveModeDeceleration', 'NostalgiaMode', 'RemapCancelToDistance',
   'FordHandsFreeCluster',
 })
@@ -578,7 +578,7 @@ def prepare_manager_start(params, storage, *, dry_run=False, auto_migrate=False)
                                     retire_keys=unknown)
       unknown = set()
     if (auto_migrate and not dry_run and initialized and incompatible_keys and
-        incompatible_keys <= {'CarParamsCache', 'CarParamsPersistent', 'CarParamsPrevRoute'} and
+        incompatible_keys <= {'CarParamsCache', 'CarParamsPersistent', 'CarParamsPrevRoute', 'LiveTorqueCarParams'} and
         not unknown and not invalid_preferences and not invalid_booleans and 'LocationFilterInitialState' not in values):
       values = _migrate_first_start(params, namespace, storage, values, known, CACHE_KEYS, inspect_cache,
                                     retire_keys=incompatible_keys)

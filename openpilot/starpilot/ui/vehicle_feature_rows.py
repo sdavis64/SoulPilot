@@ -75,6 +75,12 @@ def vehicle_rows(self, *, parked, configurable, system_long) -> list[FeatureRow]
                          "when the lidar sees it (up to about 12 m). Placeholder scale until calibrated. " +
                          "Applies after the next startup")
     rows.append(replace(row, available=row.available and self._readable("MazdaLidarLead"), capability=lidar_capability))
+  angle_eps_capability = self._mazda_angle_eps_capability()
+  if angle_eps_capability is not None:
+    row = self._bool_row("MazdaEpsAngleMode", "Steer by Angle", configurable and parked and self.authority("parked_preferences"),
+                         "Off steers by torque, like stock firmware. EPS V6 does not steer at all when this is off. " +
+                         "Applies after the next startup")
+    rows.append(replace(row, available=row.available and self._readable("MazdaEpsAngleMode"), capability=angle_eps_capability))
   pacifica_eco_capability = self._pacifica_eco_capability()
   if pacifica_eco_capability is not None:
     from opendbc.car.chrysler.pacifica_eco import PACIFICA_HYBRID_ECO_MAX_MPH, PACIFICA_HYBRID_ECO_MIN_MPH

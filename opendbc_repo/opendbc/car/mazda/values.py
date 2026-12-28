@@ -71,6 +71,28 @@ class CarControllerParams:
   STEER_REFUSED_ALERT_T = 1.0
   STEER_REFUSED_ALERT_MIN_SPEED = 12. * CV.MPH_TO_MS
 
+  # The angle EPS (angle.py, ZoomPilot by Zeph Leggett): the same numbers as ZoomPilot's, since they follow the EPS firmware.
+  # The car's lane keep back on, the EPS holds LKAS_BLOCK for ~3 s whatever it is sent.
+  LKAS_REARM_T = 3.0           # no lift of the block counts before this
+  LKAS_REARM_FAULT_T = 4.0     # the block it raises is not a fault for this long
+  # Not ready this long while openpilot's frames reach it, at road speed, is steerFaultTemporary.
+  ANGLE_UNAVAILABLE_ALERT_T = 1.0
+  # Until the first reference of the drive the same count waits this long instead, once (the longest logged took 2.71 s)
+  ANGLE_FIRST_LATCH_ALERT_T = 3.0
+  # A cause the EPS clears by itself may be shown silently for at most this long
+  ANGLE_SELF_CLEARING_T = 5.0
+  ANGLE_UNAVAILABLE_ALERT_MIN_SPEED = 12. * CV.MPH_TO_MS
+  # The EPS's stock LKAS state is left below 0.5 km/h and entered again only after a debounce of up to 3.0 s (also after a
+  # 1.5 s driver override), and the angle loop runs in that state. A block that began below ANGLE_INHIBIT_ORIGIN_SPEED is
+  # the standby from a stop and counts only after ANGLE_STOCK_GATE_T in a row at the alert speed without a hand on the
+  # wheel; one that began rolling counts after ANGLE_STOCK_GATE_T from its onset or the last hand on the wheel, and
+  # nothing counts within ANGLE_STOCK_OVERRIDE_T of one.
+  ANGLE_STOCK_GATE_T = 3.5
+  ANGLE_INHIBIT_ORIGIN_SPEED = 1.0  # m/s
+  ANGLE_STOCK_OVERRIDE_T = 5.0
+  # openpilot's own frames count as reaching the EPS while the panda returned one (src 128) in this long
+  ANGLE_OWN_FRAME_T = 0.1
+
   @classmethod
   def eps_torque_limit(cls, v_ego: float) -> float:
     """The most actuators.torque the steer-to-zero EPS delivers at this speed (m/s): 0.93 at low speed, 0.52 from 50 km/h."""
@@ -138,15 +160,27 @@ class MazdaFlags(IntFlag):
   # A steer-to-zero EPS on a platform that runs its measured envelope (see eps_envelope below)
   STEER_TO_ZERO_EPS = 2
 
+  # The modified KSD5 EPS with the angle loop inside it (angle.py, ZoomPilot by Zeph Leggett): openpilot steers by angle
+  ANGLE_EPS = 128
+  # With ANGLE_EPS: the EPS answers V6's part number (V6_EPS_FW), so its build has to be V6's
+  ANGLE_EPS_V6 = 1024
+  # With ANGLE_EPS_V6: "Steer by Angle" is off, and V6 never steers by torque, so openpilot doesn't steer (angle_mode.py)
+  V6_ANGLE_MODE_OFF = 65536
+
 
 class MazdaSafetyFlags(IntFlag):
   # Selects mazda.h's measured EPS envelope
   EPS_HW = 2
+  # The angle EPS: 0x243 carries angle frames only (mazda_angle.h)
+  ANGLE = 64
+
+
+EPS_FLAGS = MazdaFlags.STEER_TO_ZERO_EPS | MazdaFlags.ANGLE_EPS | MazdaFlags.ANGLE_EPS_V6 | MazdaFlags.V6_ANGLE_MODE_OFF
 
 
 def base_flags(flags) -> int:
-  # The platform's static flags without the per-car EPS bit
-  return int(flags) & ~int(MazdaFlags.STEER_TO_ZERO_EPS)
+  # The platform's static flags without the per-car EPS bits
+  return int(flags) & ~int(EPS_FLAGS)
 
 
 @dataclass
@@ -193,7 +227,19 @@ class CAR(Platforms):
 STEER_TO_ZERO_EPS_FW = frozenset({
   b'K0A1-3210X-A-00\x00\x00\x00\x00\x00\x00\x00\x00\x00',  # CX-8 2023 (Japan)
   b'KBST-3210X-A-00\x00\x00\x00\x00\x00\x00\x00\x00\x00',  # CX-5 2022
+  b'KSD5+3210X+C+00\x00\x00\x00\x00\x00\x00\x00\x00\x00',  # the angle EPS: KSD5-3210X-C plus the angle loop
+  b'KSD5+3210X+D+00\x00\x00\x00\x00\x00\x00\x00\x00\x00',  # the same, V6
   b'KSD5-3210X-C-00\x00\x00\x00\x00\x00\x00\x00\x00\x00',  # CX-5 2022
+})
+
+# The angle EPS (ZoomPilot by Zeph Leggett): the image reports '+' where stock has '-'. Which build it is comes from its own
+# telemetry (angle.py). With "Steer by Angle" off it steers by torque like the stock KSD5-C, but V6 never does: torque
+# would use its raised limit table past all of V6's own checks, so it has a part number of its own (angle_mode.py).
+# Any other '+' EPS is dashcam only.
+V6_EPS_FW = b'KSD5+3210X+D+00\x00\x00\x00\x00\x00\x00\x00\x00\x00'
+ANGLE_EPS_FW = frozenset({
+  b'KSD5+3210X+C+00\x00\x00\x00\x00\x00\x00\x00\x00\x00',
+  V6_EPS_FW,
 })
 
 # Platforms that come with the steer-to-zero EPS from the factory. If the EPS can't be read we fall back to this.
@@ -207,10 +253,14 @@ def older_eps_fw() -> frozenset[bytes]:
                    for v in versions) - STEER_TO_ZERO_EPS_FW
 
 
-def steer_to_zero_eps(candidate, car_fw) -> bool:
+def read_eps_fw(car_fw) -> set[bytes]:
   # Only count an actual read from the EPS: bus 0 at 0x730 (where FW_QUERY_CONFIG asks), and not logging-only.
-  eps_fw = {bytes(fw.fwVersion) for fw in car_fw
-            if str(fw.ecu) == 'eps' and fw.address == 0x730 and fw.bus == 0 and fw.subAddress == 0 and not fw.logging}
+  return {bytes(fw.fwVersion) for fw in car_fw
+          if str(fw.ecu) == 'eps' and fw.address == 0x730 and fw.bus == 0 and fw.subAddress == 0 and not fw.logging}
+
+
+def steer_to_zero_eps(candidate, car_fw) -> bool:
+  eps_fw = read_eps_fw(car_fw)
   if not eps_fw:
     return candidate in STEER_TO_ZERO_PLATFORMS
   if eps_fw <= STEER_TO_ZERO_EPS_FW:
@@ -226,8 +276,10 @@ EPS_ENVELOPE_EXCLUDED = frozenset({CAR.MAZDA_CX5, CAR.MAZDA_CX5_2022, CAR.MAZDA_
 
 
 def eps_envelope(candidate, car_fw) -> bool:
-  # The EPS-model steering, its request envelope and the silent steer banner follow the steer-to-zero EPS
-  return steer_to_zero_eps(candidate, car_fw) and candidate not in EPS_ENVELOPE_EXCLUDED
+  # The EPS-model steering, its request envelope and the silent steer banner follow the steer-to-zero EPS. The angle
+  # firmware has no camera handoff, so stock AOL can't run on those platforms with it and nothing is left to exclude.
+  return steer_to_zero_eps(candidate, car_fw) and (candidate not in EPS_ENVELOPE_EXCLUDED or
+                                                   not read_eps_fw(car_fw).isdisjoint(ANGLE_EPS_FW))
 
 
 class LKAS_LIMITS:
@@ -245,7 +297,8 @@ class Buttons:
 
 
 FW_QUERY_CONFIG = FwQueryConfig(
-  fw_version_regex=br"[A-Z0-9-]{11,16}\x00{8,13}",
+  # '+' separators mark a modified EPS image (ANGLE_EPS_FW)
+  fw_version_regex=br"[A-Z0-9+-]{11,16}\x00{8,13}",
   requests=[
     # TODO: check data to ensure ABS does not skip ISO-TP frames on bus 0
     Request(

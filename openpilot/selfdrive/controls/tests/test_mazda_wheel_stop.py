@@ -7,9 +7,10 @@ import numpy as np
 import pytest
 
 from opendbc.car import DT_CTRL, gen_empty_fingerprint, rate_limit, structs
+from opendbc.car.mazda.angle_mode import car_fw_for_params
 from opendbc.car.mazda.fingerprints import FW_VERSIONS
 from opendbc.car.mazda.interface import CarInterface
-from opendbc.car.mazda.values import CAR, CarControllerParams, STEER_TO_ZERO_EPS_FW
+from opendbc.car.mazda.values import CAR, CarControllerParams, STEER_TO_ZERO_EPS_FW, V6_EPS_FW
 from opendbc.car.mazda.wheel_stop import get_wheel_stop_model
 from openpilot.selfdrive.controls.lib.latcontrol_torque import LatControlTorque
 from openpilot.starpilot.lateral.controller_selection import ControllerMode
@@ -29,6 +30,7 @@ LP = SimpleNamespace(angleOffsetDeg=0.0, roll=0.0)
 
 def _cp(car=CAR.MAZDA_3_2014, eps=CX5_2022_EPS):
   car_fw = [structs.CarParams.CarFw(ecu=Ecu.eps, address=0x730, fwVersion=eps, brand='mazda')]
+  car_fw = car_fw_for_params(car_fw, steer_by_angle=False)  # the angle EPS too, steering by torque
   cp = CarInterface.get_params(car, gen_empty_fingerprint(), car_fw, False, False, False)
   # the toy plant's tune, so the numbers below are the harness's
   cp.lateralTuning.torque.latAccelFactor = LAF
@@ -67,7 +69,7 @@ def pair(v_ego, angle, target, **kw):
 
 
 class TestWhichCars:
-  @pytest.mark.parametrize("fw", sorted(STEER_TO_ZERO_EPS_FW))
+  @pytest.mark.parametrize("fw", sorted(STEER_TO_ZERO_EPS_FW - {V6_EPS_FW}))  # V6 never steers by torque
   def test_every_steer_to_zero_firmware_in_a_2014_mazda3(self, fw):
     model = get_wheel_stop_model(_cp(eps=fw))
     assert model is not None

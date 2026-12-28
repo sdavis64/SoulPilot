@@ -3,13 +3,13 @@ from opendbc.car.structs import car
 from opendbc.car import DT_CTRL, structs
 from opendbc.car.car_helpers import interfaces
 from opendbc.car.interfaces import MAX_CTRL_SPEED
-from opendbc.car.mazda.values import MazdaFlags
 from opendbc.car.toyota.values import ToyotaFlags
 from opendbc.car.toyota.pedal import supports_standstill_resume
 
 from openpilot.selfdrive.selfdrived.events import Events
 from openpilot.starpilot.car.events import event_rules, unsupported_gear
 from openpilot.starpilot.car.ford.aol import stock_conventional_cruise_supported
+from openpilot.starpilot.car.mazda.angle_eps_events import silent_torque_fault
 
 ButtonType = structs.CarState.ButtonEvent.Type
 GearShifter = structs.CarState.GearShifter
@@ -35,7 +35,7 @@ class CarEvents:
       self.leapmotor_cancel = CarCancel()
     # On a Mazda steer-to-zero EPS, steerFaultTemporary is the EPS refusing torque we asked for at road speed. Its
     # standby never reports, and a soft disable would cost the driver control state for a dropout: banner only.
-    self.mazda_silent_steer_fault = CP.brand == "mazda" and bool(CP.flags & MazdaFlags.STEER_TO_ZERO_EPS)
+    self.mazda_silent_steer_fault = silent_torque_fault(CP)
 
   def update(self, CS: car.CarState, CS_prev: car.CarState, CC: car.CarControl):
     if self.CP.brand in ('body', 'mock'):

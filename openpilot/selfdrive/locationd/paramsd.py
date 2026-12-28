@@ -228,6 +228,12 @@ def retrieve_initial_vehicle_params(params: Params, CP: car.CarParams, replay: b
           p_initial = np.diag(initial_filter_std)
 
         steer_ratio, stiffness_factor, angle_offset_deg = lp.steerRatio, lp.stiffnessFactor, lp.angleOffsetAverageDeg
+        # From ZoomPilot by Zeph Leggett: the steer ratio was learned against the last route's vehicle model. The Mazda angle EPS
+        # steers with another model than its torque mode, and then the ratio starts from the new one. The angle offset stays.
+        model = [[cp.steerRatio, cp.wheelbase, cp.centerToFront, cp.tireStiffnessFront, cp.tireStiffnessRear] for cp in (last_CP, CP)]
+        if CP.brand == 'mazda' and not np.allclose(model[0], model[1], rtol=1e-4):
+          cloudlog.info("Vehicle model changed, steer ratio resetting to default")
+          steer_ratio, stiffness_factor, p_initial = CP.steerRatio, 1.0, None
         retrieve_success = True
     except Exception as e:
       cloudlog.error(f"Failed to retrieve initial values: {e}")

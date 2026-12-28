@@ -30,6 +30,7 @@ from openpilot.starpilot.software.fast_update import (
 )
 from openpilot.starpilot.software.history import MAX_COMMITS, METADATA_ROOT, commit_history
 from openpilot.starpilot.software.update_sources import official_origin, update_is_forward, update_source
+from openpilot.starpilot.system.eps_flash.page import offroad_page_holds
 from openpilot.starpilot.ui.brand import read_display_version
 
 LOCK_FILE = os.getenv("UPDATER_LOCK_FILE", "/tmp/safe_staging_overlay.lock")
@@ -428,6 +429,8 @@ class Updater:
     self.wake_automatic = None
 
   def maybe_restart(self, idle=lambda: True) -> bool:
+    if offroad_page_holds(self.params, time.monotonic()) or self.params.get_bool('EpsFlashSession'):
+      return False
     request = (self.params.get('UpdaterFastState') or {}).get('operation') or {}
     if (request.get('action') not in ('download', 'update', 'fast', 'rollback', 'version', 'update-anyway') or
         request.get('state') != 'complete' or self.params.get_bool('DoReboot') or self.params.get_bool('DisableUpdates') or
@@ -921,7 +924,10 @@ class Updater:
       self.progress('agnos', 'Checking AGNOS operating system update...', background=background)
       handle_agnos_update(progress=lambda detail, percent: self.progress('agnos', detail, background=background, percent=percent))
 
-    # Create the finalized, ready-to-swap update
+    # Create the finalized, ready-to-swap update; not under the EPS firmware page, which holds the device offroad: the copy's
+    # disk load delays the page's heartbeat past its timeout
+    while offroad_page_holds(self.params, time.monotonic()):
+      time.sleep(5)
     self.params.put("UpdaterState", "finalizing update...", block=True)
     self.progress('finalizing', 'Preparing the downloaded update...', background=background)
     finalize_update(progress=lambda detail, percent: self.progress('finalizing', detail, background=background, percent=percent))
@@ -989,6 +995,8 @@ def main() -> None:
     # Run the update loop
     first_run = True
     while True:
+      while offroad_page_holds(params, time.monotonic()):   # see fetch_update; a request waits until the page is closed
+        time.sleep(5)
       requested, request_generation, fast_target = wait_helper.current_request()
 
       # Attempt an update

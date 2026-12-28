@@ -114,9 +114,16 @@ class DeveloperLayout(Widget):
       callback=self._on_cellular_disabled,
     )
 
+    # opens offroad, or parked with the engine running: the page then takes the device offroad itself
+    self.eps_flash_fonts = None  # the shell's (StarMainLayout)
+    self._eps_flash_btn = button_item(lambda: tr("EPS Firmware"), lambda: tr("OPEN"),
+                                      lambda: tr("Back up, update and restore the Mazda EPS firmware. Parked only."), callback=self._open_eps_flash)
+    self._eps_flash_btn.set_visible(lambda: ui_state.CP is not None and ui_state.CP.brand == "mazda")
+
     self._scroller = Scroller([
       button_item("Arabesque", lambda: tr("OPEN"), callback=on_open_arabesque,
                   enabled=lambda: on_open_arabesque is not None and arabesque_available()),
+      self._eps_flash_btn,
       self._adb_toggle,
       self._ssh_toggle,
       self._ssh_keys,
@@ -139,6 +146,10 @@ class DeveloperLayout(Widget):
     super().show_event()
     self._scroller.show_event()
     self._update_toggles()
+
+  def _open_eps_flash(self):
+    from openpilot.starpilot.ui.eps_flash_large import open_eps_flash
+    open_eps_flash(self.eps_flash_fonts)
 
   def _update_toggles(self):
     ui_state.update_params()

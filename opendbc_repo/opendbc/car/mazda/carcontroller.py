@@ -9,7 +9,8 @@ from opendbc.car.common.conversions import Conversions as CV
 from opendbc.car.lateral import apply_driver_steer_torque_limits
 from opendbc.car.interfaces import CarControllerBase
 from opendbc.car.mazda import eps_model, mazdacan
-from opendbc.car.mazda.values import CAR, CarControllerParams, Buttons
+from opendbc.car.mazda.angle import AngleSender
+from opendbc.car.mazda.values import CAR, CarControllerParams, Buttons, MazdaFlags
 
 VisualAlert = structs.CarControl.HUDControl.VisualAlert
 
@@ -36,6 +37,8 @@ class CarController(CarControllerBase):
     self.cluster_lkas_lines = CP.carFingerprint in CLUSTER_LKAS_LINES
     self.hands_on_alert = CP.carFingerprint not in NO_HANDS_ON_ALERT
     self.params = CarControllerParams(CP)
+    # The angle EPS (angle.py): 0x243 carries angle frames only, never a torque request
+    self.angle_sender = AngleSender() if CP.flags & MazdaFlags.ANGLE_EPS else None
     if self.params.eps_envelope:
       self.driver_torque_samples: deque[float] = deque(maxlen=self.params.STEER_DRIVER_SAMPLES)
       # apply_driver_steer_torque_limits' view of the params, with this frame's request steps
@@ -96,7 +99,9 @@ class CarController(CarControllerBase):
 
     apply_torque = 0
 
-    if self.params.eps_envelope:
+    if self.angle_sender is not None:
+      pass  # zero torque from this side, whatever is asked: the angle frame is built below
+    elif self.params.eps_envelope:
       speed_kph = CS.eps_speed * CV.MS_TO_KPH
       fade = self.fade.update(not CS.lkas_blocked)
       boosting = CC.latActive and not CS.lkas_blocked and 0. < fade < 1.
@@ -146,13 +151,24 @@ class CarController(CarControllerBase):
       can_sends.append(mazdacan.create_alert_command(self.packer, CS.cam_laneinfo, ldw, steer_required, lkas_blocked))
 
     # send steering command
-    can_sends.append(mazdacan.create_steering_control(self.packer, self.CP,
-                                                      self.frame, apply_torque, CS.cam_lkas))
+    if self.angle_sender is None:
+      can_sends.append(mazdacan.create_steering_control(self.packer, self.CP,
+                                                        self.frame, apply_torque, CS.cam_lkas))
+    else:
+      mode, angle_target = self.angle_sender.update(CC.latActive, CC.actuators.steeringAngleDeg, CS.sas_deg,
+                                                    CS.eps_speed, CS.angle_fb, CS.angle_drive_rejected > 0)
+      can_sends.append(mazdacan.create_angle_control(self.packer, self.frame, mode, angle_target))
     if _projection is not None:
       _projection.emit('mazda.CAM_LKAS', apply_torque, CC.latActive, can_sends[-1])
 
     new_actuators = CC.actuators.as_builder()
-    if self.params.eps_envelope:
+    if self.angle_sender is not None:
+      # The angle EPS closes its own loop: what it delivers (0x241) while it steers, on the delivered-torque scale, so the
+      # torque bar still shows the share of its ceiling in use
+      new_actuators.torque = CS.lkas_effective / self.params.EPS_DELIVERED_MAX if self.angle_sender.drive else 0.
+      # The angle sent: in DRIVE the target on the wire, in STANDBY the wheel
+      new_actuators.steeringAngleDeg = self.angle_sender.output_deg
+    elif self.params.eps_envelope:
       # What the EPS applies for this request, settled, with its fade
       settled = eps_model.steady_delivered(apply_torque, speed_kph)
       self.command_last = settled * fade if boosting else settled

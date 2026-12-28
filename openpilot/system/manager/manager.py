@@ -180,6 +180,7 @@ def manager_thread(nvme_fallback: NvmeFallback | None = None) -> bool:
 
   started_prev = False
   ignition_prev = False
+  eps_flash_hold_logged = False
 
   while True:
     sm.update(1000)
@@ -235,6 +236,13 @@ def manager_thread(nvme_fallback: NvmeFallback | None = None) -> bool:
         shutdown = True
         params.put("LastManagerExitReason", f"{param} {datetime.datetime.now()}", block=True)
         cloudlog.warning(f"Shutting down manager - {param} set")
+
+    # an EPS flash session must not be cut by a reboot, a power-off or Save Me: the EPS could be left without its application
+    if (shutdown or save_me.REQUEST.exists()) and params.get_bool("EpsFlashSession"):
+      if not eps_flash_hold_logged:
+        cloudlog.warning("EPS flash session running: shutdown waits for it to end")
+        eps_flash_hold_logged = True
+      continue
 
     if shutdown:
       return False

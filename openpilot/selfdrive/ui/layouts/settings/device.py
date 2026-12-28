@@ -5,6 +5,7 @@ from collections.abc import Callable
 from openpilot.cereal import messaging, log
 from openpilot.common.basedir import BASEDIR
 from openpilot.common.params import Params
+from openpilot.starpilot.car.mazda.angle_lag import lag_cache_key
 from openpilot.starpilot.schema_cache import get_cache
 from openpilot.starpilot.ui.calibration_reset import calibration_reset
 from openpilot.common.swaglog import cloudlog
@@ -151,7 +152,7 @@ class DeviceLayout(Widget):
         cloudlog.exception("invalid CalibrationParams")
 
     lag_perc = 0
-    lag_bytes = get_cache(self._params, "LiveDelay")
+    lag_bytes = get_cache(self._params, lag_cache_key(ui_state.CP))
     if lag_bytes:
       try:
         lag_perc = messaging.log_from_bytes(lag_bytes, log.Event).lateralDelay.calPerc

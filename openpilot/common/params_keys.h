@@ -31,6 +31,15 @@ inline static std::unordered_map<std::string, ParamKeyAttributes> keys = {
     {"JeepBrakeHold", {PERSISTENT, BOOL, "0"}},
     {"PacificaHybridEcoMaxFutureSpeed", {PERSISTENT, INT, "0"}},
     {"MazdaLidarLead", {PERSISTENT, BOOL, "0"}},
+    // Mazda angle EPS firmware and its flasher (starpilot/system/eps_flash), names and flags as in ZoomPilot by Zeph Leggett
+    {"EpsFlashCommand", {CLEAR_ON_MANAGER_START, JSON}},  // UI -> epsflashd: {"cmd", "id", "boot", "t", "parked"}
+    {"EpsFlashListen", {CLEAR_ON_MANAGER_START, BOOL, "0"}},  // the EPS page is open: pandad keeps the panda awake, but sends nothing
+    {"EpsFlashLock", {PERSISTENT, BOOL, "0"}},  // a flash or restore not finished: no Mazda steering until it is
+    {"EpsFlashPage", {CLEAR_ON_MANAGER_START, FLOAT}},  // time.monotonic() of the EPS page's last frame: holds the device offroad while fresh
+    {"EpsFlashSession", {CLEAR_ON_MANAGER_START, BOOL, "0"}},  // an operation is running: pandad opens the EPS's bus
+    {"EpsFlashStatus", {CLEAR_ON_MANAGER_START, JSON}},  // epsflashd -> UI
+    {"MazdaEpsAngleMode", {PERSISTENT, BOOL, "1"}},  // angle EPS: steer by angle (1) or by torque as on stock (0), read at car start
+    {"MazdaAngleEpsOff", {CLEAR_ON_IGNITION_ON, BOOL}},  // the angle EPS ended steering for this drive
     {"ToyotaRadarMode", {PERSISTENT, INT, "0"}},
     {"RemoteStartBootsComma", {PERSISTENT, BOOL, "0"}},
     {"HKGRemoteStartBootsComma", {PERSISTENT, BOOL, "0"}},
@@ -316,9 +325,12 @@ inline static std::unordered_map<std::string, ParamKeyAttributes> keys = {
     {"LastUpdateUptimeOnroad", {PERSISTENT, FLOAT, "0.0"}},
     // TODO: rename the Live* learner cache keys to match their Cereal services, with migration for persisted values.
     {"LiveDelay", {PERSISTENT, BYTES}},
+    {"LiveDelayAngle", {PERSISTENT, BYTES}},
+    {"LiveDelayAngleFirmware", {PERSISTENT, STRING}},
     {"LiveParametersV2", {PERSISTENT, BYTES}},
     {"LivestreamEncoderBitrate", {CLEAR_ON_MANAGER_START | DONT_LOG, INT}},
     {"LivestreamRequestKeyframe", {CLEAR_ON_MANAGER_START | DONT_LOG, BOOL}},
+    {"LiveTorqueCarParams", {PERSISTENT | DONT_LOG, BYTES}},
     {"LiveTorqueParameters", {PERSISTENT | DONT_LOG, BYTES}},
     {"LocationFilterInitialState", {PERSISTENT, BYTES}},
     {"LateralManeuverMode", {CLEAR_ON_MANAGER_START | CLEAR_ON_OFFROAD_TRANSITION, BOOL}},
@@ -340,6 +352,8 @@ inline static std::unordered_map<std::string, ParamKeyAttributes> keys = {
     {"Offroad_ChestnutUsbSlow", {CLEAR_ON_MANAGER_START | CLEAR_ON_ONROAD_TRANSITION, JSON}},
     {"Offroad_ConnectivityNeeded", {CLEAR_ON_MANAGER_START, JSON}},
     {"Offroad_ConnectivityNeededPrompt", {CLEAR_ON_MANAGER_START, JSON}},
+    {"Offroad_EpsUnfinished", {CLEAR_ON_MANAGER_START, JSON}},
+    {"Offroad_EpsUpdate", {CLEAR_ON_MANAGER_START, JSON}},
     {"Offroad_ExcessiveActuation", {PERSISTENT, JSON}},
     {"Offroad_JetlinkUnavailable", {CLEAR_ON_MANAGER_START, JSON}},
     {"Offroad_NoFirmware", {CLEAR_ON_MANAGER_START | CLEAR_ON_ONROAD_TRANSITION, JSON}},

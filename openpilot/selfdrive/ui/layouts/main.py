@@ -1,4 +1,5 @@
 from openpilot.starpilot.ui.raylib import rl
+import time
 from enum import IntEnum
 import openpilot.cereal.messaging as messaging
 from openpilot.system.ui.lib.application import gui_app
@@ -11,6 +12,7 @@ from openpilot.selfdrive.ui.onroad.augmented_road_view import AugmentedRoadView
 from openpilot.selfdrive.ui.ui_state import device, ui_state
 from openpilot.selfdrive.ui.layouts.onboarding import OnboardingWindow
 from openpilot.selfdrive.ui.body.layouts.onroad import BodyLayout
+from openpilot.starpilot.system.eps_flash.page import offroad_page_holds
 
 
 class MainState(IntEnum):
@@ -83,7 +85,9 @@ class MainLayout(Widget):
     if ui_state.started != self._prev_onroad:
       self._prev_onroad = ui_state.started
 
-      self._set_mode_for_state()
+      # the EPS page takes a parked car offroad itself; going home would close it
+      if ui_state.started or not offroad_page_holds(ui_state.params, time.monotonic()):
+        self._set_mode_for_state()
 
   def _set_mode_for_state(self):
     # Don't go onroad if body, home is onroad

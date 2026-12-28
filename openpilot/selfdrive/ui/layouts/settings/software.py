@@ -5,6 +5,7 @@ from collections.abc import Callable
 from openpilot.common.time_helpers import system_time_valid
 from openpilot.selfdrive.ui.ui_state import ui_state, live_params
 from openpilot.starpilot.software.preferences import automatic_downloads
+from openpilot.starpilot.system.eps_flash.session import needs_its_backup
 from openpilot.starpilot.ui.brand import home_description
 from openpilot.system.ui.lib.application import gui_app
 from openpilot.system.ui.lib.multilang import tr, trn
@@ -163,7 +164,11 @@ class SoftwareLayout(Widget):
       if result == DialogResult.CONFIRM and ui_state.is_offroad() and (action_guard is None or action_guard()):
         live_params(ui_state.params).put_bool("DoUninstall", True, block=True)
 
-    dialog = ConfirmDialog(tr("Are you sure you want to uninstall?"), tr("Uninstall"), callback=handle_uninstall_confirmation)
+    # an uninstall wipes the comma, and with it the only stock backup of an EPS that runs the angle firmware
+    question = (tr("Restore the stock EPS firmware first, in Developer, EPS Firmware. Uninstalling deletes your EPS backup, " +
+                      "and the EPS cannot go back to stock without it. Uninstall anyway?")
+                if needs_its_backup() else tr("Are you sure you want to uninstall?"))
+    dialog = ConfirmDialog(question, tr("Uninstall"), callback=handle_uninstall_confirmation)
     gui_app.push_widget(dialog)
 
   def _on_auto_updates_toggle(self, enabled: bool):

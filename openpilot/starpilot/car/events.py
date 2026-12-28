@@ -16,6 +16,9 @@ def event_rules(cp) -> dict:
   if cp.brand == "leapmotor":
     from openpilot.starpilot.car.leapmotor.events import event_rules as leapmotor_rules
     return leapmotor_rules(cp)
+  if cp.brand == "mazda":
+    from openpilot.starpilot.car.mazda.angle_eps_events import event_rules as mazda_rules
+    return mazda_rules(cp)
   return {}
 
 

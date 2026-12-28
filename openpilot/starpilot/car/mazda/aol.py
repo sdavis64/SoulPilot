@@ -14,7 +14,8 @@ def policy_for(cp):
 
 def native_profile_supported(model, param):
   # 0 on the CX-5/CX-9, the EPS envelope alone on the 2014 Mazda3 (stock_aol.RELAY_CARS)
-  return model == int(structs.CarParams.SafetyModel.mazda) and param in (0, int(MazdaSafetyFlags.EPS_HW))
+  return model == int(structs.CarParams.SafetyModel.mazda) and param in (
+    0, int(MazdaSafetyFlags.EPS_HW), int(MazdaSafetyFlags.EPS_HW | MazdaSafetyFlags.ANGLE))
 
 
 def native_accepts_cp(cp, model, param):

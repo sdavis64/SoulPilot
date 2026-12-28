@@ -219,6 +219,12 @@ class LateralLagEstimator:
     self.points = Points(window_len)
     self.block_avg = BlockAverage(self.block_count, self.block_size, valid_blocks, initial_lag)
 
+  def set_steer_actuator_delay(self, delay: float, estimate: tuple[float, int] | None = None):
+    """The EPS firmware's own delay replaces CarParams': the starting point, unless there is an estimate learnt on that firmware"""
+    self.initial_lag = delay + 0.2
+    lag, valid_blocks = estimate if estimate is not None else (self.initial_lag, 0)
+    self.reset(lag, valid_blocks)
+
   def get_msg(self, valid: bool, debug: bool = False) -> capnp._DynamicStructBuilder:
     msg = messaging.new_message('lateralDelay')
 
@@ -362,6 +368,14 @@ class LateralLagEstimator:
     return lag, corr, confidence
 
 
+def checked_lag(ld) -> tuple[float, int]:
+  lag, valid_blocks, status, version = ld.lateralDelayEstimate, ld.validBlocks, ld.status, ld.version
+  assert valid_blocks <= BLOCK_NUM, "Invalid number of valid blocks"
+  assert status != log.LateralDelay.Status.invalid, "Lag estimate is invalid"
+  assert version == VERSION, f"Lag estimate is from a different version (got {version}, expected {VERSION})"
+  return lag, valid_blocks
+
+
 def retrieve_initial_lag(params: Params, CP: car.CarParams):
   last_lag_data = get_cache(params, "LiveDelay")
   last_carparams_data = get_cache(params, "CarParamsPrevRoute")
@@ -373,11 +387,7 @@ def retrieve_initial_lag(params: Params, CP: car.CarParams):
         if last_CP.carFingerprint != CP.carFingerprint:
           raise Exception("Car model mismatch")
 
-        lag, valid_blocks, status, version = ld.lateralDelayEstimate, ld.validBlocks, ld.status, ld.version
-        assert valid_blocks <= BLOCK_NUM, "Invalid number of valid blocks"
-        assert status != log.LateralDelay.Status.invalid, "Lag estimate is invalid"
-        assert version == VERSION, f"Lag estimate is from a different version (got {version}, expected {VERSION})"
-        return lag, valid_blocks
+        return checked_lag(ld)
     except Exception as e:
       cloudlog.error(f"Failed to retrieve initial lag: {e}")
       params.remove("LiveDelay")
@@ -400,12 +410,21 @@ def main():
   lag_learner = LateralLagEstimator(CP, 1. / SERVICE_LIST['deviceMotion'].frequency)
   from openpilot.starpilot.lateral.gm_geometry_runtime import GeometryPublicationOwner
   geometry_owner = GeometryPublicationOwner(params, CP)
-  if (initial_lag_params := retrieve_initial_lag(params, CP)) is not None:
+  from openpilot.starpilot.car.mazda.angle_lag import ANGLE_KEY, AngleLag, lag_cache_key
+  angle_lag, angle_sm = None, None
+  if lag_cache_key(CP) == ANGLE_KEY:
+    angle_lag = AngleLag(params, CP, checked_lag)
+    angle_sm = messaging.SubMaster(['starpilotCarState'])  # its own, so it is never part of the checks below
+  elif (initial_lag_params := retrieve_initial_lag(params, CP)) is not None:
     lag, valid_blocks = initial_lag_params
     lag_learner.reset(lag, valid_blocks)
 
   while True:
     sm.update()
+    if angle_lag is not None and angle_sm is not None:
+      angle_sm.update(0)
+      if angle_sm.updated['starpilotCarState']:
+        angle_lag.update(angle_sm['starpilotCarState'].angleEps, lag_learner)
     if sm.all_checks():
       for which in sorted(sm.updated.keys(), key=lambda x: sm.logMonoTime[x]):
         if sm.updated[which]:
@@ -421,4 +440,7 @@ def main():
       pm.send('lateralDelay', lag_msg_dat)
 
       if sm.frame % 1200 == 0: # cache every 60 seconds
-        put_cache(params, "LiveDelay", lag_msg)
+        if angle_lag is not None:
+          angle_lag.write(lag_msg)
+        else:
+          put_cache(params, "LiveDelay", lag_msg)

@@ -10,6 +10,12 @@ CARS = frozenset((CAR.MAZDA_CX5, CAR.MAZDA_CX5_2022, CAR.MAZDA_CX9_2021))
 # because a 2014 with this camera and EPS doesn't look like any one car, so a fixed fingerprint is fine here.
 RELAY_CARS = frozenset((CAR.MAZDA_3_2014,))
 RELAY_FLAGS = int(MazdaFlags.GEN1 | MazdaFlags.STEER_TO_ZERO_EPS)
+# The same EPS with the angle firmware (angle.py). openpilot holds it in standby the whole time, so the camera is still
+# out of it. V6 with "Steer by Angle" off never steers, so it isn't in here.
+ANGLE_RELAY_FLAGS = frozenset((
+  RELAY_FLAGS | int(MazdaFlags.ANGLE_EPS),
+  RELAY_FLAGS | int(MazdaFlags.ANGLE_EPS | MazdaFlags.ANGLE_EPS_V6),
+))
 
 
 def safety_param(cp):
@@ -19,6 +25,8 @@ def safety_param(cp):
     return 0
   if cp.carFingerprint in RELAY_CARS and int(cp.flags) == RELAY_FLAGS:
     return int(MazdaSafetyFlags.EPS_HW)
+  if cp.carFingerprint in RELAY_CARS and int(cp.flags) in ANGLE_RELAY_FLAGS:
+    return int(MazdaSafetyFlags.EPS_HW | MazdaSafetyFlags.ANGLE)
   return None
 
 

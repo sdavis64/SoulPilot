@@ -323,7 +323,8 @@ class Car(VehicleKeepalive):
 
       self.CI = get_car(*self.can_callbacks, obd_callback(self.params), alpha_long_allowed, is_release, cached_params,
                         pre_create_hook=pre_create_hook,
-                        forced_candidate=startup_candidate(self.params, developer_fingerprint=bool(os.getenv('FINGERPRINT'))))
+                        forced_candidate=startup_candidate(self.params, developer_fingerprint=bool(os.getenv('FINGERPRINT'))),
+                        mazda_steer_by_angle=self.params.get("MazdaEpsAngleMode", return_default=True) is not False)
       self.RI = interfaces[self.CI.CP.carFingerprint].RadarInterface(self.CI.CP)
       self.CP = self.CI.CP
 
@@ -333,6 +334,12 @@ class Car(VehicleKeepalive):
       if RI is None:
         raise ValueError('explicit car interface requires a radar interface')
       self.RI = RI
+
+    # A Mazda angle EPS that is done steering for this drive stays so when card restarts
+    self.angle_eps_off = None
+    if self.CP.brand == 'mazda' and getattr(self.CI.CS, 'angle_eps', False):
+      from openpilot.starpilot.car.mazda.angle_eps import AngleEpsOff
+      self.angle_eps_off = AngleEpsOff(self.params, self.CI.CS)
 
     self.volt_cc_selected = gm_cc_transport_required(self.CP)
     self.volt_cc_boot_offset_ns = None
@@ -1300,7 +1307,7 @@ class Car(VehicleKeepalive):
         self.learning_feedback_publication = None
     if self.CP.brand == 'mazda':
       from openpilot.starpilot.car.mazda.dashboard import compose
-      companion = compose(self.CP, self.CI.CS, CS, companion, car_state_stamp=int(cs_send.logMonoTime))
+      companion = compose(self.CP, self.CI.CS, CS, companion, car_state_stamp=int(cs_send.logMonoTime), controller=self.CI.CC)
     elif self.CP.brand == 'hyundai':
       from openpilot.starpilot.car.hyundai.dashboard import compose as hyundai_compose
       companion = hyundai_compose(self.CP, self.CI.CS, CS, companion, car_state_stamp=int(cs_send.logMonoTime))
@@ -1977,6 +1984,8 @@ class Car(VehicleKeepalive):
       settings_worker = getattr(self, 'conditional_settings_worker', None)
       if settings_worker is not None:
         settings_worker.refresh(time.monotonic_ns())
+      if getattr(self, 'angle_eps_off', None) is not None:
+        self.angle_eps_off.flush()
       self.is_metric = self.params.get_bool("IsMetric")
       self.experimental_mode = self.params.get_bool("ExperimentalMode") and self.CP.openpilotLongitudinalControl
       self.initial_cruise_speed = self.params.get("InitialCruiseSpeedKph", return_default=True)

@@ -67,6 +67,7 @@ NEEDS: dict[str, tuple[str, str]] = {
   "ToyotaEnhancedBsm": (CAR, ALWAYS),
   "JeepBrakeHold": (CAR, ALWAYS),
   "MazdaLidarLead": (CAR, ALWAYS),
+  "MazdaEpsAngleMode": (CAR, ALWAYS),
   "PacificaHybridEcoEnabled": (CAR, ALWAYS),
   "PacificaHybridEcoMaxFutureSpeed": (CAR, ALWAYS),
   "KonaRadarTesting": (CAR, ALWAYS),

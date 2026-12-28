@@ -204,7 +204,7 @@ void fill_panda_can_state(cereal::PandaState::PandaCanState::Builder &cs, const 
 }
 
 std::optional<bool> send_panda_states(PubMaster *pm, const std::vector<Panda *> &pandas, bool is_onroad, bool spoofing_started,
-                                      AolPandaStateSnapshot *snapshot = nullptr) {
+                                      bool eps_flash, bool eps_listen, AolPandaStateSnapshot *snapshot = nullptr) {
   if (snapshot) *snapshot = {};
   bool ignition_local = false;
   std::vector<health_t> states;
@@ -254,14 +254,25 @@ std::optional<bool> send_panda_states(PubMaster *pm, const std::vector<Panda *> 
       panda->set_safety_model(cereal::CarParams::SafetyModel::NO_OUTPUT);
     }
 
-    bool power_save_desired = !ignition_local;
+    // eps_flash (EpsFlashSession, offroad only): epsflashd talks to the EPS through sendcan. The CAN transceivers
+    // stay on whatever the ignition does, so the EPS boot's start-up window is caught after an ignition cycle.
+    // eps_listen (EpsFlashListen, offroad only, the EPS page open): the transceivers stay on with the ignition off and
+    // the safety mode unchanged, so epsflashd can see the car's bus go quiet before an install.
+    // Both from ZoomPilot by Zeph Leggett.
+    bool power_save_desired = !ignition_local && !eps_flash && !eps_listen;
     if (((health.flags_pkt & HEALTH_FLAG_POWER_SAVE_ENABLED) != 0U) != power_save_desired) {
       panda->set_power_saving(power_save_desired);
     }
 
     // set safety mode to NO_OUTPUT when car is off or we're not onroad. ELM327 is an alternative if we want to leverage athenad/connect
+    // eps_flash: ELM327 instead, relay closed as in NO_OUTPUT; it lets 8-byte frames out on 0x600-0x7FF only, and
+    // epsflashd narrows that to 0x730 and 0x6B0 (eps_flash/canio.py)
     bool should_close_relay = !ignition_local || !is_onroad;
-    if (should_close_relay && (health.safety_mode_pkt != (uint8_t)(cereal::CarParams::SafetyModel::NO_OUTPUT))) {
+    if (should_close_relay && eps_flash) {
+      if ((health.safety_mode_pkt != (uint8_t)(cereal::CarParams::SafetyModel::ELM327)) || (health.safety_param_pkt != 1U)) {
+        panda->set_safety_model(cereal::CarParams::SafetyModel::ELM327, 1U);
+      }
+    } else if (should_close_relay && (health.safety_mode_pkt != (uint8_t)(cereal::CarParams::SafetyModel::NO_OUTPUT))) {
       panda->set_safety_model(cereal::CarParams::SafetyModel::NO_OUTPUT);
     }
 
@@ -323,7 +334,7 @@ void send_peripheral_state(Panda *panda, PubMaster *pm) {
 }
 
 void process_panda_state(std::vector<Panda *> &pandas, PubMaster *pm, bool engaged, bool is_onroad,
-                         bool spoofing_started, AolPandaStateSnapshot *snapshot = nullptr) {
+                         bool spoofing_started, bool eps_flash, bool eps_listen, AolPandaStateSnapshot *snapshot = nullptr) {
   if (snapshot) *snapshot = {};
   std::vector<std::string> connected_serials;
   for (Panda *p : pandas) {
@@ -331,7 +342,7 @@ void process_panda_state(std::vector<Panda *> &pandas, PubMaster *pm, bool engag
   }
 
   {
-    auto ignition_opt = send_panda_states(pm, pandas, is_onroad, spoofing_started, snapshot);
+    auto ignition_opt = send_panda_states(pm, pandas, is_onroad, spoofing_started, eps_flash, eps_listen, snapshot);
     if (!ignition_opt) {
       LOGE("Failed to get ignition_opt");
       return;
@@ -470,12 +481,16 @@ void pandad_run(std::vector<Panda *> &pandas) {
   Panda *previous_aol_owner = nullptr;
   bool engaged = false;
   bool is_onroad = false;
+  bool eps_flash = false;
+  bool eps_listen = false;
+  Params params;
   constexpr AolSafetyProfile aol_profiles[] = {HONDA_AOL_PROFILE, HONDA_STOCK_AOL_PROFILE, HONDA_NIDEC_AOL_PROFILE, HYUNDAI_AOL_PROFILE, HYUNDAI_CLASSIC_AOL_PROFILE, HYUNDAI_LEGACY_AOL_PROFILE, GM_AOL_PROFILE, FORD_AOL_PROFILE, MAZDA_AOL_PROFILE, RIVIAN_AOL_PROFILE, CHRYSLER_AOL_PROFILE, TESLA_PREAP_AOL_PROFILE, TESLA_SCREEN_AOL_PROFILE, TOYOTA_AOL_PROFILE, NISSAN_AOL_PROFILE, VOLKSWAGEN_STOCK_AOL_PROFILE, VOLKSWAGEN_LONG_AOL_PROFILE, VOLKSWAGEN_MEB_AOL_PROFILE, VOLKSWAGEN_PQ_AOL_PROFILE, SUBARU_AOL_PROFILE, VOLVO_AOL_PROFILE};
   const AolProfileRegistry aol_registry{aol_profiles, std::size(aol_profiles)};
   AolAxisNegotiator aol_negotiator(aol_registry);
   VolkswagenManualAolStartupPoll vw_startup_poll;
   // Main loop: receive CAN first, then process lower priority panda and peripheral state.
   while (!do_exit) {
+    const uint64_t tick = nanos_since_boot();
     if (!check_all_connected(pandas)) { break; }
     { can_recv(pandas, &pm); }
 
@@ -530,8 +545,10 @@ void pandad_run(std::vector<Panda *> &pandas) {
       if (aol_write_ok) {
         engaged = engaged || (plan.request_mask & 0x3U) != 0U || plan.retain_lateral_arm;
       }
+      eps_flash = !is_onroad && params.getBool("EpsFlashSession");
+      eps_listen = !is_onroad && params.getBool("EpsFlashListen");
       AolPandaStateSnapshot inventory;
-      { process_panda_state(pandas, &pm, engaged, is_onroad, spoofing_started, &inventory); }
+      { process_panda_state(pandas, &pm, engaged, is_onroad, spoofing_started, eps_flash, eps_listen, &inventory); }
       std::optional<aol_safety_health_t> aol_after;
       { aol_after = (aol_write_ok && panda_safety.aolOwner() == panda) ? panda->get_aol_safety_state() : std::nullopt; }
       if (aol_after && !panda_safety.aolStatusMatches(panda, *aol_after)) aol_after.reset();
@@ -589,6 +606,14 @@ void pandad_run(std::vector<Panda *> &pandas) {
         }
       }
     }
+
+    // An EPS backup waits for the reply to every 5 bytes: collect CAN every 2 ms, not once a tick. The last one starts
+    // early enough to leave the tick at 10 ms.
+    while (eps_flash && !do_exit && nanos_since_boot() - tick < 7e6) {
+      util::sleep_for(2);
+      can_recv(pandas, &pm);
+    }
+
     { rk.keepTime(); }
   }
 

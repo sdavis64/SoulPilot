@@ -333,7 +333,7 @@ def fingerprint(can_recv: CanRecvCallable, can_send: CanSendCallable, set_obd_mu
 
 def get_car(can_recv: CanRecvCallable, can_send: CanSendCallable, set_obd_multiplexing: ObdCallback, alpha_long_allowed: bool,
             is_release: bool, cached_params: CarParamsT | None = None, pre_create_hook=None,
-            forced_candidate: str | None = None):
+            forced_candidate: str | None = None, mazda_steer_by_angle: bool = True):
   if forced_candidate is not None and forced_candidate not in interfaces:
     raise ValueError('forced vehicle is not registered')
   if forced_candidate is not None and cached_params is not None and cached_params.carFingerprint != forced_candidate:
@@ -400,7 +400,16 @@ def get_car(can_recv: CanRecvCallable, can_send: CanSendCallable, set_obd_multip
   params_options = {'auto_pedal': False} if source == CarParams.FingerprintSource.fixed and candidate in interface_names['gm'] else {}
   if candidate in (GM.GMC_YUKON_CC, HYUNDAI.HYUNDAI_KONA_EV_2023_NON_SCC):
     params_options['vin'] = vin
-  CP: CarParams = CarInterface.get_params(candidate, fingerprints, car_fw, alpha_long_allowed, is_release, docs=False, **params_options)
+  # The angle EPS with "Steer by Angle" off is set up as the stock EPS it was built from (V6 never steers by torque, so it
+  # doesn't steer at all then). carFw keeps what the EPS answered.
+  params_fw, v6_angle_mode_off = car_fw, False
+  if candidate in interface_names['mazda'] and not mazda_steer_by_angle:
+    from opendbc.car.mazda.angle_mode import car_fw_for_params
+    from opendbc.car.mazda.values import MazdaFlags
+    params_fw, v6_angle_mode_off = car_fw_for_params(car_fw, mazda_steer_by_angle), True
+  CP: CarParams = CarInterface.get_params(candidate, fingerprints, params_fw, alpha_long_allowed, is_release, docs=False, **params_options)
+  if v6_angle_mode_off and CP.flags & MazdaFlags.ANGLE_EPS_V6:
+    CP.flags |= MazdaFlags.V6_ANGLE_MODE_OFF.value
   CP.carVin = vin
   CP.carFw = car_fw
   CP.fingerprintSource = source

@@ -82,5 +82,15 @@
     "text": "Finish setup. Pair your device with comma connect to view recent drives and bookmarked routes.",
     "severity": -2,
     "icon": "icons_mici/settings/device/green_settings.png"
+  },
+  "Offroad_EpsUnfinished": {
+    "text": "Power steering %1 off. Do not drive. Finish the EPS update in Developer, EPS firmware.",
+    "severity": 1,
+    "_comment": "Append 'is' when the EPS was read in its boot, 'may be' when only the record of the flash says so."
+  },
+  "Offroad_EpsUpdate": {
+    "text": "EPS update available. %1 can be installed in Developer, EPS firmware.",
+    "severity": -1,
+    "_comment": "Append the release to the alert text."
   }
 }
