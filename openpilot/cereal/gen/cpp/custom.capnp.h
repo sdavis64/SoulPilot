@@ -76,6 +76,49 @@ enum class Family_b03bf8f7c878937a: uint16_t {
 CAPNP_DECLARE_ENUM(Family, b03bf8f7c878937a);
 CAPNP_DECLARE_SCHEMA(af3712fe799c76ce);
 CAPNP_DECLARE_SCHEMA(f35cc4560bbf6ec2);
+CAPNP_DECLARE_SCHEMA(f8fbfe8cb45f0a31);
+CAPNP_DECLARE_SCHEMA(b9af4399ee563406);
+enum class LawWarning_b9af4399ee563406: uint16_t {
+  OFF,
+  TAKE_CONTROL,
+  TAKE_CONTROL_HELD,
+  HOLDING,
+};
+CAPNP_DECLARE_ENUM(LawWarning, b9af4399ee563406);
+CAPNP_DECLARE_SCHEMA(d98296f9bc21f7dd);
+enum class Cause_d98296f9bc21f7dd: uint16_t {
+  NONE,
+  NO_TELEMETRY,
+  BUILD,
+  EPS_FAULT,
+  ANGLE_INVALID,
+  SPEED_INVALID,
+  SPEED_UNKNOWN,
+  SPEED_MISMATCH,
+  REF_PENDING,
+  REF_CHECK,
+  TARGET_CLAMP,
+  PANDA_REFUSED,
+  NOT_RUNNING,
+  OTHER,
+  CALL_GAP,
+  STATE_FAULT,
+  CAL_UNKNOWN,
+  TRACKING,
+  BUILD_OLD,
+  BUILD_NEW,
+  CAL_INVALID,
+  PROTOCOL,
+  PLAUSIBILITY,
+  YAW_CHECK,
+  SENDER_CHECK,
+  AUTH_LOST,
+  MOTOR_MODE,
+  SERVICE,
+  SET_INVALID,
+  ANGLE_MODE_OFF,
+};
+CAPNP_DECLARE_ENUM(Cause, d98296f9bc21f7dd);
 CAPNP_DECLARE_SCHEMA(911f05bba9c1fc1f);
 CAPNP_DECLARE_SCHEMA(918d19aa5875c92d);
 CAPNP_DECLARE_SCHEMA(de92e382e2400293);
@@ -669,12 +712,32 @@ struct StarPilotCarState {
   class Reader;
   class Builder;
   class Pipeline;
+  struct AngleEps;
   struct ToyotaCruise;
   struct Gps;
   struct FeedbackPublication;
 
   struct _capnpPrivate {
-    CAPNP_DECLARE_STRUCT_HEADER(f35cc4560bbf6ec2, 4, 7)
+    CAPNP_DECLARE_STRUCT_HEADER(f35cc4560bbf6ec2, 4, 8)
+    #if !CAPNP_LITE
+    static constexpr ::capnp::_::RawBrandedSchema const* brand() { return &schema->defaultBrand; }
+    #endif  // !CAPNP_LITE
+  };
+};
+
+struct StarPilotCarState::AngleEps {
+  AngleEps() = delete;
+
+  class Reader;
+  class Builder;
+  class Pipeline;
+  typedef ::capnp::schemas::LawWarning_b9af4399ee563406 LawWarning;
+
+  typedef ::capnp::schemas::Cause_d98296f9bc21f7dd Cause;
+
+
+  struct _capnpPrivate {
+    CAPNP_DECLARE_STRUCT_HEADER(f8fbfe8cb45f0a31, 12, 0)
     #if !CAPNP_LITE
     static constexpr ::capnp::_::RawBrandedSchema const* brand() { return &schema->defaultBrand; }
     #endif  // !CAPNP_LITE
@@ -3690,6 +3753,9 @@ public:
 
   inline bool getLidarBlocked() const;
 
+  inline bool hasAngleEps() const;
+  inline  ::cereal::StarPilotCarState::AngleEps::Reader getAngleEps() const;
+
 private:
   ::capnp::_::StructReader _reader;
   template <typename, ::capnp::Kind>
@@ -3911,6 +3977,13 @@ public:
   inline bool getLidarBlocked();
   inline void setLidarBlocked(bool value);
 
+  inline bool hasAngleEps();
+  inline  ::cereal::StarPilotCarState::AngleEps::Builder getAngleEps();
+  inline void setAngleEps( ::cereal::StarPilotCarState::AngleEps::Reader value);
+  inline  ::cereal::StarPilotCarState::AngleEps::Builder initAngleEps();
+  inline void adoptAngleEps(::capnp::Orphan< ::cereal::StarPilotCarState::AngleEps>&& value);
+  inline ::capnp::Orphan< ::cereal::StarPilotCarState::AngleEps> disownAngleEps();
+
 private:
   ::capnp::_::StructBuilder _builder;
   template <typename, ::capnp::Kind>
@@ -3936,6 +4009,338 @@ public:
   inline  ::cereal::StarPilotCarState::FeedbackPublication::Pipeline getFeedbackPublication();
   inline  ::cereal::StarPilotCarState::ToyotaCruise::Pipeline getToyotaCruise();
   inline  ::cereal::StarPilotCarControl::SteeringLimitInfo::Pipeline getSteeringLimitInfo();
+  inline  ::cereal::StarPilotCarState::AngleEps::Pipeline getAngleEps();
+private:
+  ::capnp::AnyPointer::Pipeline _typeless;
+  friend class ::capnp::PipelineHook;
+  template <typename, ::capnp::Kind>
+  friend struct ::capnp::ToDynamic_;
+};
+#endif  // !CAPNP_LITE
+
+class StarPilotCarState::AngleEps::Reader {
+public:
+  typedef AngleEps Reads;
+
+  Reader() = default;
+  inline explicit Reader(::capnp::_::StructReader base): _reader(base) {}
+
+  inline ::capnp::MessageSize totalSize() const {
+    return _reader.totalSize().asPublic();
+  }
+
+#if !CAPNP_LITE
+  inline ::kj::StringTree toString() const {
+    return ::capnp::_::structString(_reader, *_capnpPrivate::brand());
+  }
+#endif  // !CAPNP_LITE
+
+  inline  ::cereal::StarPilotCarState::AngleEps::Cause getCause() const;
+
+  inline  ::uint8_t getEpsReason() const;
+
+  inline bool getAtLimit() const;
+
+  inline  ::cereal::StarPilotCarState::AngleEps::Cause getFeedbackCause() const;
+
+  inline bool getFaultSelfClearing() const;
+
+  inline  ::uint8_t getSeeds() const;
+
+  inline float getSteerActuatorDelay() const;
+
+  inline  ::uint8_t getFirmwareBuild() const;
+
+  inline  ::uint16_t getFirmwareCalId() const;
+
+  inline bool getDSat() const;
+
+  inline bool getStockClip() const;
+
+  inline bool getTargetClamp() const;
+
+  inline  ::uint8_t getAuthority() const;
+
+  inline  ::int16_t getMotor() const;
+
+  inline  ::uint8_t getHands() const;
+
+  inline bool getDriverAssist() const;
+
+  inline bool getDriverOppose() const;
+
+  inline float getThetaTrim() const;
+
+  inline bool getThetaTrimLearn() const;
+
+  inline bool getHasMeasurement() const;
+
+  inline  ::int16_t getCoarseOffset() const;
+
+  inline  ::uint16_t getCoarseConf() const;
+
+  inline  ::int8_t getLagSample() const;
+
+  inline  ::uint8_t getAbsOkB() const;
+
+  inline  ::uint8_t getFineBad() const;
+
+  inline  ::uint16_t getPassTimer() const;
+
+  inline  ::uint16_t getPassTimerMax() const;
+
+  inline bool getHasLimit() const;
+
+  inline  ::uint8_t getLimitSetId() const;
+
+  inline  ::uint16_t getLimitEnvK() const;
+
+  inline  ::uint8_t getLimitFlags() const;
+
+  inline  ::uint32_t getLimitPages() const;
+
+  inline  ::uint32_t getZonePages() const;
+
+  inline  ::uint32_t getTwinPages() const;
+
+  inline  ::uint32_t getRatePages() const;
+
+  inline  ::uint32_t getFlagPagesHandsOff() const;
+
+  inline  ::uint16_t getAppliedLimit() const;
+
+  inline  ::uint16_t getAppliedSlew() const;
+
+  inline bool getHasSpeedCheck() const;
+
+  inline float getEpsSpeedDiff() const;
+
+  inline float getEpsSpeedDiffMax() const;
+
+  inline  ::uint32_t getWheelRateExcursions() const;
+
+  inline  ::uint32_t getWheelRateExcursionsHandsOff() const;
+
+  inline float getWheelRateRatioMax() const;
+
+  inline  ::uint32_t getCeilingOverFrames() const;
+
+  inline  ::int16_t getCeilingOverMax() const;
+
+  inline  ::uint32_t getWheelRateStopExcursionsHandsOff() const;
+
+  inline bool getLawSuspect() const;
+
+  inline bool getLawFault() const;
+
+  inline  ::cereal::StarPilotCarState::AngleEps::LawWarning getLawWarning() const;
+
+  inline bool getUnaskedTorque() const;
+
+  inline bool getUnaskedTorqueSeen() const;
+
+private:
+  ::capnp::_::StructReader _reader;
+  template <typename, ::capnp::Kind>
+  friend struct ::capnp::ToDynamic_;
+  template <typename, ::capnp::Kind>
+  friend struct ::capnp::_::PointerHelpers;
+  template <typename, ::capnp::Kind>
+  friend struct ::capnp::List;
+  friend class ::capnp::MessageBuilder;
+  friend class ::capnp::Orphanage;
+};
+
+class StarPilotCarState::AngleEps::Builder {
+public:
+  typedef AngleEps Builds;
+
+  Builder() = delete;  // Deleted to discourage incorrect usage.
+                       // You can explicitly initialize to nullptr instead.
+  inline Builder(decltype(nullptr)) {}
+  inline explicit Builder(::capnp::_::StructBuilder base): _builder(base) {}
+  inline operator Reader() const { return Reader(_builder.asReader()); }
+  inline Reader asReader() const { return *this; }
+
+  inline ::capnp::MessageSize totalSize() const { return asReader().totalSize(); }
+#if !CAPNP_LITE
+  inline ::kj::StringTree toString() const { return asReader().toString(); }
+#endif  // !CAPNP_LITE
+
+  inline  ::cereal::StarPilotCarState::AngleEps::Cause getCause();
+  inline void setCause( ::cereal::StarPilotCarState::AngleEps::Cause value);
+
+  inline  ::uint8_t getEpsReason();
+  inline void setEpsReason( ::uint8_t value);
+
+  inline bool getAtLimit();
+  inline void setAtLimit(bool value);
+
+  inline  ::cereal::StarPilotCarState::AngleEps::Cause getFeedbackCause();
+  inline void setFeedbackCause( ::cereal::StarPilotCarState::AngleEps::Cause value);
+
+  inline bool getFaultSelfClearing();
+  inline void setFaultSelfClearing(bool value);
+
+  inline  ::uint8_t getSeeds();
+  inline void setSeeds( ::uint8_t value);
+
+  inline float getSteerActuatorDelay();
+  inline void setSteerActuatorDelay(float value);
+
+  inline  ::uint8_t getFirmwareBuild();
+  inline void setFirmwareBuild( ::uint8_t value);
+
+  inline  ::uint16_t getFirmwareCalId();
+  inline void setFirmwareCalId( ::uint16_t value);
+
+  inline bool getDSat();
+  inline void setDSat(bool value);
+
+  inline bool getStockClip();
+  inline void setStockClip(bool value);
+
+  inline bool getTargetClamp();
+  inline void setTargetClamp(bool value);
+
+  inline  ::uint8_t getAuthority();
+  inline void setAuthority( ::uint8_t value);
+
+  inline  ::int16_t getMotor();
+  inline void setMotor( ::int16_t value);
+
+  inline  ::uint8_t getHands();
+  inline void setHands( ::uint8_t value);
+
+  inline bool getDriverAssist();
+  inline void setDriverAssist(bool value);
+
+  inline bool getDriverOppose();
+  inline void setDriverOppose(bool value);
+
+  inline float getThetaTrim();
+  inline void setThetaTrim(float value);
+
+  inline bool getThetaTrimLearn();
+  inline void setThetaTrimLearn(bool value);
+
+  inline bool getHasMeasurement();
+  inline void setHasMeasurement(bool value);
+
+  inline  ::int16_t getCoarseOffset();
+  inline void setCoarseOffset( ::int16_t value);
+
+  inline  ::uint16_t getCoarseConf();
+  inline void setCoarseConf( ::uint16_t value);
+
+  inline  ::int8_t getLagSample();
+  inline void setLagSample( ::int8_t value);
+
+  inline  ::uint8_t getAbsOkB();
+  inline void setAbsOkB( ::uint8_t value);
+
+  inline  ::uint8_t getFineBad();
+  inline void setFineBad( ::uint8_t value);
+
+  inline  ::uint16_t getPassTimer();
+  inline void setPassTimer( ::uint16_t value);
+
+  inline  ::uint16_t getPassTimerMax();
+  inline void setPassTimerMax( ::uint16_t value);
+
+  inline bool getHasLimit();
+  inline void setHasLimit(bool value);
+
+  inline  ::uint8_t getLimitSetId();
+  inline void setLimitSetId( ::uint8_t value);
+
+  inline  ::uint16_t getLimitEnvK();
+  inline void setLimitEnvK( ::uint16_t value);
+
+  inline  ::uint8_t getLimitFlags();
+  inline void setLimitFlags( ::uint8_t value);
+
+  inline  ::uint32_t getLimitPages();
+  inline void setLimitPages( ::uint32_t value);
+
+  inline  ::uint32_t getZonePages();
+  inline void setZonePages( ::uint32_t value);
+
+  inline  ::uint32_t getTwinPages();
+  inline void setTwinPages( ::uint32_t value);
+
+  inline  ::uint32_t getRatePages();
+  inline void setRatePages( ::uint32_t value);
+
+  inline  ::uint32_t getFlagPagesHandsOff();
+  inline void setFlagPagesHandsOff( ::uint32_t value);
+
+  inline  ::uint16_t getAppliedLimit();
+  inline void setAppliedLimit( ::uint16_t value);
+
+  inline  ::uint16_t getAppliedSlew();
+  inline void setAppliedSlew( ::uint16_t value);
+
+  inline bool getHasSpeedCheck();
+  inline void setHasSpeedCheck(bool value);
+
+  inline float getEpsSpeedDiff();
+  inline void setEpsSpeedDiff(float value);
+
+  inline float getEpsSpeedDiffMax();
+  inline void setEpsSpeedDiffMax(float value);
+
+  inline  ::uint32_t getWheelRateExcursions();
+  inline void setWheelRateExcursions( ::uint32_t value);
+
+  inline  ::uint32_t getWheelRateExcursionsHandsOff();
+  inline void setWheelRateExcursionsHandsOff( ::uint32_t value);
+
+  inline float getWheelRateRatioMax();
+  inline void setWheelRateRatioMax(float value);
+
+  inline  ::uint32_t getCeilingOverFrames();
+  inline void setCeilingOverFrames( ::uint32_t value);
+
+  inline  ::int16_t getCeilingOverMax();
+  inline void setCeilingOverMax( ::int16_t value);
+
+  inline  ::uint32_t getWheelRateStopExcursionsHandsOff();
+  inline void setWheelRateStopExcursionsHandsOff( ::uint32_t value);
+
+  inline bool getLawSuspect();
+  inline void setLawSuspect(bool value);
+
+  inline bool getLawFault();
+  inline void setLawFault(bool value);
+
+  inline  ::cereal::StarPilotCarState::AngleEps::LawWarning getLawWarning();
+  inline void setLawWarning( ::cereal::StarPilotCarState::AngleEps::LawWarning value);
+
+  inline bool getUnaskedTorque();
+  inline void setUnaskedTorque(bool value);
+
+  inline bool getUnaskedTorqueSeen();
+  inline void setUnaskedTorqueSeen(bool value);
+
+private:
+  ::capnp::_::StructBuilder _builder;
+  template <typename, ::capnp::Kind>
+  friend struct ::capnp::ToDynamic_;
+  friend class ::capnp::Orphanage;
+  template <typename, ::capnp::Kind>
+  friend struct ::capnp::_::PointerHelpers;
+};
+
+#if !CAPNP_LITE
+class StarPilotCarState::AngleEps::Pipeline {
+public:
+  typedef AngleEps Pipelines;
+
+  inline Pipeline(decltype(nullptr)): _typeless(nullptr) {}
+  inline explicit Pipeline(::capnp::AnyPointer::Pipeline&& typeless)
+      : _typeless(kj::mv(typeless)) {}
+
 private:
   ::capnp::AnyPointer::Pipeline _typeless;
   friend class ::capnp::PipelineHook;
@@ -18834,6 +19239,773 @@ inline bool StarPilotCarState::Builder::getLidarBlocked() {
 inline void StarPilotCarState::Builder::setLidarBlocked(bool value) {
   _builder.setDataField<bool>(
       ::capnp::bounded<108>() * ::capnp::ELEMENTS, value);
+}
+
+inline bool StarPilotCarState::Reader::hasAngleEps() const {
+  return !_reader.getPointerField(
+      ::capnp::bounded<7>() * ::capnp::POINTERS).isNull();
+}
+inline bool StarPilotCarState::Builder::hasAngleEps() {
+  return !_builder.getPointerField(
+      ::capnp::bounded<7>() * ::capnp::POINTERS).isNull();
+}
+inline  ::cereal::StarPilotCarState::AngleEps::Reader StarPilotCarState::Reader::getAngleEps() const {
+  return ::capnp::_::PointerHelpers< ::cereal::StarPilotCarState::AngleEps>::get(_reader.getPointerField(
+      ::capnp::bounded<7>() * ::capnp::POINTERS));
+}
+inline  ::cereal::StarPilotCarState::AngleEps::Builder StarPilotCarState::Builder::getAngleEps() {
+  return ::capnp::_::PointerHelpers< ::cereal::StarPilotCarState::AngleEps>::get(_builder.getPointerField(
+      ::capnp::bounded<7>() * ::capnp::POINTERS));
+}
+#if !CAPNP_LITE
+inline  ::cereal::StarPilotCarState::AngleEps::Pipeline StarPilotCarState::Pipeline::getAngleEps() {
+  return  ::cereal::StarPilotCarState::AngleEps::Pipeline(_typeless.getPointerField(7));
+}
+#endif  // !CAPNP_LITE
+inline void StarPilotCarState::Builder::setAngleEps( ::cereal::StarPilotCarState::AngleEps::Reader value) {
+  ::capnp::_::PointerHelpers< ::cereal::StarPilotCarState::AngleEps>::set(_builder.getPointerField(
+      ::capnp::bounded<7>() * ::capnp::POINTERS), value);
+}
+inline  ::cereal::StarPilotCarState::AngleEps::Builder StarPilotCarState::Builder::initAngleEps() {
+  return ::capnp::_::PointerHelpers< ::cereal::StarPilotCarState::AngleEps>::init(_builder.getPointerField(
+      ::capnp::bounded<7>() * ::capnp::POINTERS));
+}
+inline void StarPilotCarState::Builder::adoptAngleEps(
+    ::capnp::Orphan< ::cereal::StarPilotCarState::AngleEps>&& value) {
+  ::capnp::_::PointerHelpers< ::cereal::StarPilotCarState::AngleEps>::adopt(_builder.getPointerField(
+      ::capnp::bounded<7>() * ::capnp::POINTERS), kj::mv(value));
+}
+inline ::capnp::Orphan< ::cereal::StarPilotCarState::AngleEps> StarPilotCarState::Builder::disownAngleEps() {
+  return ::capnp::_::PointerHelpers< ::cereal::StarPilotCarState::AngleEps>::disown(_builder.getPointerField(
+      ::capnp::bounded<7>() * ::capnp::POINTERS));
+}
+
+inline  ::cereal::StarPilotCarState::AngleEps::Cause StarPilotCarState::AngleEps::Reader::getCause() const {
+  return _reader.getDataField< ::cereal::StarPilotCarState::AngleEps::Cause>(
+      ::capnp::bounded<0>() * ::capnp::ELEMENTS);
+}
+
+inline  ::cereal::StarPilotCarState::AngleEps::Cause StarPilotCarState::AngleEps::Builder::getCause() {
+  return _builder.getDataField< ::cereal::StarPilotCarState::AngleEps::Cause>(
+      ::capnp::bounded<0>() * ::capnp::ELEMENTS);
+}
+inline void StarPilotCarState::AngleEps::Builder::setCause( ::cereal::StarPilotCarState::AngleEps::Cause value) {
+  _builder.setDataField< ::cereal::StarPilotCarState::AngleEps::Cause>(
+      ::capnp::bounded<0>() * ::capnp::ELEMENTS, value);
+}
+
+inline  ::uint8_t StarPilotCarState::AngleEps::Reader::getEpsReason() const {
+  return _reader.getDataField< ::uint8_t>(
+      ::capnp::bounded<2>() * ::capnp::ELEMENTS);
+}
+
+inline  ::uint8_t StarPilotCarState::AngleEps::Builder::getEpsReason() {
+  return _builder.getDataField< ::uint8_t>(
+      ::capnp::bounded<2>() * ::capnp::ELEMENTS);
+}
+inline void StarPilotCarState::AngleEps::Builder::setEpsReason( ::uint8_t value) {
+  _builder.setDataField< ::uint8_t>(
+      ::capnp::bounded<2>() * ::capnp::ELEMENTS, value);
+}
+
+inline bool StarPilotCarState::AngleEps::Reader::getAtLimit() const {
+  return _reader.getDataField<bool>(
+      ::capnp::bounded<24>() * ::capnp::ELEMENTS);
+}
+
+inline bool StarPilotCarState::AngleEps::Builder::getAtLimit() {
+  return _builder.getDataField<bool>(
+      ::capnp::bounded<24>() * ::capnp::ELEMENTS);
+}
+inline void StarPilotCarState::AngleEps::Builder::setAtLimit(bool value) {
+  _builder.setDataField<bool>(
+      ::capnp::bounded<24>() * ::capnp::ELEMENTS, value);
+}
+
+inline  ::cereal::StarPilotCarState::AngleEps::Cause StarPilotCarState::AngleEps::Reader::getFeedbackCause() const {
+  return _reader.getDataField< ::cereal::StarPilotCarState::AngleEps::Cause>(
+      ::capnp::bounded<2>() * ::capnp::ELEMENTS);
+}
+
+inline  ::cereal::StarPilotCarState::AngleEps::Cause StarPilotCarState::AngleEps::Builder::getFeedbackCause() {
+  return _builder.getDataField< ::cereal::StarPilotCarState::AngleEps::Cause>(
+      ::capnp::bounded<2>() * ::capnp::ELEMENTS);
+}
+inline void StarPilotCarState::AngleEps::Builder::setFeedbackCause( ::cereal::StarPilotCarState::AngleEps::Cause value) {
+  _builder.setDataField< ::cereal::StarPilotCarState::AngleEps::Cause>(
+      ::capnp::bounded<2>() * ::capnp::ELEMENTS, value);
+}
+
+inline bool StarPilotCarState::AngleEps::Reader::getFaultSelfClearing() const {
+  return _reader.getDataField<bool>(
+      ::capnp::bounded<25>() * ::capnp::ELEMENTS);
+}
+
+inline bool StarPilotCarState::AngleEps::Builder::getFaultSelfClearing() {
+  return _builder.getDataField<bool>(
+      ::capnp::bounded<25>() * ::capnp::ELEMENTS);
+}
+inline void StarPilotCarState::AngleEps::Builder::setFaultSelfClearing(bool value) {
+  _builder.setDataField<bool>(
+      ::capnp::bounded<25>() * ::capnp::ELEMENTS, value);
+}
+
+inline  ::uint8_t StarPilotCarState::AngleEps::Reader::getSeeds() const {
+  return _reader.getDataField< ::uint8_t>(
+      ::capnp::bounded<6>() * ::capnp::ELEMENTS);
+}
+
+inline  ::uint8_t StarPilotCarState::AngleEps::Builder::getSeeds() {
+  return _builder.getDataField< ::uint8_t>(
+      ::capnp::bounded<6>() * ::capnp::ELEMENTS);
+}
+inline void StarPilotCarState::AngleEps::Builder::setSeeds( ::uint8_t value) {
+  _builder.setDataField< ::uint8_t>(
+      ::capnp::bounded<6>() * ::capnp::ELEMENTS, value);
+}
+
+inline float StarPilotCarState::AngleEps::Reader::getSteerActuatorDelay() const {
+  return _reader.getDataField<float>(
+      ::capnp::bounded<2>() * ::capnp::ELEMENTS);
+}
+
+inline float StarPilotCarState::AngleEps::Builder::getSteerActuatorDelay() {
+  return _builder.getDataField<float>(
+      ::capnp::bounded<2>() * ::capnp::ELEMENTS);
+}
+inline void StarPilotCarState::AngleEps::Builder::setSteerActuatorDelay(float value) {
+  _builder.setDataField<float>(
+      ::capnp::bounded<2>() * ::capnp::ELEMENTS, value);
+}
+
+inline  ::uint8_t StarPilotCarState::AngleEps::Reader::getFirmwareBuild() const {
+  return _reader.getDataField< ::uint8_t>(
+      ::capnp::bounded<7>() * ::capnp::ELEMENTS);
+}
+
+inline  ::uint8_t StarPilotCarState::AngleEps::Builder::getFirmwareBuild() {
+  return _builder.getDataField< ::uint8_t>(
+      ::capnp::bounded<7>() * ::capnp::ELEMENTS);
+}
+inline void StarPilotCarState::AngleEps::Builder::setFirmwareBuild( ::uint8_t value) {
+  _builder.setDataField< ::uint8_t>(
+      ::capnp::bounded<7>() * ::capnp::ELEMENTS, value);
+}
+
+inline  ::uint16_t StarPilotCarState::AngleEps::Reader::getFirmwareCalId() const {
+  return _reader.getDataField< ::uint16_t>(
+      ::capnp::bounded<6>() * ::capnp::ELEMENTS);
+}
+
+inline  ::uint16_t StarPilotCarState::AngleEps::Builder::getFirmwareCalId() {
+  return _builder.getDataField< ::uint16_t>(
+      ::capnp::bounded<6>() * ::capnp::ELEMENTS);
+}
+inline void StarPilotCarState::AngleEps::Builder::setFirmwareCalId( ::uint16_t value) {
+  _builder.setDataField< ::uint16_t>(
+      ::capnp::bounded<6>() * ::capnp::ELEMENTS, value);
+}
+
+inline bool StarPilotCarState::AngleEps::Reader::getDSat() const {
+  return _reader.getDataField<bool>(
+      ::capnp::bounded<26>() * ::capnp::ELEMENTS);
+}
+
+inline bool StarPilotCarState::AngleEps::Builder::getDSat() {
+  return _builder.getDataField<bool>(
+      ::capnp::bounded<26>() * ::capnp::ELEMENTS);
+}
+inline void StarPilotCarState::AngleEps::Builder::setDSat(bool value) {
+  _builder.setDataField<bool>(
+      ::capnp::bounded<26>() * ::capnp::ELEMENTS, value);
+}
+
+inline bool StarPilotCarState::AngleEps::Reader::getStockClip() const {
+  return _reader.getDataField<bool>(
+      ::capnp::bounded<27>() * ::capnp::ELEMENTS);
+}
+
+inline bool StarPilotCarState::AngleEps::Builder::getStockClip() {
+  return _builder.getDataField<bool>(
+      ::capnp::bounded<27>() * ::capnp::ELEMENTS);
+}
+inline void StarPilotCarState::AngleEps::Builder::setStockClip(bool value) {
+  _builder.setDataField<bool>(
+      ::capnp::bounded<27>() * ::capnp::ELEMENTS, value);
+}
+
+inline bool StarPilotCarState::AngleEps::Reader::getTargetClamp() const {
+  return _reader.getDataField<bool>(
+      ::capnp::bounded<28>() * ::capnp::ELEMENTS);
+}
+
+inline bool StarPilotCarState::AngleEps::Builder::getTargetClamp() {
+  return _builder.getDataField<bool>(
+      ::capnp::bounded<28>() * ::capnp::ELEMENTS);
+}
+inline void StarPilotCarState::AngleEps::Builder::setTargetClamp(bool value) {
+  _builder.setDataField<bool>(
+      ::capnp::bounded<28>() * ::capnp::ELEMENTS, value);
+}
+
+inline  ::uint8_t StarPilotCarState::AngleEps::Reader::getAuthority() const {
+  return _reader.getDataField< ::uint8_t>(
+      ::capnp::bounded<14>() * ::capnp::ELEMENTS);
+}
+
+inline  ::uint8_t StarPilotCarState::AngleEps::Builder::getAuthority() {
+  return _builder.getDataField< ::uint8_t>(
+      ::capnp::bounded<14>() * ::capnp::ELEMENTS);
+}
+inline void StarPilotCarState::AngleEps::Builder::setAuthority( ::uint8_t value) {
+  _builder.setDataField< ::uint8_t>(
+      ::capnp::bounded<14>() * ::capnp::ELEMENTS, value);
+}
+
+inline  ::int16_t StarPilotCarState::AngleEps::Reader::getMotor() const {
+  return _reader.getDataField< ::int16_t>(
+      ::capnp::bounded<8>() * ::capnp::ELEMENTS);
+}
+
+inline  ::int16_t StarPilotCarState::AngleEps::Builder::getMotor() {
+  return _builder.getDataField< ::int16_t>(
+      ::capnp::bounded<8>() * ::capnp::ELEMENTS);
+}
+inline void StarPilotCarState::AngleEps::Builder::setMotor( ::int16_t value) {
+  _builder.setDataField< ::int16_t>(
+      ::capnp::bounded<8>() * ::capnp::ELEMENTS, value);
+}
+
+inline  ::uint8_t StarPilotCarState::AngleEps::Reader::getHands() const {
+  return _reader.getDataField< ::uint8_t>(
+      ::capnp::bounded<15>() * ::capnp::ELEMENTS);
+}
+
+inline  ::uint8_t StarPilotCarState::AngleEps::Builder::getHands() {
+  return _builder.getDataField< ::uint8_t>(
+      ::capnp::bounded<15>() * ::capnp::ELEMENTS);
+}
+inline void StarPilotCarState::AngleEps::Builder::setHands( ::uint8_t value) {
+  _builder.setDataField< ::uint8_t>(
+      ::capnp::bounded<15>() * ::capnp::ELEMENTS, value);
+}
+
+inline bool StarPilotCarState::AngleEps::Reader::getDriverAssist() const {
+  return _reader.getDataField<bool>(
+      ::capnp::bounded<29>() * ::capnp::ELEMENTS);
+}
+
+inline bool StarPilotCarState::AngleEps::Builder::getDriverAssist() {
+  return _builder.getDataField<bool>(
+      ::capnp::bounded<29>() * ::capnp::ELEMENTS);
+}
+inline void StarPilotCarState::AngleEps::Builder::setDriverAssist(bool value) {
+  _builder.setDataField<bool>(
+      ::capnp::bounded<29>() * ::capnp::ELEMENTS, value);
+}
+
+inline bool StarPilotCarState::AngleEps::Reader::getDriverOppose() const {
+  return _reader.getDataField<bool>(
+      ::capnp::bounded<30>() * ::capnp::ELEMENTS);
+}
+
+inline bool StarPilotCarState::AngleEps::Builder::getDriverOppose() {
+  return _builder.getDataField<bool>(
+      ::capnp::bounded<30>() * ::capnp::ELEMENTS);
+}
+inline void StarPilotCarState::AngleEps::Builder::setDriverOppose(bool value) {
+  _builder.setDataField<bool>(
+      ::capnp::bounded<30>() * ::capnp::ELEMENTS, value);
+}
+
+inline float StarPilotCarState::AngleEps::Reader::getThetaTrim() const {
+  return _reader.getDataField<float>(
+      ::capnp::bounded<5>() * ::capnp::ELEMENTS);
+}
+
+inline float StarPilotCarState::AngleEps::Builder::getThetaTrim() {
+  return _builder.getDataField<float>(
+      ::capnp::bounded<5>() * ::capnp::ELEMENTS);
+}
+inline void StarPilotCarState::AngleEps::Builder::setThetaTrim(float value) {
+  _builder.setDataField<float>(
+      ::capnp::bounded<5>() * ::capnp::ELEMENTS, value);
+}
+
+inline bool StarPilotCarState::AngleEps::Reader::getThetaTrimLearn() const {
+  return _reader.getDataField<bool>(
+      ::capnp::bounded<31>() * ::capnp::ELEMENTS);
+}
+
+inline bool StarPilotCarState::AngleEps::Builder::getThetaTrimLearn() {
+  return _builder.getDataField<bool>(
+      ::capnp::bounded<31>() * ::capnp::ELEMENTS);
+}
+inline void StarPilotCarState::AngleEps::Builder::setThetaTrimLearn(bool value) {
+  _builder.setDataField<bool>(
+      ::capnp::bounded<31>() * ::capnp::ELEMENTS, value);
+}
+
+inline bool StarPilotCarState::AngleEps::Reader::getHasMeasurement() const {
+  return _reader.getDataField<bool>(
+      ::capnp::bounded<144>() * ::capnp::ELEMENTS);
+}
+
+inline bool StarPilotCarState::AngleEps::Builder::getHasMeasurement() {
+  return _builder.getDataField<bool>(
+      ::capnp::bounded<144>() * ::capnp::ELEMENTS);
+}
+inline void StarPilotCarState::AngleEps::Builder::setHasMeasurement(bool value) {
+  _builder.setDataField<bool>(
+      ::capnp::bounded<144>() * ::capnp::ELEMENTS, value);
+}
+
+inline  ::int16_t StarPilotCarState::AngleEps::Reader::getCoarseOffset() const {
+  return _reader.getDataField< ::int16_t>(
+      ::capnp::bounded<12>() * ::capnp::ELEMENTS);
+}
+
+inline  ::int16_t StarPilotCarState::AngleEps::Builder::getCoarseOffset() {
+  return _builder.getDataField< ::int16_t>(
+      ::capnp::bounded<12>() * ::capnp::ELEMENTS);
+}
+inline void StarPilotCarState::AngleEps::Builder::setCoarseOffset( ::int16_t value) {
+  _builder.setDataField< ::int16_t>(
+      ::capnp::bounded<12>() * ::capnp::ELEMENTS, value);
+}
+
+inline  ::uint16_t StarPilotCarState::AngleEps::Reader::getCoarseConf() const {
+  return _reader.getDataField< ::uint16_t>(
+      ::capnp::bounded<13>() * ::capnp::ELEMENTS);
+}
+
+inline  ::uint16_t StarPilotCarState::AngleEps::Builder::getCoarseConf() {
+  return _builder.getDataField< ::uint16_t>(
+      ::capnp::bounded<13>() * ::capnp::ELEMENTS);
+}
+inline void StarPilotCarState::AngleEps::Builder::setCoarseConf( ::uint16_t value) {
+  _builder.setDataField< ::uint16_t>(
+      ::capnp::bounded<13>() * ::capnp::ELEMENTS, value);
+}
+
+inline  ::int8_t StarPilotCarState::AngleEps::Reader::getLagSample() const {
+  return _reader.getDataField< ::int8_t>(
+      ::capnp::bounded<19>() * ::capnp::ELEMENTS);
+}
+
+inline  ::int8_t StarPilotCarState::AngleEps::Builder::getLagSample() {
+  return _builder.getDataField< ::int8_t>(
+      ::capnp::bounded<19>() * ::capnp::ELEMENTS);
+}
+inline void StarPilotCarState::AngleEps::Builder::setLagSample( ::int8_t value) {
+  _builder.setDataField< ::int8_t>(
+      ::capnp::bounded<19>() * ::capnp::ELEMENTS, value);
+}
+
+inline  ::uint8_t StarPilotCarState::AngleEps::Reader::getAbsOkB() const {
+  return _reader.getDataField< ::uint8_t>(
+      ::capnp::bounded<28>() * ::capnp::ELEMENTS);
+}
+
+inline  ::uint8_t StarPilotCarState::AngleEps::Builder::getAbsOkB() {
+  return _builder.getDataField< ::uint8_t>(
+      ::capnp::bounded<28>() * ::capnp::ELEMENTS);
+}
+inline void StarPilotCarState::AngleEps::Builder::setAbsOkB( ::uint8_t value) {
+  _builder.setDataField< ::uint8_t>(
+      ::capnp::bounded<28>() * ::capnp::ELEMENTS, value);
+}
+
+inline  ::uint8_t StarPilotCarState::AngleEps::Reader::getFineBad() const {
+  return _reader.getDataField< ::uint8_t>(
+      ::capnp::bounded<29>() * ::capnp::ELEMENTS);
+}
+
+inline  ::uint8_t StarPilotCarState::AngleEps::Builder::getFineBad() {
+  return _builder.getDataField< ::uint8_t>(
+      ::capnp::bounded<29>() * ::capnp::ELEMENTS);
+}
+inline void StarPilotCarState::AngleEps::Builder::setFineBad( ::uint8_t value) {
+  _builder.setDataField< ::uint8_t>(
+      ::capnp::bounded<29>() * ::capnp::ELEMENTS, value);
+}
+
+inline  ::uint16_t StarPilotCarState::AngleEps::Reader::getPassTimer() const {
+  return _reader.getDataField< ::uint16_t>(
+      ::capnp::bounded<15>() * ::capnp::ELEMENTS);
+}
+
+inline  ::uint16_t StarPilotCarState::AngleEps::Builder::getPassTimer() {
+  return _builder.getDataField< ::uint16_t>(
+      ::capnp::bounded<15>() * ::capnp::ELEMENTS);
+}
+inline void StarPilotCarState::AngleEps::Builder::setPassTimer( ::uint16_t value) {
+  _builder.setDataField< ::uint16_t>(
+      ::capnp::bounded<15>() * ::capnp::ELEMENTS, value);
+}
+
+inline  ::uint16_t StarPilotCarState::AngleEps::Reader::getPassTimerMax() const {
+  return _reader.getDataField< ::uint16_t>(
+      ::capnp::bounded<16>() * ::capnp::ELEMENTS);
+}
+
+inline  ::uint16_t StarPilotCarState::AngleEps::Builder::getPassTimerMax() {
+  return _builder.getDataField< ::uint16_t>(
+      ::capnp::bounded<16>() * ::capnp::ELEMENTS);
+}
+inline void StarPilotCarState::AngleEps::Builder::setPassTimerMax( ::uint16_t value) {
+  _builder.setDataField< ::uint16_t>(
+      ::capnp::bounded<16>() * ::capnp::ELEMENTS, value);
+}
+
+inline bool StarPilotCarState::AngleEps::Reader::getHasLimit() const {
+  return _reader.getDataField<bool>(
+      ::capnp::bounded<145>() * ::capnp::ELEMENTS);
+}
+
+inline bool StarPilotCarState::AngleEps::Builder::getHasLimit() {
+  return _builder.getDataField<bool>(
+      ::capnp::bounded<145>() * ::capnp::ELEMENTS);
+}
+inline void StarPilotCarState::AngleEps::Builder::setHasLimit(bool value) {
+  _builder.setDataField<bool>(
+      ::capnp::bounded<145>() * ::capnp::ELEMENTS, value);
+}
+
+inline  ::uint8_t StarPilotCarState::AngleEps::Reader::getLimitSetId() const {
+  return _reader.getDataField< ::uint8_t>(
+      ::capnp::bounded<34>() * ::capnp::ELEMENTS);
+}
+
+inline  ::uint8_t StarPilotCarState::AngleEps::Builder::getLimitSetId() {
+  return _builder.getDataField< ::uint8_t>(
+      ::capnp::bounded<34>() * ::capnp::ELEMENTS);
+}
+inline void StarPilotCarState::AngleEps::Builder::setLimitSetId( ::uint8_t value) {
+  _builder.setDataField< ::uint8_t>(
+      ::capnp::bounded<34>() * ::capnp::ELEMENTS, value);
+}
+
+inline  ::uint16_t StarPilotCarState::AngleEps::Reader::getLimitEnvK() const {
+  return _reader.getDataField< ::uint16_t>(
+      ::capnp::bounded<18>() * ::capnp::ELEMENTS);
+}
+
+inline  ::uint16_t StarPilotCarState::AngleEps::Builder::getLimitEnvK() {
+  return _builder.getDataField< ::uint16_t>(
+      ::capnp::bounded<18>() * ::capnp::ELEMENTS);
+}
+inline void StarPilotCarState::AngleEps::Builder::setLimitEnvK( ::uint16_t value) {
+  _builder.setDataField< ::uint16_t>(
+      ::capnp::bounded<18>() * ::capnp::ELEMENTS, value);
+}
+
+inline  ::uint8_t StarPilotCarState::AngleEps::Reader::getLimitFlags() const {
+  return _reader.getDataField< ::uint8_t>(
+      ::capnp::bounded<35>() * ::capnp::ELEMENTS);
+}
+
+inline  ::uint8_t StarPilotCarState::AngleEps::Builder::getLimitFlags() {
+  return _builder.getDataField< ::uint8_t>(
+      ::capnp::bounded<35>() * ::capnp::ELEMENTS);
+}
+inline void StarPilotCarState::AngleEps::Builder::setLimitFlags( ::uint8_t value) {
+  _builder.setDataField< ::uint8_t>(
+      ::capnp::bounded<35>() * ::capnp::ELEMENTS, value);
+}
+
+inline  ::uint32_t StarPilotCarState::AngleEps::Reader::getLimitPages() const {
+  return _reader.getDataField< ::uint32_t>(
+      ::capnp::bounded<10>() * ::capnp::ELEMENTS);
+}
+
+inline  ::uint32_t StarPilotCarState::AngleEps::Builder::getLimitPages() {
+  return _builder.getDataField< ::uint32_t>(
+      ::capnp::bounded<10>() * ::capnp::ELEMENTS);
+}
+inline void StarPilotCarState::AngleEps::Builder::setLimitPages( ::uint32_t value) {
+  _builder.setDataField< ::uint32_t>(
+      ::capnp::bounded<10>() * ::capnp::ELEMENTS, value);
+}
+
+inline  ::uint32_t StarPilotCarState::AngleEps::Reader::getZonePages() const {
+  return _reader.getDataField< ::uint32_t>(
+      ::capnp::bounded<11>() * ::capnp::ELEMENTS);
+}
+
+inline  ::uint32_t StarPilotCarState::AngleEps::Builder::getZonePages() {
+  return _builder.getDataField< ::uint32_t>(
+      ::capnp::bounded<11>() * ::capnp::ELEMENTS);
+}
+inline void StarPilotCarState::AngleEps::Builder::setZonePages( ::uint32_t value) {
+  _builder.setDataField< ::uint32_t>(
+      ::capnp::bounded<11>() * ::capnp::ELEMENTS, value);
+}
+
+inline  ::uint32_t StarPilotCarState::AngleEps::Reader::getTwinPages() const {
+  return _reader.getDataField< ::uint32_t>(
+      ::capnp::bounded<12>() * ::capnp::ELEMENTS);
+}
+
+inline  ::uint32_t StarPilotCarState::AngleEps::Builder::getTwinPages() {
+  return _builder.getDataField< ::uint32_t>(
+      ::capnp::bounded<12>() * ::capnp::ELEMENTS);
+}
+inline void StarPilotCarState::AngleEps::Builder::setTwinPages( ::uint32_t value) {
+  _builder.setDataField< ::uint32_t>(
+      ::capnp::bounded<12>() * ::capnp::ELEMENTS, value);
+}
+
+inline  ::uint32_t StarPilotCarState::AngleEps::Reader::getRatePages() const {
+  return _reader.getDataField< ::uint32_t>(
+      ::capnp::bounded<13>() * ::capnp::ELEMENTS);
+}
+
+inline  ::uint32_t StarPilotCarState::AngleEps::Builder::getRatePages() {
+  return _builder.getDataField< ::uint32_t>(
+      ::capnp::bounded<13>() * ::capnp::ELEMENTS);
+}
+inline void StarPilotCarState::AngleEps::Builder::setRatePages( ::uint32_t value) {
+  _builder.setDataField< ::uint32_t>(
+      ::capnp::bounded<13>() * ::capnp::ELEMENTS, value);
+}
+
+inline  ::uint32_t StarPilotCarState::AngleEps::Reader::getFlagPagesHandsOff() const {
+  return _reader.getDataField< ::uint32_t>(
+      ::capnp::bounded<14>() * ::capnp::ELEMENTS);
+}
+
+inline  ::uint32_t StarPilotCarState::AngleEps::Builder::getFlagPagesHandsOff() {
+  return _builder.getDataField< ::uint32_t>(
+      ::capnp::bounded<14>() * ::capnp::ELEMENTS);
+}
+inline void StarPilotCarState::AngleEps::Builder::setFlagPagesHandsOff( ::uint32_t value) {
+  _builder.setDataField< ::uint32_t>(
+      ::capnp::bounded<14>() * ::capnp::ELEMENTS, value);
+}
+
+inline  ::uint16_t StarPilotCarState::AngleEps::Reader::getAppliedLimit() const {
+  return _reader.getDataField< ::uint16_t>(
+      ::capnp::bounded<19>() * ::capnp::ELEMENTS);
+}
+
+inline  ::uint16_t StarPilotCarState::AngleEps::Builder::getAppliedLimit() {
+  return _builder.getDataField< ::uint16_t>(
+      ::capnp::bounded<19>() * ::capnp::ELEMENTS);
+}
+inline void StarPilotCarState::AngleEps::Builder::setAppliedLimit( ::uint16_t value) {
+  _builder.setDataField< ::uint16_t>(
+      ::capnp::bounded<19>() * ::capnp::ELEMENTS, value);
+}
+
+inline  ::uint16_t StarPilotCarState::AngleEps::Reader::getAppliedSlew() const {
+  return _reader.getDataField< ::uint16_t>(
+      ::capnp::bounded<30>() * ::capnp::ELEMENTS);
+}
+
+inline  ::uint16_t StarPilotCarState::AngleEps::Builder::getAppliedSlew() {
+  return _builder.getDataField< ::uint16_t>(
+      ::capnp::bounded<30>() * ::capnp::ELEMENTS);
+}
+inline void StarPilotCarState::AngleEps::Builder::setAppliedSlew( ::uint16_t value) {
+  _builder.setDataField< ::uint16_t>(
+      ::capnp::bounded<30>() * ::capnp::ELEMENTS, value);
+}
+
+inline bool StarPilotCarState::AngleEps::Reader::getHasSpeedCheck() const {
+  return _reader.getDataField<bool>(
+      ::capnp::bounded<146>() * ::capnp::ELEMENTS);
+}
+
+inline bool StarPilotCarState::AngleEps::Builder::getHasSpeedCheck() {
+  return _builder.getDataField<bool>(
+      ::capnp::bounded<146>() * ::capnp::ELEMENTS);
+}
+inline void StarPilotCarState::AngleEps::Builder::setHasSpeedCheck(bool value) {
+  _builder.setDataField<bool>(
+      ::capnp::bounded<146>() * ::capnp::ELEMENTS, value);
+}
+
+inline float StarPilotCarState::AngleEps::Reader::getEpsSpeedDiff() const {
+  return _reader.getDataField<float>(
+      ::capnp::bounded<16>() * ::capnp::ELEMENTS);
+}
+
+inline float StarPilotCarState::AngleEps::Builder::getEpsSpeedDiff() {
+  return _builder.getDataField<float>(
+      ::capnp::bounded<16>() * ::capnp::ELEMENTS);
+}
+inline void StarPilotCarState::AngleEps::Builder::setEpsSpeedDiff(float value) {
+  _builder.setDataField<float>(
+      ::capnp::bounded<16>() * ::capnp::ELEMENTS, value);
+}
+
+inline float StarPilotCarState::AngleEps::Reader::getEpsSpeedDiffMax() const {
+  return _reader.getDataField<float>(
+      ::capnp::bounded<17>() * ::capnp::ELEMENTS);
+}
+
+inline float StarPilotCarState::AngleEps::Builder::getEpsSpeedDiffMax() {
+  return _builder.getDataField<float>(
+      ::capnp::bounded<17>() * ::capnp::ELEMENTS);
+}
+inline void StarPilotCarState::AngleEps::Builder::setEpsSpeedDiffMax(float value) {
+  _builder.setDataField<float>(
+      ::capnp::bounded<17>() * ::capnp::ELEMENTS, value);
+}
+
+inline  ::uint32_t StarPilotCarState::AngleEps::Reader::getWheelRateExcursions() const {
+  return _reader.getDataField< ::uint32_t>(
+      ::capnp::bounded<18>() * ::capnp::ELEMENTS);
+}
+
+inline  ::uint32_t StarPilotCarState::AngleEps::Builder::getWheelRateExcursions() {
+  return _builder.getDataField< ::uint32_t>(
+      ::capnp::bounded<18>() * ::capnp::ELEMENTS);
+}
+inline void StarPilotCarState::AngleEps::Builder::setWheelRateExcursions( ::uint32_t value) {
+  _builder.setDataField< ::uint32_t>(
+      ::capnp::bounded<18>() * ::capnp::ELEMENTS, value);
+}
+
+inline  ::uint32_t StarPilotCarState::AngleEps::Reader::getWheelRateExcursionsHandsOff() const {
+  return _reader.getDataField< ::uint32_t>(
+      ::capnp::bounded<19>() * ::capnp::ELEMENTS);
+}
+
+inline  ::uint32_t StarPilotCarState::AngleEps::Builder::getWheelRateExcursionsHandsOff() {
+  return _builder.getDataField< ::uint32_t>(
+      ::capnp::bounded<19>() * ::capnp::ELEMENTS);
+}
+inline void StarPilotCarState::AngleEps::Builder::setWheelRateExcursionsHandsOff( ::uint32_t value) {
+  _builder.setDataField< ::uint32_t>(
+      ::capnp::bounded<19>() * ::capnp::ELEMENTS, value);
+}
+
+inline float StarPilotCarState::AngleEps::Reader::getWheelRateRatioMax() const {
+  return _reader.getDataField<float>(
+      ::capnp::bounded<20>() * ::capnp::ELEMENTS);
+}
+
+inline float StarPilotCarState::AngleEps::Builder::getWheelRateRatioMax() {
+  return _builder.getDataField<float>(
+      ::capnp::bounded<20>() * ::capnp::ELEMENTS);
+}
+inline void StarPilotCarState::AngleEps::Builder::setWheelRateRatioMax(float value) {
+  _builder.setDataField<float>(
+      ::capnp::bounded<20>() * ::capnp::ELEMENTS, value);
+}
+
+inline  ::uint32_t StarPilotCarState::AngleEps::Reader::getCeilingOverFrames() const {
+  return _reader.getDataField< ::uint32_t>(
+      ::capnp::bounded<21>() * ::capnp::ELEMENTS);
+}
+
+inline  ::uint32_t StarPilotCarState::AngleEps::Builder::getCeilingOverFrames() {
+  return _builder.getDataField< ::uint32_t>(
+      ::capnp::bounded<21>() * ::capnp::ELEMENTS);
+}
+inline void StarPilotCarState::AngleEps::Builder::setCeilingOverFrames( ::uint32_t value) {
+  _builder.setDataField< ::uint32_t>(
+      ::capnp::bounded<21>() * ::capnp::ELEMENTS, value);
+}
+
+inline  ::int16_t StarPilotCarState::AngleEps::Reader::getCeilingOverMax() const {
+  return _reader.getDataField< ::int16_t>(
+      ::capnp::bounded<31>() * ::capnp::ELEMENTS);
+}
+
+inline  ::int16_t StarPilotCarState::AngleEps::Builder::getCeilingOverMax() {
+  return _builder.getDataField< ::int16_t>(
+      ::capnp::bounded<31>() * ::capnp::ELEMENTS);
+}
+inline void StarPilotCarState::AngleEps::Builder::setCeilingOverMax( ::int16_t value) {
+  _builder.setDataField< ::int16_t>(
+      ::capnp::bounded<31>() * ::capnp::ELEMENTS, value);
+}
+
+inline  ::uint32_t StarPilotCarState::AngleEps::Reader::getWheelRateStopExcursionsHandsOff() const {
+  return _reader.getDataField< ::uint32_t>(
+      ::capnp::bounded<22>() * ::capnp::ELEMENTS);
+}
+
+inline  ::uint32_t StarPilotCarState::AngleEps::Builder::getWheelRateStopExcursionsHandsOff() {
+  return _builder.getDataField< ::uint32_t>(
+      ::capnp::bounded<22>() * ::capnp::ELEMENTS);
+}
+inline void StarPilotCarState::AngleEps::Builder::setWheelRateStopExcursionsHandsOff( ::uint32_t value) {
+  _builder.setDataField< ::uint32_t>(
+      ::capnp::bounded<22>() * ::capnp::ELEMENTS, value);
+}
+
+inline bool StarPilotCarState::AngleEps::Reader::getLawSuspect() const {
+  return _reader.getDataField<bool>(
+      ::capnp::bounded<147>() * ::capnp::ELEMENTS);
+}
+
+inline bool StarPilotCarState::AngleEps::Builder::getLawSuspect() {
+  return _builder.getDataField<bool>(
+      ::capnp::bounded<147>() * ::capnp::ELEMENTS);
+}
+inline void StarPilotCarState::AngleEps::Builder::setLawSuspect(bool value) {
+  _builder.setDataField<bool>(
+      ::capnp::bounded<147>() * ::capnp::ELEMENTS, value);
+}
+
+inline bool StarPilotCarState::AngleEps::Reader::getLawFault() const {
+  return _reader.getDataField<bool>(
+      ::capnp::bounded<148>() * ::capnp::ELEMENTS);
+}
+
+inline bool StarPilotCarState::AngleEps::Builder::getLawFault() {
+  return _builder.getDataField<bool>(
+      ::capnp::bounded<148>() * ::capnp::ELEMENTS);
+}
+inline void StarPilotCarState::AngleEps::Builder::setLawFault(bool value) {
+  _builder.setDataField<bool>(
+      ::capnp::bounded<148>() * ::capnp::ELEMENTS, value);
+}
+
+inline  ::cereal::StarPilotCarState::AngleEps::LawWarning StarPilotCarState::AngleEps::Reader::getLawWarning() const {
+  return _reader.getDataField< ::cereal::StarPilotCarState::AngleEps::LawWarning>(
+      ::capnp::bounded<46>() * ::capnp::ELEMENTS);
+}
+
+inline  ::cereal::StarPilotCarState::AngleEps::LawWarning StarPilotCarState::AngleEps::Builder::getLawWarning() {
+  return _builder.getDataField< ::cereal::StarPilotCarState::AngleEps::LawWarning>(
+      ::capnp::bounded<46>() * ::capnp::ELEMENTS);
+}
+inline void StarPilotCarState::AngleEps::Builder::setLawWarning( ::cereal::StarPilotCarState::AngleEps::LawWarning value) {
+  _builder.setDataField< ::cereal::StarPilotCarState::AngleEps::LawWarning>(
+      ::capnp::bounded<46>() * ::capnp::ELEMENTS, value);
+}
+
+inline bool StarPilotCarState::AngleEps::Reader::getUnaskedTorque() const {
+  return _reader.getDataField<bool>(
+      ::capnp::bounded<149>() * ::capnp::ELEMENTS);
+}
+
+inline bool StarPilotCarState::AngleEps::Builder::getUnaskedTorque() {
+  return _builder.getDataField<bool>(
+      ::capnp::bounded<149>() * ::capnp::ELEMENTS);
+}
+inline void StarPilotCarState::AngleEps::Builder::setUnaskedTorque(bool value) {
+  _builder.setDataField<bool>(
+      ::capnp::bounded<149>() * ::capnp::ELEMENTS, value);
+}
+
+inline bool StarPilotCarState::AngleEps::Reader::getUnaskedTorqueSeen() const {
+  return _reader.getDataField<bool>(
+      ::capnp::bounded<150>() * ::capnp::ELEMENTS);
+}
+
+inline bool StarPilotCarState::AngleEps::Builder::getUnaskedTorqueSeen() {
+  return _builder.getDataField<bool>(
+      ::capnp::bounded<150>() * ::capnp::ELEMENTS);
+}
+inline void StarPilotCarState::AngleEps::Builder::setUnaskedTorqueSeen(bool value) {
+  _builder.setDataField<bool>(
+      ::capnp::bounded<150>() * ::capnp::ELEMENTS, value);
 }
 
 inline  ::uint16_t StarPilotCarState::ToyotaCruise::Reader::getVersion() const {
