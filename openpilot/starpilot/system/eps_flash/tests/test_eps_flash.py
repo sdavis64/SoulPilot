@@ -868,8 +868,12 @@ VIN = "JM3TEST0000000001"
 
 
 def car_params_bytes(brand="mazda", vin=VIN) -> bytes:
+  """As card saves it on SoulPilot: in schema_cache's envelope."""
   from opendbc.car.structs import car
-  return car.CarParams.new_message(brand=brand, carVin=vin).to_bytes()
+  from openpilot.starpilot.schema_cache import put_cache
+  saved = {}
+  put_cache(SimpleNamespace(put=lambda k, v, block=False: saved.update({k: v})), "CarParamsPersistent", car.CarParams.new_message(brand=brand, carVin=vin))
+  return saved["CarParamsPersistent"]
 
 
 class FakeSM:

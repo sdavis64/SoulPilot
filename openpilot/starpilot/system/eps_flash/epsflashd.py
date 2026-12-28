@@ -49,6 +49,7 @@ from openpilot.common.params import Params
 from openpilot.common.realtime import Ratekeeper
 from openpilot.common.swaglog import cloudlog
 from openpilot.selfdrive.selfdrived.alertmanager import set_offroad_alert
+from openpilot.starpilot.schema_cache import inspect_cache
 from openpilot.starpilot.system.eps_flash import session as S, view
 from openpilot.starpilot.system.eps_flash.page import boot_clock, boot_id, eps_page_holds, PAGE
 from openpilot.starpilot.system.eps_flash.parked import GEAR, Car
@@ -432,6 +433,8 @@ class Daemon:
     self.sm = sm or messaging.SubMaster(["deviceState", "pandaStates", "peripheralState", "managerState", "can"])
     self.transport_factory = transport_factory or self._cereal_transport
     self.store_root, self.patch_dirs = store_root, patch_dirs
+    self._cp_raw: bytes | None = None      # the saved fingerprint as last read, and what it says
+    self._cp = None
     self.volts: deque = deque()
     self.worker: threading.Thread | None = None
     self.status = S.Status()
@@ -488,10 +491,15 @@ class Daemon:
     return self.sm["peripheralState"].voltage if self.sm.updated.get("peripheralState", False) else None
 
   def _car_params(self):
-    # the last fingerprint, kept across restarts; None before the car has ever been read
+    # the last fingerprint, kept across restarts; None before the car has ever been read. SoulPilot keeps it in schema_cache's
+    # envelope, not as ZoomPilot's plain bytes. It is asked for several times a loop: decoded again only when it changed
     try:
-      cp = self.params.get("CarParamsPersistent")
-      return messaging.log_from_bytes(cp, car.CarParams) if cp else None
+      raw = self.params.get("CarParamsPersistent")
+      if raw != self._cp_raw:
+        cp = inspect_cache("CarParamsPersistent", raw).payload
+        self._cp = messaging.log_from_bytes(cp, car.CarParams) if cp else None
+        self._cp_raw = raw
+      return self._cp
     except Exception:
       return None
 

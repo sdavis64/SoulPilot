@@ -128,3 +128,27 @@ def test_the_updater_restarts_nothing_under_a_page_or_a_flash(params):
   assert not page.offroad_page_holds(params, time.monotonic())
   updated.Updater.maybe_restart(SimpleNamespace(params=P(None)))
   assert asked == [1], "the ordinary way again"
+
+
+def test_the_flasher_knows_the_car_that_card_saved(params, tmp_path):
+  """The first try in my car: Back Up stayed grey, because the flasher read the saved car as ZoomPilot's plain bytes."""
+  from opendbc.car.structs import car
+  from openpilot.starpilot.schema_cache import put_cache
+  from openpilot.starpilot.system.eps_flash import session, view
+  d = epsflashd.Daemon(params=params, sm=FakeSM(), transport_factory=MagicMock(), store_root=str(tmp_path), patch_dirs=())
+  about_the_car = ("car not read", "not a Mazda")
+
+  def blocked():
+    return [g for g in d.gates(session.VOLTAGE_BACKUP_MV) if g.startswith(about_the_car)]
+  assert len(blocked()) == 2 and d.brand() is None
+  vin = "JM1TEST0000000001"
+  put_cache(params, "CarParamsPersistent", car.CarParams.new_message(brand="mazda", carFingerprint="MAZDA_3_2014", carVin=vin), block=True)
+  assert blocked() == [] and d.brand() == "mazda", "saved while the flasher runs"
+  assert d.vin() == vin and d.store().unit_dir.endswith(vin)
+  st = {"state": "done", "action": "identify", "identity": {"where": "app", "f188": view.STOCK_F188, "modified": False},
+        "offers": {"backup": True}, "gates_backup": blocked()}
+  assert view.buttons(st) == [("backup", True)]
+  put_cache(params, "CarParamsPersistent", car.CarParams.new_message(brand="toyota", carVin=vin), block=True)
+  assert blocked() == ["not a Mazda (CarParamsPersistent)"]
+  params.put("CarParamsPersistent", b"not a saved car", block=True)
+  assert len(blocked()) == 2
