@@ -60,6 +60,10 @@ legend = ["LAT_ACCEL_FACTOR", "MAX_LAT_ACCEL_MEASURED", "FRICTION"]
 # No steering wheel
 "COMMA_BODY" = [nan, 1000, nan]
 
+# My 2014 Mazda3 with a 2022 CX-5 EPS, learned over all speeds and pulled 2026-12-28: 2.19 and 0.109 on that EPS's scale, which
+# is TUNE_SCALE (1.596) times this one. It only steers with that EPS. The middle number is still the CX-9's.
+"MAZDA_3_2014" = [1.373, 1.0889677335154337, 0.1738]
+
 # Totally new cars
 "RAM_1500_5TH_GEN" = [2.0, 2.0, 0.05]
 "RAM_HD_5TH_GEN" = [1.4, 1.4, 0.05]

@@ -15,7 +15,7 @@ SEED_FRICTIONS = [0.212, 0.193, 0.166, 0.154, 0.135, 0.110, 0.092, 0.083, 0.078]
 BIN = 4  # 16.4 m/s
 
 
-def _cp(car=CAR.MAZDA_3_2014):
+def _cp(car=CAR.MAZDA_3):  # the 2017-18 Mazda3, which starts from the CX-5 2022's table
   car_fw = [structs.CarParams.CarFw(ecu=structs.CarParams.Ecu.eps, address=0x730, fwVersion=CX5_2022_EPS, brand='mazda')]
   return CarInterface.get_params(car, gen_empty_fingerprint(), car_fw, False, False, False)
 

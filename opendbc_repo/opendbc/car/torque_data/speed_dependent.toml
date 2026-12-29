@@ -23,10 +23,14 @@ friction_bp = [0.212, 0.193, 0.166, 0.154, 0.135, 0.110, 0.092, 0.083, 0.078]
 min_speed = 2.0
 seed_version = 4
 
-# Chassis behind a CX-5 2022 donor EPS take the CX-5 2022 table until one learns its own.
+# My 2014 Mazda3 with a 2022 CX-5 EPS: what it learned for 16.4, 21 and 28 m/s (32 to 70 mph), pulled 2026-12-28. It hasn't
+# driven enough at the other speeds to learn them, so those keep the CX-5's.
 [MAZDA_3_2014]
 substitute = "MAZDA_CX5_2022"
+laf_bp      = [1.56, 1.58, 1.75, 1.74, 2.07, 2.35, 2.44, 2.31, 2.55]
+friction_bp = [0.212, 0.193, 0.166, 0.154, 0.116, 0.106, 0.091, 0.083, 0.078]
 
+# The other chassis behind a CX-5 2022 donor EPS take the CX-5 2022 table until one learns its own.
 [MAZDA_3]
 substitute = "MAZDA_CX5_2022"
 

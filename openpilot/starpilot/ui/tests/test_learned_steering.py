@@ -271,10 +271,10 @@ def test_zoompilot_shows_every_speed_range(tmp_path, monkeypatch):
                                          '55–70 mph', '70–80 mph', '80–89 mph']
   saved = speed_bin_learner.read_saved_speed_bins(cp)
   assert [b.learned for b in saved] == [i == LEARNED_BIN for i in range(9)]
-  assert saved[LEARNED_BIN].factor > 1.99
+  assert saved[LEARNED_BIN].factor > 2.35
   assert bins[LEARNED_BIN].value == f'Lat Accel {saved[LEARNED_BIN].factor:.3f} · Friction {saved[LEARNED_BIN].friction:.3f}'
-  assert bins[LEARNED_BIN].reason == 'Learned · started at 1.990 · 0.110'
-  assert bins[4].value == 'Lat Accel 1.940 · Friction 0.135'
+  assert bins[LEARNED_BIN].reason == 'Learned · started at 2.350 · 0.106'
+  assert bins[4].value == 'Lat Accel 2.070 · Friction 0.116'
   assert bins[4].reason == 'Starting values · learning 50%'  # one steering group is still empty
   assert bins[0].reason == 'Starting values · learning 0%'
   assert not any(row.key or row.available for row in rows[start:])

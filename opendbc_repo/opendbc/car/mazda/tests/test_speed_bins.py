@@ -41,3 +41,20 @@ def test_envelope_cars_take_the_cx5_2022_table(car):
 ])
 def test_no_table_off_the_envelope(car, eps):
   assert not speed_bins_supported(_params(car, eps))
+
+
+def test_mazda3_2014_starts_from_what_mine_learned():
+  cx5, mazda3 = get_speed_dep_config()['MAZDA_CX5_2022'], get_speed_dep_config_for_car(_params(CAR.MAZDA_3_2014))
+  learned = {16.4: (2.07, 0.116), 21.0: (2.35, 0.106), 28.0: (2.44, 0.091)}
+  for i, speed in enumerate(mazda3['speed_bp']):
+    assert (mazda3['laf_bp'][i], mazda3['friction_bp'][i]) == learned.get(speed, (cx5['laf_bp'][i], cx5['friction_bp'][i]))
+  # over all speeds, for the Stock controller
+  tune = _params(CAR.MAZDA_3_2014).lateralTuning.torque
+  assert tune.latAccelFactor == pytest.approx(2.191, abs=2e-3) and tune.friction == pytest.approx(0.1089, abs=2e-4)
+
+
+@pytest.mark.parametrize('car', [CAR.MAZDA_3, CAR.MAZDA_6, CAR.MAZDA_CX9])
+def test_the_others_keep_the_cx5s(car):
+  cx5, cfg = get_speed_dep_config()['MAZDA_CX5_2022'], get_speed_dep_config_for_car(_params(car))
+  assert cfg['laf_bp'] == cx5['laf_bp'] and cfg['friction_bp'] == cx5['friction_bp']
+  assert _params(car).lateralTuning.torque.latAccelFactor == pytest.approx(2.808, abs=1e-3)
