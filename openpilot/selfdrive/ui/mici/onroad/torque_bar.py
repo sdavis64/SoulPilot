@@ -12,7 +12,8 @@ from openpilot.system.ui.lib.application import gui_app
 from openpilot.system.ui.lib.shader_polygon import draw_polygon, Gradient
 from openpilot.system.ui.widgets import Widget
 from openpilot.common.filter_simple import FirstOrderFilter
-from openpilot.starpilot.ui.torque_feedback import accord_angle_error_bar, accord_angle_error_fraction, full_scale_torque
+from openpilot.starpilot.ui.torque_feedback import (accord_angle_error_bar, accord_angle_error_fraction, angle_eps_reports_torque,
+                                                    full_scale_torque)
 
 # TODO: arc_bar_pts doesn't consider rounded end caps part of the angle span
 TORQUE_ANGLE_SPAN = 12.7
@@ -176,7 +177,8 @@ class TorqueBar(Widget):
       return
 
     # torque line
-    if ui_state.sm['controlsState'].lateralControlState.which() in ('angleState', 'curvatureState'):
+    if ui_state.sm['controlsState'].lateralControlState.which() in ('angleState', 'curvatureState') and \
+       not angle_eps_reports_torque(ui_state.CP):
       controls_state = ui_state.sm['controlsState']
       car_state = ui_state.sm['carState']
       vehicle_parameters = ui_state.sm['vehicleParameters']

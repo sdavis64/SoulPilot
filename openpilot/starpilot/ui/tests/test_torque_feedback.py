@@ -3,6 +3,7 @@
 from copy import deepcopy
 from types import SimpleNamespace as NS
 import unittest
+from unittest.mock import patch
 
 from opendbc.car.honda.values import HondaFlags
 from opendbc.car.mazda.values import MazdaFlags
@@ -55,6 +56,42 @@ class TorqueFeedbackTests(unittest.TestCase):
         self.assertEqual(observe(sm, stock).utilization, delivered / 2)
     sm["carOutput"].actuatorsOutput.torque = -0.9
     self.assertEqual(observe(sm, eps).utilization, 1.0)
+
+  def test_mazda_angle_eps_shows_the_torque_it_delivers(self):
+    flags = MazdaFlags.STEER_TO_ZERO_EPS | MazdaFlags.ANGLE_EPS
+    v52, v6 = NS(brand="mazda", flags=int(flags)), NS(brand="mazda", flags=int(flags | MazdaFlags.ANGLE_EPS_V6))
+    # 0x241 at its limit on the driveway (1240 counts), at 40 km/h, and at road speed
+    for speed, delivered in ((2.5, 1240 / 1200), (40 / 3.6, 0.829), (14.0, 0.5184), (30.0, 0.5184)):
+      for side in (-1, 1):
+        with self.subTest(speed=speed, side=side):
+          sm = Messages("angleState")
+          sm["carState"].vEgo = speed
+          sm["controlsState"].desiredCurvature = 0.0  # a straight plan: the bar is the EPS's work, not the plan
+          sm["carOutput"].actuatorsOutput.torque = side * delivered
+          result = observe(sm, v52)
+          self.assertAlmostEqual(result.utilization, -side, places=2)
+          self.assertEqual((result.source, result.reason), ("actuator_output", "observed"))
+          sm["carOutput"].actuatorsOutput.torque = side * delivered / 2
+          self.assertAlmostEqual(observe(sm, v52).utilization, -side / 2, places=2)
+    sm["carState"].vEgo = 14.0
+    sm["carOutput"].actuatorsOutput.torque = 0.5184
+    self.assertGreater(observe(sm, v6).utilization, -0.8)  # V6 can do more there
+    sm["carOutput"].actuatorsOutput.torque = float("nan")
+    self.assertIsNone(observe(sm, v52).utilization)
+
+  def test_mici_bar_shows_the_torque_the_angle_eps_delivers(self):
+    from openpilot.selfdrive.ui.mici.onroad import torque_bar
+    flags = int(MazdaFlags.STEER_TO_ZERO_EPS | MazdaFlags.ANGLE_EPS)
+    sm = Messages("angleState")
+    sm["carState"].vEgo = 30.0
+    sm["carOutput"].actuatorsOutput.torque = 0.5184
+    for cp, expected in ((NS(brand="mazda", flags=flags), -1.0), (NS(brand="tesla", flags=0, maxLateralAccel=6.0), 0.5)):
+      with self.subTest(brand=cp.brand), patch.object(torque_bar, "ui_state", NS(sm=sm, CP=cp)):
+        sm["controlsState"].desiredCurvature, sm["vehicleParameters"].roll = 3.0 / 900, 0.0
+        bar = torque_bar.TorqueBar()
+        for _ in range(300):
+          bar._update_state()
+        self.assertAlmostEqual(bar._torque_filter.x, expected, places=2)
 
   def test_angle_demand_uses_configured_scale_without_roll_bias(self):
     cases = ((0, 0.0), (5, 0.1 / 3), (10, 0.4 / 3), (15, 0.9 / 3), (20, 1.6 / 3))

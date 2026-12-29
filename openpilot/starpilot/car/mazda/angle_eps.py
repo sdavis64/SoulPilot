@@ -16,6 +16,7 @@ comes on, and given back to the new process, where it counts only once the EPS h
 
 Restarting the comma clears it as well (the manager clears these params when it starts): the car has to be switched off, not the comma.
 """
+from opendbc.car.mazda.eps_limit import delivered_torque_limit
 from openpilot.cereal import custom
 from openpilot.common.params import Params
 from openpilot.common.swaglog import cloudlog
@@ -135,10 +136,20 @@ def fill_angle_eps(angle_eps, car_state, controller) -> None:
   angle_eps.wheelRateStopExcursionsHandsOff = int(watch.rate_excursions_stop_hands_off)
 
 
-def steer_limit(controller, angle_eps, limited: bool) -> bool:
+# The share of the EPS's limit that counts as all of it: 0x241 comes in steps of 4 counts, under 1% of the limit
+AT_LIMIT_SHARE = 0.97
+
+
+def steer_limit(controller, angle_eps, limited: bool, CP=None, torque: float = 0., v_ego: float = 0.) -> bool:
   """While the angle EPS isn't being steered at all, "Turn Exceeds Steering Limit" isn't what is wrong: the plan's distance from the
-  wheel is not the EPS's doing. The controller's timer starts over and the flag is off; the angle EPS's own alerts say why."""
+  wheel is not the EPS's doing. The controller's timer starts over and the flag is off; the angle EPS's own alerts say why.
+
+  While it is, delivering all the torque it can at this speed counts as the limit too, as it does steering by torque. On its
+  own the 2.5 deg rule waits until my car turns about 30% less than asked at 77 mph."""
   if angle_eps.cause == 'none':
+    limit = None if CP is None else delivered_torque_limit(CP, v_ego)
+    controller.eps_at_limit = limit is not None and abs(torque) >= AT_LIMIT_SHARE * limit
     return limited
+  controller.eps_at_limit = False
   controller.sat_time = 0.
   return False

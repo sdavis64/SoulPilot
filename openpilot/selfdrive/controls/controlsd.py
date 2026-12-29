@@ -1052,7 +1052,8 @@ class Controls:
         )
         if self.CP.brand == 'mazda':
           from openpilot.starpilot.car.mazda.angle_eps import steer_limit
-          self.steer_limited_by_safety = steer_limit(self.LaC, self.sm['starpilotCarState'].angleEps, self.steer_limited_by_safety)
+          self.steer_limited_by_safety = steer_limit(self.LaC, self.sm['starpilotCarState'].angleEps, self.steer_limited_by_safety,
+                                                     self.CP, CO.actuatorsOutput.torque, CS.vEgo)
       else:
         self.steer_limited_by_safety = abs(CC.actuators.torque - CO.actuatorsOutput.torque) > 1e-2
 

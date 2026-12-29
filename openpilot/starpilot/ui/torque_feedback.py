@@ -6,7 +6,8 @@ from typing import Any, Literal
 
 import numpy as np
 from opendbc.car.honda.values import CarControllerParams as HondaParams, HondaFlags
-from opendbc.car.mazda.values import CarControllerParams as MazdaParams, MazdaFlags
+from opendbc.car.mazda.eps_limit import delivered_torque_limit
+from opendbc.car.mazda.values import MazdaFlags
 
 
 DEFAULT_MAX_LATERAL_ACCELERATION = 3.0
@@ -40,10 +41,19 @@ def accord_angle_error_fraction(setpoint_deg: float, angle_deg: float, v_ego: fl
 def full_scale_torque(car_params: Any, v_ego: float) -> float:
   """The actuator torque that fills the bar: what the Mazda steer-to-zero EPS can deliver at this speed, 1.0 everywhere else."""
   try:
-    limited = car_params.brand == "mazda" and bool(car_params.flags & MazdaFlags.STEER_TO_ZERO_EPS)
+    limit = delivered_torque_limit(car_params, v_ego)
   except (AttributeError, TypeError):
     return 1.0
-  return MazdaParams.eps_torque_limit(v_ego) if limited else 1.0
+  return 1.0 if limit is None else limit
+
+
+def angle_eps_reports_torque(car_params: Any) -> bool:
+  """The Mazda angle EPS reports the torque it delivers while it steers by angle, so the bar shows that, as in ZoomPilot by
+  Zeph Leggett. Other angle cars report none and keep the lateral acceleration estimate."""
+  try:
+    return car_params.brand == "mazda" and bool(car_params.flags & MazdaFlags.ANGLE_EPS)
+  except (AttributeError, TypeError):
+    return False
 
 
 def _finite(value: Any) -> float | None:
@@ -82,9 +92,11 @@ def observe_torque_feedback(car_state: Any, car_control: Any, controls_state: An
         return TorqueFeedback(reason="lateral_activity_unavailable")
       angle = mode == "angle" and control.latActive
 
-  if not angle:
+  reports_torque = angle and angle_eps_reports_torque(car_params)
+  if not angle or reports_torque:
     torque = _finite(getattr(getattr(output, "actuatorsOutput", None), "torque", None))
-    if torque is None or not -1 <= torque <= 1:
+    # by angle this EPS goes a little past the torque scale at low speed
+    if torque is None or not (reports_torque or -1 <= torque <= 1):
       return TorqueFeedback(reason="actuator_output_unavailable")
     full_scale = full_scale_torque(car_params, _finite(getattr(car, "vEgo", None)) or 0.0)
     return TorqueFeedback(max(-1.0, min(1.0, -torque / full_scale)), "actuator_output", "observed")
