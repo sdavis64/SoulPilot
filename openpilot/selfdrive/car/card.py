@@ -1108,6 +1108,8 @@ class Car(VehicleKeepalive):
       events = [event for event in events if not (event.name in
                 (log.OnroadEvent.EventName.locationdTemporaryError, log.OnroadEvent.EventName.commIssue) and
                 event.softDisable and not event.immediateDisable)]
+    if getattr(feedback, 'mazda_shift_qualified', False):
+      events = [event for event in events if event.name != log.OnroadEvent.EventName.wrongGear or event.immediateDisable]
     intent = self.aol_card_intent
     fault_context = self.aol_process_fault_context
     return intent_disarming_fault(self.CP, events, CS,

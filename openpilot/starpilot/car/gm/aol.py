@@ -393,12 +393,14 @@ def main_off_idle_native_baseline(cp, cs, axis, native, events, *, producer):
 
 def prior_main_off_intent_current(feedback, sm, cp, cs, axis, now_ns, *, latched, main_arm_ns, producer):
   """An older idle response cannot reject a newly armed cruise MAIN request."""
+  from opendbc.car.mazda.stock_aol import qualified as mazda_qualified
   from opendbc.car.structs import car
   from openpilot.cereal import log
   from openpilot.starpilot.aol.runtime import AXIS_MAX_AGE_NS
   from openpilot.starpilot.aol.transport_pause import _healthy_transport_native
 
-  if (not qualified_gm(cp) or not latched or not 0 < main_arm_ns <= now_ns or
+  # My Mazda has the same race. The old wrongCarMode event is still current for one cycle after MAIN comes on.
+  if (not (qualified_gm(cp) or mazda_qualified(cp, marked_only=True)) or not latched or not 0 < main_arm_ns <= now_ns or
       now_ns - main_arm_ns > AXIS_MAX_AGE_NS or
       feedback.failed or feedback.paused or feedback.pending_event or
       feedback.retention_started_ns or feedback.source_retention_started_ns or

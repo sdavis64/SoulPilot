@@ -2238,7 +2238,7 @@ class SelfdriveD:
                         self.sm['driverMonitoringState'].alertLevel == AlertLevel.three)),
       pause_brake_mps=pause_brake_mps,
       gear_pause=gear_pause,
-      lateral_inhibit=self.aol_dm_lateral_inhibit or self.angle_eps_lateral_off or sng_standstill_lateral_inhibit(
+      lateral_inhibit=self.aol_dm_lateral_inhibit or getattr(self, 'angle_eps_lateral_off', False) or sng_standstill_lateral_inhibit(
         self.CP, CS, initial_wait=bool(native is None or not native.lateralAllowed)) or
         volkswagen_lateral_output_inhibited(self.CP, CS) or any(
         sample.steerFaultTemporary or pause_brake_mps > 0 and sample.brakePressed and not sample.standstill and

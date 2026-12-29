@@ -78,6 +78,7 @@ class TransportPauseFeedback(HondaTransportPause):
     self.cold_park_waiting = False
     self.lateral_only_baseline = False
     self.temporary_eps_gas_override = False
+    self.mazda_shift = (0, 0, 0)  # out of Drive since, last seen there, between gears since
     self.subaru_braked_main = None
     self.subaru_lateral_grant_ns = 0
     self.subaru_main_retained_native_ns = 0
@@ -1126,12 +1127,17 @@ class TransportPauseFeedback(HondaTransportPause):
     self.volkswagen_reverse_retained_native_ns = 0
     self.honda_eps_retained_native_ns = 0
     self.mazda_restriction_native_ns = 0
+    self.mazda_shift_qualified = False
     self.tesla_brake_native_ns = 0
     self.qualified = False
     self.awaiting = False
     self.retention_qualified = False
     self.retention_pending = False
     try:
+      if cp.brand == 'mazda' and not cs.cruiseState.available:
+        # Turning MAIN off is what releases AOL here, so Panda refusing right after isn't a fault. Counted as one, it
+        # stayed until MAIN was back on, and that press got ignored.
+        latched = False
       axis = sm['aolAxisState']
       same_cp = cp_identity(cp) == self.cp
       if not latched or not same_cp or self.session and str(axis.sessionId) != self.session:
@@ -1173,6 +1179,13 @@ class TransportPauseFeedback(HondaTransportPause):
           self.sequence, self.signature = int(axis.sequence), signature
           return False
         self.tesla_brake_pause_ns = 0
+      if cp.brand == 'mazda' and continuity:
+        from openpilot.starpilot.car.mazda.aol import retain_shift
+        if retain_shift(self, sm, cp, cs, axis, stamp, now_ns, latched=latched, producer=intent_producer_session,
+                        current=current, main_arm_ns=main_arm_ns):
+          if not axis.lateralActive:  # the last grant from before the shift isn't renewed
+            self.sequence, self.signature = int(axis.sequence), signature
+          return False
       if cp.brand == 'ford' and latched and current and continuity and cs.buttonEvents and self.ford_cancel is None:
         from opendbc.car import structs
         from openpilot.starpilot.car.ford.aol import qualified as ford_qualified
