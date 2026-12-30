@@ -3,12 +3,15 @@ from types import SimpleNamespace as NS
 
 import pytest
 
-from opendbc.car import gen_empty_fingerprint, structs
+from opendbc.can import CANPacker, CANParser
+from opendbc.car import Bus, gen_empty_fingerprint, structs
 from opendbc.car.common.conversions import Conversions as CV
+from opendbc.car.mazda import mazdacan
 from opendbc.car.mazda.carcontroller import CarController
 from opendbc.car.mazda.fingerprints import FW_VERSIONS
 from opendbc.car.mazda.interface import CarInterface
-from opendbc.car.mazda.values import CAR, DBC
+from opendbc.car.mazda.tests.test_steer_to_zero_eps import CX5_2022_EPS
+from opendbc.car.mazda.values import CAR, DBC, Buttons, MazdaFlags
 
 Ecu = structs.CarParams.Ecu
 OLDER_EPS = FW_VERSIONS[CAR.MAZDA_CX5][(Ecu.eps, 0x730, None)][0]
@@ -34,3 +37,45 @@ def test_cruise_buttons(car, sends, cancel, resume):
   cc.cruiseControl.resume = resume
   frames = [controller.update(cc.as_reader(), _cs(), 0)[1] for _ in range(20)]
   assert any(addr == CRZ_BTNS for sends_frame in frames for addr, _, _ in sends_frame) == sends
+
+
+# Frames from my own steering wheel, one per button
+WHEEL = {
+  "idle": ("0001ffc400000000", None),
+  "cancel": ("0201fbe000000000", "CAN_OFF"),
+  "resume": ("0401f7c400000000", "RES"),
+  "set plus": ("1001dfe400000000", "SET_P"),
+}
+
+
+@pytest.mark.parametrize('name', WHEEL)
+def test_wheel_buttons(name):
+  frame, pressed = WHEEL[name]
+  parser = CANParser(DBC[CAR.MAZDA_3_2014][Bus.pt], [("CRZ_BTNS", 0)], 0)
+  parser.update([(1, [(CRZ_BTNS, bytes.fromhex(frame), 0)])])
+  got = parser.vl["CRZ_BTNS"]
+  for button in ("CAN_OFF", "RES", "SET_P", "SET_M"):
+    assert got[button] == (button == pressed), button
+    assert got[button + "_INV"] == (button != pressed), button
+  assert got["BIT1"] == got["BIT2"] == got["BIT3"] == 1
+
+
+def test_cancel_frame_matches_the_wheel():
+  """If CANCEL ever gets sent again it has to look exactly like a real press"""
+  cp = NS(flags=MazdaFlags.GEN1)
+  _, dat, _ = mazdacan.create_button_cmd(CANPacker(DBC[CAR.MAZDA_3_2014][Bus.pt]), cp, 7, Buttons.CANCEL)
+  assert bytes(dat).hex() == WHEEL["cancel"][0]
+
+
+@pytest.mark.parametrize('name,events', [("cancel", [True, False]), ("resume", []), ("set plus", [])])
+def test_my_cancel_press_is_a_button_event(name, events):
+  """This is what always-on lateral and the EPS warnings look at"""
+  car_fw = [structs.CarParams.CarFw(ecu=Ecu.eps, address=0x730, fwVersion=CX5_2022_EPS, brand='mazda')]
+  cp = CarInterface.get_params(CAR.MAZDA_3_2014, gen_empty_fingerprint(), car_fw, False, False, False)
+  cp.alternativeExperience = 32
+  ci = CarInterface(cp)
+  got = []
+  for tick, button in enumerate(("idle", name, "idle"), 1):
+    state = ci.update([(tick * 10_000_000, [(CRZ_BTNS, bytes.fromhex(WHEEL[button][0]), 0)])])
+    got += [bool(e.pressed) for e in state.buttonEvents if e.type == structs.CarState.ButtonEvent.Type.cancel]
+  assert got == events

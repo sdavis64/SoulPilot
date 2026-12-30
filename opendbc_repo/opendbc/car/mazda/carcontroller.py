@@ -17,7 +17,8 @@ VisualAlert = structs.CarControl.HUDControl.VisualAlert
 # My 2014 Mazda3 never gets injected cruise button presses. With openpilot disengaged and stock cruise on, it sent
 # CANCEL at 10 Hz, and after about 2 minutes of that the VCM latched a cruise fault for the rest of the drive. RES does
 # nothing on a car without stop and go, and every injected frame also takes the counter of the wheel's next real press.
-# Off until we know what causes the fault.
+# Those CANCELs used the mazda_2017 bit, which isn't my car's cancel button. mazda_2014 has the right one now, but the
+# panda only allows the old one while disengaged, so this stays off until that's changed and tested in the car.
 NO_BUTTON_INJECTION = frozenset({CAR.MAZDA_3_2014})
 
 # On my 2014 Mazda3 the cluster lane lines show whether openpilot can steer, using the EPS's LKAS block, so you can
