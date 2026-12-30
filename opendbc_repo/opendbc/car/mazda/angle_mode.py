@@ -20,6 +20,11 @@ def angle_eps_fitted(CP) -> bool:
   return CP is not None and CP.brand == "mazda" and any(fw.ecu == "eps" and fw.fwVersion in ANGLE_EPS_FW for fw in CP.carFw)
 
 
+def steers_by_angle(CP) -> bool:
+  """This drive's car setup steers by angle: the angle firmware is on the EPS and the driver didn't pick torque."""
+  return CP is not None and CP.brand == "mazda" and str(CP.steerControlType) == "angle"
+
+
 def car_fw_for_params(car_fw: list[structs.CarParams.CarFw], steer_by_angle: bool) -> list[structs.CarParams.CarFw]:
   """The firmware list the car setup is built from. With angle mode off, the angle EPS is set up as the stock
   image it was built from (KSD5+3210X+C+00 is KSD5-3210X-C-00 plus the angle loop). With stock frames it

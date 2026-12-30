@@ -368,6 +368,10 @@ class Car(VehicleKeepalive):
       self.CP.safetyConfigs = [safety_config]
 
     startup_preferences.finalize(self.CP)
+    if self.CP.brand == 'mazda' and not REPLAY:
+      from openpilot.selfdrive.controls.lib.highway_correction_gain import turn_off_if_blocked
+      if turn_off_if_blocked(self.params, self.CP):
+        cloudlog.warning("Highway Smoothing turned off: this Mazda steers by angle")
     from opendbc.car.gm.cancel_remap import migrate_assignments as migrate_gm_cancel_assignments
     migrate_gm_cancel_assignments(self.params, self.CP)
     startup_preferences.configure_controller(self.CI)

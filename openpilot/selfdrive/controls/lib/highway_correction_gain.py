@@ -4,6 +4,7 @@ from collections import deque
 import numpy as np
 
 from opendbc.car.hyundai.values import CAR, HyundaiFlags, is_blended
+from opendbc.car.mazda.angle_mode import steers_by_angle
 
 from openpilot.common.constants import CV
 from openpilot.common.realtime import DT_CTRL
@@ -50,7 +51,32 @@ def setting_for_strength(strength: float) -> float:
   return MAX_SETTING - strength * (MAX_SETTING - MIN_SETTING) / 100
 
 
+def smoothing_blocked(cp) -> bool:
+  """A Mazda steering by angle: the smoothing holds the plan back 0.65 to 0.9 s and my car ping ponged at 45 mph with it on.
+  Steering by torque hid it, because the torque asked for never matches what the EPS gives, and that pauses it."""
+  return steers_by_angle(cp)
+
+
+def turn_off_if_blocked(params, cp) -> bool:
+  """At car start: smoothing left on from torque mode, or from before the EPS was flashed, is switched off for good.
+  Returns whether it had to be."""
+  if not smoothing_blocked(cp):
+    return False
+  raw, readable = read_saved(params, KEY, 16)
+  if not readable or raw is None:
+    return False
+  try:
+    if float(raw) == MAX_SETTING:
+      return False
+  except ValueError:
+    pass
+  params.put(KEY, MAX_SETTING, block=True)
+  return True
+
+
 def read_gain(params, cp=None) -> float:
+  if smoothing_blocked(cp):
+    return 1.0
   raw, readable = read_saved(params, KEY, 16)
   if not readable:
     return 1.0

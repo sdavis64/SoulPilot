@@ -492,6 +492,24 @@ class FeatureSettingsOwner:
     except (AttributeError, TypeError, ValueError):
       return None
 
+  def _mazda_angle_mode_row(self, allowed: bool) -> FeatureRow | None:
+    """On every Mazda, so it can be found, but greyed out and Off until the EPS reports ZoomPilot's angle firmware."""
+    from opendbc.car.mazda.values import V6_EPS_FW
+    cp = self.vehicle_params()
+    if cp is None or cp.brand != "mazda":
+      return None
+    capability = self._mazda_angle_eps_capability()
+    if capability is None:
+      return FeatureRow("MazdaEpsAngleMode", "Steer by Angle", "Off", self._raw("MazdaEpsAngleMode"), ("Off", "On"),
+                        available=False, default_value="On",
+                        reason="Needs the modified angle steering firmware, for the 2022-2025 CX-5 EPS (Developer > EPS Firmware). " +
+                               "Just flashed it? Start the car once")
+    v6 = V6_EPS_FW in capability[1]
+    row = self._bool_row("MazdaEpsAngleMode", "Steer by Angle", allowed,
+                         "On steers by angle. " + ("With EPS V6, Off means no steering at all. " if v6 else
+                                                   "Off steers by torque, like stock firmware. ") + "Applies after the next startup")
+    return replace(row, available=row.available and self._readable("MazdaEpsAngleMode"), capability=capability)
+
   def _apply_mazda_angle_mode(self, request):
     if not request.confirmation or request.value not in ("Off", "On") or request.dependencies:
       return False
@@ -907,10 +925,15 @@ class FeatureSettingsOwner:
             int(cp.flags), tuple((str(config.safetyModel), int(config.safetyParam)) for config in cp.safetyConfigs))
 
   def _highway_smoothing_row(self, configurable: bool) -> FeatureRow:
-    from openpilot.selfdrive.controls.lib.highway_correction_gain import KEY, MAX_SETTING, MIN_SETTING, default_strength
+    from openpilot.selfdrive.controls.lib.highway_correction_gain import KEY, MAX_SETTING, MIN_SETTING, default_strength, smoothing_blocked
     default = str(default_strength(self.vehicle_params()))
     capability = self._highway_smoothing_capability()
     value, raw, valid = self._value(KEY)
+    if smoothing_blocked(self.vehicle_params()):
+      return FeatureRow(KEY, "Highway Smoothing", "0", raw, step=1.0, minimum=0., maximum=100., unit="%", available=False,
+                        default_value=default, vehicle_fingerprint=self.vehicle_fingerprint(), capability=capability,
+                        reason="Unavailable while your Mazda steers by angle: it delays the steering and makes the car weave.",
+                        level=SettingLevel.ADVANCED)
     try:
       number = float(value)
       valid = valid and self._readable(KEY) and math.isfinite(number) and MIN_SETTING <= number <= MAX_SETTING
