@@ -27,9 +27,14 @@ ANGLE_OWN_FRAME_FRAMES = round(CarControllerParams.ANGLE_OWN_FRAME_T / DT_CTRL)
 DASHBOARD_CARS = frozenset(CAR)
 
 
+# The camera sends this at 2 Hz, and at 25 Hz while it sees lanes at highway speed. Left to learn the rate, a comma
+# plugged in on the highway learns 25 Hz, and then every drop back to 2 Hz makes CAN invalid and ends steering.
+CAMERA_MESSAGES = [("CAM_LANEINFO", 2)]
+
+
 class DashboardCameraParser(CANParser):
   def __init__(self, dbc_name):
-    super().__init__(dbc_name, [], 2)
+    super().__init__(dbc_name, CAMERA_MESSAGES, 2)
     signs = "CAM_TRAFFIC_SIGNS"
     self.dashboard_parser = CANParser(dbc_name, [(signs, float('nan'))], 2, signals={signs: ("STOP_SIGN",)})
 
@@ -441,7 +446,7 @@ class CarState(CarStateBase):
       Bus.cam: (DashboardCameraParser(DBC[CP.carFingerprint][Bus.pt])
                 if CP.brand == 'mazda' and CP.carFingerprint in DASHBOARD_CARS and
                 base_flags(CP.flags) == int(MazdaFlags.GEN1) and not CP.notCar
-                else CANParser(DBC[CP.carFingerprint][Bus.pt], [], 2)),
+                else CANParser(DBC[CP.carFingerprint][Bus.pt], CAMERA_MESSAGES, 2)),
       # Our own 0x243 frames the panda refused, returned with src = bus + 0xC0. Sporadic by nature, so never
       # part of canValid or canTimeout.
       Bus.loopback: CANParser(dbc, [("CAM_LKAS", float("nan"))], 192),
