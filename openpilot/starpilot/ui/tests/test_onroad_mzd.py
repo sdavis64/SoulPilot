@@ -5,7 +5,8 @@ import pytest
 
 from openpilot.starpilot.ui import onroad_mzd
 from openpilot.starpilot.ui.road_colors import edge_width
-from openpilot.starpilot.ui.onroad_mzd import AMBER, DIGIT_PITCH, RED, WHITE, MzdLook, road_name, road_style, speed_color, trip_distance, trip_time
+from openpilot.starpilot.ui.onroad_mzd import (AMBER, DIGIT_PITCH, RED, WHITE, MzdLook, ieloop_charged, road_name, road_style, speed_color,
+                                               trip_distance, trip_time)
 
 COLORS = {'speedColor': True, 'speedAmber': 5, 'speedRed': 15}
 
@@ -45,6 +46,32 @@ def test_cruise_moves_left_to_fill_the_gap_below_ten():
   for step in range(20):
     last = offset(10, 2.05 + step * .05)
   assert last == 0
+
+
+def ieloop_over(readings, available=True):
+  shown, seen = False, []
+  for percent, level in readings:
+    shown = ieloop_charged(NS(ieloop_available=available, ieloop_charge_percent=percent, ieloop_charge_level=level), shown)
+    seen.append(shown)
+  return seen
+
+
+def test_ieloop_goes_away_at_one_bar():
+  assert ieloop_over([(39, 1), (52, 3), (97, 6), (60, 3), (46, 2), (40, 2), (39, 1)]) == [False, True, True, True, True, True, False]
+
+
+def test_ieloop_stays_away_until_there_is_a_real_charge():
+  # What my car does once it's empty: it wanders between one and two bars, and the alternator tops it up to 48%
+  assert not any(ieloop_over([(40, 1), (41, 2), (40, 1), (41, 2), (48, 2), (49, 2)]))
+  assert ieloop_over([(39, 6), (39, 1)]) == [False, False], 'the first reading after starting the car can be wrong'
+  assert ieloop_over([(90, 6), (90, 6)], available=False) == [False, False]
+
+
+def test_an_empty_ieloop_draws_nothing(monkeypatch):
+  look = MzdLook.__new__(MzdLook)
+  look._ieloop_shown, look.text = False, None  # drawing anything would fail
+  monkeypatch.setattr(onroad_mzd, 'draw_art', lambda *args: pytest.fail('drawn'))
+  look._ieloop(NS(ieloop_available=True, ieloop_charge_level=1))
 
 
 def test_trip_text():

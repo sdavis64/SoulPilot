@@ -19,7 +19,7 @@ WIDGETS = {
   PIP_RIGHT: ('Adj Spot Camera Right', 'Same as the Classic look: only shows for a turn signal or a car in the blind spot.', (632, 202, 144, 144)),
   PANEL: ('Bottom panel', 'Gear, Auto-Steer, the torque bar and Now Playing. Locked to the bottom of the screen.', (0, 389, 800, 91)),
   TRIP: ('Trip', 'Time and distance since the car was started.', (18, 362, 214, 24)),
-  IELOOP: ('i-ELOOP', 'Capacitor charge, and whether it is charging or discharging. Only on cars that report it.', (612, 356, 170, 32)),
+  IELOOP: ('i-ELOOP', 'Capacitor charge, and whether it is charging or discharging. Hidden while it is empty, and on cars without it.', (612, 356, 170, 32)),
   SPEED: ('Speed and cruise', 'Current speed, with the cruise symbol and set speed next to it.', (16, 9, 180, 114)),
   LIMIT: ('Speed limit', 'A new limit waiting for your answer shows here too, larger.', (18, 125, 62, 77)),
   COMPASS: ('Compass', 'Uses GPS and the gyro, and remembers your direction when you park.', (258, 9, 284, 55)),

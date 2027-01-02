@@ -16,6 +16,7 @@ from openpilot.starpilot.ui.appearance_preferences import CameraViewChoice
 from openpilot.starpilot.ui.mzd_drive import DriveInfo, IeloopDirection
 from openpilot.starpilot.ui.navigation_state import distance_text
 from openpilot.starpilot.ui.onroad_gear import gear_text
+from openpilot.starpilot.ui.onroad_ieloop import SHOW_PERCENT
 from openpilot.starpilot.ui.onroad_state import AlertSize, manual_slc_confirmation, speed_limit_bounds
 from openpilot.starpilot.ui.presentation import FontRole
 from openpilot.starpilot.ui.raylib import rl
@@ -24,6 +25,7 @@ from openpilot.system.ui.lib.application import GL_VERSION, gui_app
 WHITE, SOFT, DIM = (255, 255, 255), (198, 204, 210), (139, 146, 153)
 OFF, DARK = (185, 192, 198), (10, 12, 14)
 AMBER, RED, GREEN = (255, 176, 32), (255, 59, 63), (61, 219, 128)
+IELOOP_EMPTY = 1  # the lowest my car ever reports, and what its own i-ELOOP screen shows with nothing left in it
 WARN, LIMIT = .6, .8  # share of the EPS limit where steering turns amber, then red
 
 ASSETS = Path(__file__).with_name('assets') / 'mzd'
@@ -328,6 +330,14 @@ def trip_distance(meters: float, metric: bool) -> str:
   return f'{value:.0f} {unit}' if value >= 1000 else f'{value:.1f} {unit}'
 
 
+def ieloop_charged(state, shown: bool) -> bool:
+  """It goes away as soon as the car is down to one bar. At that point the charge wanders between one and two bars,
+  so it takes a real charge to bring it back, or it would keep blinking."""
+  if not state.ieloop_available or state.ieloop_charge_level <= IELOOP_EMPTY:
+    return False
+  return shown or state.ieloop_charge_percent >= SHOW_PERCENT
+
+
 class MzdLook:
   """All the MZD widgets. OnroadView submits one callback per widget, so order and visibility work like Classic's."""
 
@@ -341,6 +351,7 @@ class MzdLook:
     self.boxes = {key: layout.box(viewport, key) for key in layout.KEYS}
     self.torque_bar = TorqueBar()
     self.ieloop = IeloopDirection()
+    self._ieloop_shown = False
     self.drive = DriveInfo()
     self.pip_showing = False
     self.wall_clock = wall_clock
@@ -357,6 +368,7 @@ class MzdLook:
     self._torque_at = self._steering_at = self._cruise_shift = None
     self._near = 0
     self.ieloop = IeloopDirection()
+    self._ieloop_shown = False
 
   # ---- one frame
 
@@ -410,6 +422,7 @@ class MzdLook:
     effort = abs(self._torque)
     # Has to drop 4% under a color's start to leave it, so the words don't flicker between two colors.
     self._near = 2 if effort > LIMIT - (.04 if self._near == 2 else 0) else 1 if effort > WARN - (.04 if self._near else 0) else 0
+    self._ieloop_shown = ieloop_charged(state, self._ieloop_shown)
     if state.ieloop_available:
       self.ieloop.update(now, state.ieloop_charge_percent, state.ieloop_regen)
 
@@ -671,7 +684,7 @@ class MzdLook:
       self.text.draw(trip_distance(self.drive.trip_meters, state.metric), x + 38, 379.7, 19)
 
   def _ieloop(self, state) -> None:
-    if not state.ieloop_available:
+    if not self._ieloop_shown:
       return
     word, level = self.ieloop.word, max(0, min(6, state.ieloop_charge_level))
     if word in ('REGEN', 'CHARGE'):
